@@ -124,7 +124,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="panel">
     <h2>Customer</h2>
     <div class="fields">
-      <label class="w2">Customer name (type to pick a saved party)<input id="cName" autocomplete="off" list="partyList"></label><datalist id="partyList"></datalist>
+      <label class="w2" style="position:relative">Customer name (tap to pick a saved party)<input id="cName" autocomplete="off"><div id="partyDd" class="hide" style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--navy);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);margin-top:2px"></div></label>
       <label>Quotation no.<input id="qNo"></label>
       <label>Date<input id="qDate" type="date"></label>
       <label class="wide">Address<textarea id="cAddr" rows="2"></textarea></label>
@@ -782,8 +782,14 @@ function loadParties(){try{parties=JSON.parse(localStorage.getItem('ghq_parties'
 function allParties(){return sharedParties.map(p=>Object.assign({shared:true},p)).concat(parties)}
 function renderParties(){
   const all=allParties();
-  $('partyList').innerHTML=all.map(p=>'<option value="'+esc(p.name)+'">').join('');
   $('partyListUi').innerHTML=all.length?all.map((p,i)=>'<div class="saved"><div><b>'+esc(p.name)+'</b> '+(p.shared?'<span class="tag">admin</span>':'')+'<div class="note">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ')):'')+'</div></div><div class="row"><button class="btn sm" data-pu="'+i+'">Use</button>'+(p.shared?'':'<button class="btn sm del" data-pd="'+esc(p.id)+'">Delete</button>')+'</div></div>').join(''):'<p class="muted">No parties yet. Fill a customer on the New quotation tab and press Save this party.</p>';
+}
+function showPartyDd(){
+  const dd=$('partyDd');const q=$('cName').value.trim().toLowerCase();const all=allParties();
+  const m=all.filter(p=>!q||p.name.toLowerCase().includes(q)||String(p.gst||'').toLowerCase().includes(q));
+  if(!all.length||(q&&!m.length)){dd.classList.add('hide');return}
+  dd.innerHTML=m.map(p=>'<div data-pn="'+all.indexOf(p)+'" style="padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer"><b style="font-size:14px">'+esc(p.name)+'</b><div class="note" style="margin:0">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ').slice(0,60)):'')+'</div></div>').join('');
+  dd.classList.remove('hide');
 }
 function applyParty(p){Q.name=p.name;Q.addr=p.addr||'';Q.gst=p.gst||'';if(p.type)Q.type=p.type;if(p.gstMode)Q.gstMode=p.gstMode;if(p.terms)Q.terms=p.terms;fillForm();Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}
 function saveParty(){
@@ -991,7 +997,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v4a66+empty';
+const APP_BUILD='v5-party-list';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1007,6 +1013,9 @@ async function boot(){
   loadParties();renderParties();
   fetch('parties.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)){sharedParties=j;renderParties()}}).catch(()=>{});
   $('btnSaveParty').onclick=saveParty;
+  $('cName').addEventListener('focus',showPartyDd);$('cName').addEventListener('input',showPartyDd);
+  $('cName').addEventListener('blur',()=>setTimeout(()=>$('partyDd').classList.add('hide'),200));
+  $('partyDd').addEventListener('pointerdown',e=>{const d=e.target.closest('[data-pn]');if(!d)return;e.preventDefault();applyParty(allParties()[+d.dataset.pn]);$('partyDd').classList.add('hide');$('cName').blur()});
   $('cName').addEventListener('change',()=>{const v=$('cName').value.trim().toLowerCase();const p=allParties().find(x=>x.name.trim().toLowerCase()===v);if(p)applyParty(p)});
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
