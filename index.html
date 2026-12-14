@@ -328,7 +328,7 @@ function calcHose(it){
   let lab=0,liner=0;
   if(it.lined){liner=pick('liner','liner rate')*(it.len+S.flare);lab=pick('linerLab','liner labour')+(S.hoseLabourOnPtfe?pick('labour','hose labour'):0)}
   else lab=pick('labour','hose labour');
-  const ns=it.ends==='one'?1:2; /* one side: swivel flange + stub end on one end, fixed flange (no stub end) on the other */
+  const ns=2; /* one side: fixed flange needs no stub end, but 2 stub end rates are still counted in the cost (owner's margin) */
   const cost=hose+liner+2*flange+ns*stub+lab;
   const m=(Q.type==='End User'?S.endUser:S.trader)/100;
   const sell=cost/(1-m)*(1+num(Q.inc)/100);
@@ -1148,7 +1148,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v8-onepage';
+const APP_BUILD='v8b-fixedflange';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
