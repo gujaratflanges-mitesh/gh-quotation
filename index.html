@@ -833,7 +833,11 @@ function fixOcr(l){return l.replace(/(\d)[Oo](?=\d)/g,'$10').replace(/(?<=\d)[Oo
 const INCH_DN={'1':25,'1.25':32,'1-1/4':32,'1 1/4':32,'1.5':40,'1-1/2':40,'1 1/2':40,'2':50,'2.5':65,'2-1/2':65,'2 1/2':65,'3':80,'4':100,'6':150};
 function parseInquiry(text){
   const items=[],bad=[];
-  text.split(/\n|;/).map(x=>x.trim()).filter(x=>x.length>2).forEach(raw0=>{
+  let rows=text.split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+  if(rows.some(x=>/^\d{1,2}\s*[.)]\s+\S/.test(x))){ /* numbered list: lines that wrap belong to the previous number */
+    const m=[];rows.forEach(x=>{if(/^\d{1,2}\s*[.)]\s+\S/.test(x)||!m.length)m.push(x);else m[m.length-1]+=' '+x});rows=m.map(x=>x.replace(/^\d{1,2}\s*[.)]\s+/,''));
+  }
+  rows.filter(x=>x.length>2).forEach(raw0=>{
     const raw=fixOcr(raw0);
     let l=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
     let tags='';const tm=l.match(/\btags?\s*(?:nos?\.?)?\s*[:\-]?\s*(.+)$/i);if(tm){tags=tm[1].trim();l=l.slice(0,tm.index).trim()}
@@ -843,7 +847,8 @@ function parseInquiry(text){
     let dn=0,len=0,qty=0,mm,chk=false;
     if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
-    if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);l=l.replace(mm[0],' ')}
+    if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:ft\b|feet\b|foot\b|')/i))){len=Math.round(parseFloat(mm[1])*304.8)/1000;l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;l=l.replace(mm[0],' ')}
     if(!dn&&(mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
