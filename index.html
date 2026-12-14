@@ -628,7 +628,7 @@ function svgToJpeg(svg,wpx){
   });
 }
 function hexRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
-async function buildPDF(){
+function quoteDoc(k){
   const {jsPDF}=window.jspdf;const co=CFG.co,T=totals();
   const doc=new jsPDF({unit:'mm',format:'a4'});const NAVY=hexRgb('#16294d'),ORG=hexRgb('#e8500e'),GREY=[91,101,115],LINE=[201,206,214];
   const W=210,LM=14,RM=14,CW=W-LM-RM;
@@ -642,13 +642,13 @@ async function buildPDF(){
   doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('QUOTATION',W/2,46,{align:'center'});
   // To box
   const toLines=[];doc.setFontSize(9);
-  const addrL=doc.splitTextToSize(Q.addr||'',CW*0.56-10);
-  const boxH=Math.max(24,14+addrL.length*4.2+(Q.gst?4.5:0)+(Q.ref?4.5:0));
+  const kb=Math.max(k,.82);const addrL=doc.splitTextToSize(Q.addr||'',CW*0.56-10);
+  const boxH=Math.max(24*kb,(14+addrL.length*4.2+(Q.gst?4.5:0)+(Q.ref?4.5:0))*kb);
   doc.setFillColor(244,246,249);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(LM,51,CW,boxH,'FD');
   doc.setTextColor(...GREY);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('TO',LM+4,56);
-  doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text((Q.name||'Customer').toUpperCase(),LM+4,61);
-  doc.setFont('helvetica','normal');doc.setFontSize(9);let yy=66;addrL.forEach(l=>{doc.text(l,LM+4,yy);yy+=4.2});
-  if(Q.gst){doc.text('GSTIN: '+Q.gst,LM+4,yy);yy+=4.5}
+  doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text((Q.name||'Customer').toUpperCase(),LM+4,51+4.5+5.5*kb);
+  doc.setFont('helvetica','normal');doc.setFontSize(9*kb);let yy=51+10.5*kb+4;addrL.forEach(l=>{doc.text(l,LM+4,yy);yy+=4.2*kb});
+  if(Q.gst){doc.text('GSTIN: '+Q.gst,LM+4,yy);yy+=4.5*kb}
   if(Q.ref){const rl=doc.splitTextToSize('Ref: '+Q.ref,CW*0.56-10);doc.text(rl,LM+4,yy);yy+=4.5*rl.length}
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Quotation No: ',W-RM-4-doc.getTextWidth(Q.no)-1,57,{align:'right'});
   doc.setFont('helvetica','bold');doc.text(Q.no,W-RM-4,57,{align:'right'});
@@ -656,45 +656,50 @@ async function buildPDF(){
   const lines=itemLines().filter(r=>r.unit!=null);
   const body=lines.map((r,i)=>[String(i+1),{content:'',_d:r.desc},r.hsn,(Number.isInteger(r.qty)?r.qty:Number(r.qty).toFixed(2))+' '+r.unitTxt,inr(r.unit),inr(r.amt)]);
   const descW=CW-10-16-17-26-28;
-  doc.autoTable({startY:51+boxH+5,margin:{top:22,left:LM,right:RM,bottom:18},theme:'grid',
+  doc.autoTable({startY:51+boxH+4,margin:{top:22,left:LM,right:RM,bottom:18},theme:'grid',
     head:[['SR\nNO.','ITEM DESCRIPTION','HSN','QTY','RATE / UNIT\n(INR)','AMOUNT\n(INR)']],body,
-    styles:{font:'helvetica',fontSize:8.5,cellPadding:2.2,lineColor:LINE,lineWidth:.2,textColor:[20,24,32],valign:'top'},
+    styles:{font:'helvetica',fontSize:8.5*k,cellPadding:2.2*k,lineColor:LINE,lineWidth:.2,textColor:[20,24,32],valign:'top'},
     headStyles:{fillColor:NAVY,textColor:255,halign:'center',valign:'middle',fontStyle:'bold',lineColor:NAVY},
     columnStyles:{0:{cellWidth:10,halign:'center'},1:{cellWidth:descW},2:{cellWidth:16,halign:'center'},3:{cellWidth:17,halign:'center'},4:{cellWidth:26,halign:'right'},5:{cellWidth:28,halign:'right'}},
     alternateRowStyles:{fillColor:[244,246,249]},
     willDrawCell:d=>{},
-    didParseCell:d=>{if(d.section==='body'&&d.column.index===1){const L=d.cell.raw._d;const wrapped=[];L.forEach((l,i)=>{doc.setFontSize(i===0?8.8:8.2);doc.setFont('helvetica',i===0?'bold':'normal');doc.splitTextToSize(l,descW-4.4).forEach(w=>wrapped.push({t:w,b:i===0,tag:/^Tag Nos/.test(l)}))});d.cell._w=wrapped;d.cell.text=[''];d.cell.styles.minCellHeight=wrapped.length*3.9+4.4}},
-    didDrawCell:d=>{if(d.section==='body'&&d.column.index===1&&d.cell._w){let y=d.cell.y+2.2+3;d.cell._w.forEach(w=>{doc.setFont('helvetica',w.b?'bold':'normal');doc.setFontSize(w.b?8.8:8.2);doc.setTextColor(...(w.tag?GREY:[20,24,32]));doc.text(w.t,d.cell.x+2.2,y);y+=3.9})}},
+    didParseCell:d=>{if(d.section==='body'&&d.column.index===1){const L=d.cell.raw._d;const wrapped=[];L.forEach((l,i)=>{doc.setFontSize((i===0?8.8:8.2)*k);doc.setFont('helvetica',i===0?'bold':'normal');doc.splitTextToSize(l,descW-4.4*k).forEach(w=>wrapped.push({t:w,b:i===0,tag:/^Tag Nos/.test(l)}))});d.cell._w=wrapped;d.cell.text=[''];d.cell.styles.minCellHeight=wrapped.length*3.9*k+4.4*k}},
+    didDrawCell:d=>{if(d.section==='body'&&d.column.index===1&&d.cell._w){let y=d.cell.y+2.2*k+3*k;d.cell._w.forEach(w=>{doc.setFont('helvetica',w.b?'bold':'normal');doc.setFontSize((w.b?8.8:8.2)*k);doc.setTextColor(...(w.tag?GREY:[20,24,32]));doc.text(w.t,d.cell.x+2.2*k,y);y+=3.9*k})}},
     didDrawPage:d=>{if(d.pageNumber>1)lh(2)}});
   let y=doc.lastAutoTable.finalY+4;
-  const need=70;if(y>297-need-18){doc.addPage();lh(2);y=24}
+  
   // totals
   const rows=[['Sub Total',inr(T.sub)]];if(T.disc)rows.push(['Discount','- '+inr(T.disc)]);else rows.push(['Discount','0.00']);
   if(T.trans)rows.push(['Transportation',inr(T.trans)]);
   if(Q.gstMode==='cs')rows.push(['CGST @ '+CFG.set.gstPct/2+'%',inr(T.half)],['SGST @ '+CFG.set.gstPct/2+'%',inr(T.half)]);else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round Off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
-  const bx=W-RM-92,rh=6.2;doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,y,92,rh*(rows.length+1));
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(20,24,32);
+  const bx=W-RM-92,rh=6.2*Math.max(k,.8);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,y,92,rh*(rows.length+1));
+  doc.setFont('helvetica','normal');doc.setFontSize(9*Math.max(k,.85));doc.setTextColor(20,24,32);
   rows.forEach((r,i)=>{const ry=y+rh*(i+1)-1.9;doc.setFont('helvetica',i===0?'bold':'normal');doc.text(r[0],bx+46,ry,{align:'right'});doc.text(r[1],bx+89,ry,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.15);doc.line(bx,y+rh*(i+1),bx+92,y+rh*(i+1))});
   const ty=y+rh*rows.length;doc.setFillColor(...NAVY);doc.rect(bx,ty,92,rh+.4,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL ('+T.pieces+' nos)',bx+46,ty+4.5,{align:'right'});doc.text('INR '+inr(T.total),bx+89,ty+4.5,{align:'right'});
-  y=ty+rh+8;doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('Amount (in words): ',LM,y);const aw=doc.getTextWidth('Amount (in words): ');doc.setFont('helvetica','normal');doc.text(words(T.total),LM+aw+1,y);
-  y+=7;
+  y=ty+rh+6*k+1;doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(9*Math.max(k,.88));doc.text('Amount (in words): ',LM,y);const aw=doc.getTextWidth('Amount (in words): ');doc.setFont('helvetica','normal');doc.text(words(T.total),LM+aw+1,y);
+  y+=6*k+1;
   // notes + bank
   const cls=[...new Set(Q.items.filter(i=>i.kind==='hose').map(i=>i.cls))].sort(),anyL=Q.items.some(i=>i.kind==='hose'&&i.lined);
   const hasH=Q.items.some(i=>i.kind==='hose');
   const notes=[];if(hasH){const anyOne=Q.items.some(i=>i.kind==='hose'&&i.ends==='one');notes.push('Price includes corrugated hose, braid, '+(anyOne?'swivel flange with long stub end (Sch 10) and fixed flange as described':'both side swivel flanges with long stub ends (Sch 10)')+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
     notes.push('Flanges: ASME B16.5 Class '+cls.join(' / ')+' RF. Lengths are overall assembly length (OAL), face to face of stub ends.')}
   if(Q.terms)notes.push(Q.terms);notes.push('Payment strictly as per terms.');
-  const nl=[];doc.setFontSize(8);notes.forEach((n,i)=>doc.splitTextToSize((i+1)+'. '+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
-  const bh=Math.max(46,14+nl.length*3.8);
+  const kn=Math.max(k,.82);const nl=[];doc.setFontSize(8*kn);notes.forEach((n,i)=>doc.splitTextToSize((i+1)+'. '+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
+  const bh=Math.max(44*kn,(12+nl.length*3.8)*kn+2);
   if(y+bh>297-18){doc.addPage();lh(2);y=24}
   doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.rect(LM,y,CW,bh);doc.line(LM+CW*0.56,y,LM+CW*0.56,y+bh);
   doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('NOTES',LM+4,y+5);doc.text('BANKING DETAIL',LM+CW*0.56+4,y+5);
-  doc.setTextColor(20,24,32);doc.setFont('helvetica','normal');doc.setFontSize(8);nl.forEach((l,i)=>doc.text(l,LM+4,y+10+i*3.8));
-  doc.setFontSize(8.5);let by=y+10;[co.bankName,co.bankAcc,co.bankIfsc].forEach(l=>{const w=doc.splitTextToSize(l,CW*0.44-8);doc.text(w,LM+CW*0.56+4,by);by+=4.4*w.length+0.6});
+  doc.setTextColor(20,24,32);doc.setFont('helvetica','normal');doc.setFontSize(8*kn);nl.forEach((l,i)=>doc.text(l,LM+4,y+10*kn+i*3.8*kn));
+  doc.setFontSize(8.5*kn);let by=y+10*kn;[co.bankName,co.bankAcc,co.bankIfsc].forEach(l=>{const w=doc.splitTextToSize(l,CW*0.44-8);doc.text(w,LM+CW*0.56+4,by);by+=4.4*kn*w.length+0.6});
   doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('For, '+co.name.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()).replace('Fittings Co.','Fittings Co.'),W-RM-3,y+bh-11,{align:'right'});doc.text('Authorised Signatory',W-RM-3,y+bh-3,{align:'right'});
   // footers
   const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(LM,284,W-RM,284);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GREY);doc.text('This is a computer generated quotation. Subject to our terms of sale.',LM,289);doc.text('Page '+p+' of '+n,W-RM,289,{align:'right'})}
+  return doc;
+}
+async function buildPDF(){
+  let doc=null;for(const k of [1,.95,.9,.85,.8,.76,.72,.68,.64]){const d=quoteDoc(k);if(d.getNumberOfPages()===1){doc=d;break}}
+  if(!doc)doc=quoteDoc(.85);
   // auto drawings
   if(Q.auto){const g=groups();for(let i=0;i<g.length;i++){const jpg=await svgToJpeg(drawingSVG(g[i],i+1,g.length),4200);doc.addPage([420,297],'l');doc.addImage(jpg,'JPEG',0,0,420,297)}
     const hg=hyGroups();for(let i=0;i<hg.length;i++){const jpg=await svgToJpeg(hyDrawingSVG(hg[i],i+1,hg.length),4200);doc.addPage([420,297],'l');doc.addImage(jpg,'JPEG',0,0,420,297)}}
@@ -1143,7 +1148,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v7g-card';
+const APP_BUILD='v8-onepage';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
