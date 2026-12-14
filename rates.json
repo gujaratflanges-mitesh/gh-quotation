@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "updated": "14 Dec 2026",
+ "rates": {
+  "hose304": [
+   286,
+   429,
+   528,
+   664,
+   858,
+   1106,
+   1429,
+   null
+  ],
+  "braid304": [
+   118,
+   166,
+   210,
+   287,
+   419,
+   595,
+   691,
+   null
+  ],
+  "hose316": [
+   376,
+   569,
+   700,
+   872,
+   1054,
+   1415,
+   1853,
+   null
+  ],
+  "fl150_304": [
+   320,
+   500,
+   520,
+   750,
+   1300,
+   1350,
+   1850,
+   2800
+  ],
+  "fl150_316": [
+   550,
+   800,
+   850,
+   1300,
+   1950,
+   2500,
+   3500,
+   6300
+  ],
+  "fl300_304": [
+   550,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "fl300_316": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "stub304": [
+   50,
+   75,
+   80,
+   130,
+   150,
+   180,
+   280,
+   490
+  ],
+  "stub316": [
+   70,
+   100,
+   110,
+   180,
+   240,
+   280,
+   400,
+   650
+  ],
+  "labour": [
+   180,
+   250,
+   300,
+   320,
+   380,
+   430,
+   750,
+   1100
+  ],
+  "liner": [
+   681.096774,
+   881.419355,
+   1173,
+   1505.58,
+   1928.104839,
+   2554.112903,
+   3500.080645,
+   7189.8
+  ],
+  "linerLab": [
+   600,
+   650,
+   700,
+   800,
+   1000,
+   1500,
+   2000,
+   3000
+  ],
+  "linerThk": [
+   3.5,
+   3.5,
+   3.5,
+   3.5,
+   3.5,
+   3.5,
+   3.8,
+   5.5
+  ]
+ },
+ "set": {
+  "trader": 20,
+  "endUser": 30,
+  "flare": 0.2,
+  "hoseLabourOnPtfe": true,
+  "roundTo10": true,
+  "gstPct": 18,
+  "noPrefix": "GH/QT/2627/",
+  "nextNo": 120,
+  "hsn": "8307"
+ },
+ "co": {
+  "name": "GUJARAT HOSE & PIPE FITTINGS CO.",
+  "office": "Office: E-101, Ganesh Gold Apartment, Nr. Chenpur Railway Crossing, Gota, Ahmedabad - 382481",
+  "works": "Works: D/2, Ganesh Sahakari Industrial Estate, Nagarvel Hanuman Road, Behind Chakudia Mahadev, Rakhial, Ahmedabad - 380023",
+  "contact": "+91 94287 34301  |  gujaratflanges@gmail.com  |  GSTIN: 24CEFPP0979C1ZJ",
+  "worksShort": "D/2, GANESH SAHAKARI INDUSTRIAL ESTATE, NAGARVEL HANUMAN ROAD, BEHIND CHAKUDIA MAHADEV, RAKHIAL, AHMEDABAD - 380023",
+  "contactShort": "+91 94287 34301 | GUJARATFLANGES@GMAIL.COM | GSTIN 24CEFPP0979C1ZJ",
+  "bankName": "KOTAK MAHINDRA BANK",
+  "bankAcc": "CA A/c No.: 5448276062",
+  "bankIfsc": "IFSC & Branch: KKBK0002574 & Manekbaug, Ahmedabad",
+  "checked": "MITESH PATEL",
+  "drawn": ""
+ }
+}

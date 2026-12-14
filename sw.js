@@ -1,0 +1,34 @@
+// Bump VERSION when sw.js itself changes. Pages and rates.json update by themselves when online.
+const VERSION='gh-quote-v1';
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js'];
+const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(VERSION).then(async c=>{await c.addAll(SHELL);await Promise.all(CDN.map(u=>c.add(u).catch(()=>{})));try{await c.add('rates.json')}catch(_){} }).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+async function networkFirst(req,ms){
+  const c=await caches.open(VERSION);
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
+    const r=await fetch(req,{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+    if(r&&r.ok){c.put(req,r.clone())}
+    return r;
+  }catch(err){
+    const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;
+    throw err;
+  }
+}
+self.addEventListener('fetch',e=>{
+  const req=e.request;if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  if(CDN.includes(req.url)){
+    e.respondWith(caches.match(req.url).then(h=>h||fetch(req).then(r=>{const cp=r.clone();caches.open(VERSION).then(c=>c.put(req.url,cp));return r})));return;
+  }
+  if(url.origin!==location.origin)return;
+  if(url.pathname.endsWith('rates.json')){
+    e.respondWith(networkFirst(new Request('rates.json'),6000));return;
+  }
+  e.respondWith(networkFirst(req,4000).catch(()=>caches.match('index.html')));
+});
