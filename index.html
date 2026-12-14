@@ -986,7 +986,9 @@ async function boot(){
   $('logo').src=IMG.logo;
   try{const c=JSON.parse(localStorage.getItem('ghq_rates')||'null');if(c){mergeCfg(c);RV={version:c.version,updated:c.updated||''}}}catch(e){}
   devNext();
-  try{const d=JSON.parse(localStorage.getItem('ghq_draft')||'null');if(d&&d.items&&d.items.length)Q=Object.assign(blankQ(),d);else Q=blankQ()}catch(e){Q=blankQ()}
+  /* every time the app opens or refreshes it starts with a fresh, empty quotation: old items are never carried over. Use Save quotation to keep one. */
+  try{localStorage.removeItem('ghq_draft')}catch(e){}
+  Q=blankQ();
   $('coName').textContent=CFG.co.name;
   bindForm();bindRates();fillForm();renderItems();renderSummary();renderRates();showVer(navigator.onLine);
   try{saved=JSON.parse(localStorage.getItem('ghq_saved')||'[]');renderSaved()}catch(e){}
