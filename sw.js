@@ -1,9 +1,10 @@
 // Bump VERSION when sw.js itself changes. Pages and rates.json update by themselves when online.
-const VERSION='gh-quote-v1';
+const VERSION='gh-quote-v2';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js'];
+const LIBHOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(VERSION).then(async c=>{await c.addAll(SHELL);await Promise.all(CDN.map(u=>c.add(u).catch(()=>{})));try{await c.add('rates.json')}catch(_){} }).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(async c=>{await c.addAll(SHELL);await Promise.all(CDN.map(u=>c.add(u).catch(()=>{})));try{await c.add('tessdata/eng.traineddata')}catch(_){}try{await c.add('rates.json')}catch(_){} }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
@@ -25,6 +26,9 @@ self.addEventListener('fetch',e=>{
   const url=new URL(req.url);
   if(CDN.includes(req.url)){
     e.respondWith(caches.match(req.url).then(h=>h||fetch(req).then(r=>{const cp=r.clone();caches.open(VERSION).then(c=>c.put(req.url,cp));return r})));return;
+  }
+  if(LIBHOSTS.includes(url.hostname)){ /* pinned library files: cache after first use, then work offline */
+    e.respondWith(caches.match(req.url).then(h=>h||fetch(req).then(r=>{if(r&&r.ok){const cp=r.clone();caches.open(VERSION).then(c=>c.put(req.url,cp))}return r})));return;
   }
   if(url.origin!==location.origin)return;
   if(url.pathname.endsWith('rates.json')){

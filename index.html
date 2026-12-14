@@ -143,7 +143,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     </div>
     <div id="gstBox" class="hide" style="margin-top:12px">
       <label>Paste GST details or certificate text<textarea id="gstText" rows="5" placeholder="Paste text that has the GSTIN, name and address"></textarea></label>
-      <label style="margin-top:8px">Or choose the GST certificate (PDF or text file)<input type="file" id="gstFile" accept="application/pdf,text/plain"></label>
+      <label style="margin-top:8px">Or choose the GST certificate (PDF, photo or text file)<input type="file" id="gstFile" accept="application/pdf,text/plain,image/*"></label>
       <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnGstRead">Read and fill</button><span class="note" id="gstMsg"></span></div>
     </div>
   </div>
@@ -152,7 +152,17 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     <h2>Inquiry to quotation</h2>
     <p class="note" style="margin:0 0 8px">Type or paste the inquiry, one hose per line. Example: <i>50NB 5m double braid 3 nos PTFE lined tag FH-101, FH-102</i></p>
     <label>Inquiry text<textarea id="inqText" rows="5" placeholder="2 inch 3 mtr single braid 5 nos&#10;3&quot; 6m double braid 2 nos SS316 #300&#10;80 NB 5 m PTFE lined 4 nos"></textarea></label>
-    <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnInq">Make items from text</button><button class="btn sm" id="btnInqClear">Clear</button><span class="note" id="inqMsg"></span></div>
+    <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnInq">Add items from text</button><button class="btn sm" id="btnInqRep">Replace items from text</button><button class="btn sm" id="btnInqClear">Clear</button></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <b style="font-size:13px">Read an inquiry from a photo or PDF</b>
+      <p class="note" style="margin:4px 0 8px">Reads on the phone itself. Use a clear, straight photo and check the items it makes.</p>
+      <div class="row">
+        <label class="btn sm" style="cursor:pointer">Choose photo or PDF<input type="file" id="inqFile" accept="image/*,application/pdf" multiple class="hide"></label>
+        <label class="btn sm" style="cursor:pointer">Take photo<input type="file" id="inqCam" accept="image/*" capture="environment" class="hide"></label>
+      </div>
+      <div class="hide" id="ocrBarWrap" style="margin-top:8px;height:6px;background:var(--soft);border-radius:4px;overflow:hidden"><div id="ocrBar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
+    </div>
+    <p class="note" id="inqMsg" style="margin:8px 0 0"></p>
   </div>
 
   <div class="panel">
@@ -346,7 +356,7 @@ function renderItems(){
   const box=$('items');
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="no">'+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':'<span class="chip">Other item</span>')+
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':'<span class="chip">Other item</span>')+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
       '<span style="flex:1"></span><button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
@@ -677,7 +687,7 @@ function bindForm(){
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
     let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='cls')v=+v;
-    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;updCalc(n);renderSummary();draftSave()});
+    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
     else if(a==='del'){Q.items.splice(n,1)}
@@ -772,34 +782,112 @@ async function pdfText(buf){
   for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();let y=null,line='';tc.items.forEach(it=>{const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){out+=line+'\n';line=''}y=yy;line+=it.str+(it.hasEOL?'\n':' ')});out+=line+'\n'}
   return out;
 }
+/* ---------- OCR (photo / scanned PDF -> text), runs on the phone ---------- */
+let ocrWorker=null;
+function ocrProgress(p,msg){const w=$('ocrBarWrap');if(p==null){w.classList.add('hide');return}w.classList.remove('hide');$('ocrBar').style.width=Math.round(p*100)+'%';if(msg)$('inqMsg').textContent=msg}
+async function loadTesseract(){
+  if(window.Tesseract)return;
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];
+  for(const u of urls){try{await loadScript(u);if(window.Tesseract)return}catch(e){}}
+  throw new Error('The text reader could not be loaded. Connect to the internet once and try again.');
+}
+async function getOcr(){
+  await loadTesseract();
+  if(ocrWorker)return ocrWorker;
+  ocrProgress(0.02,'Starting text reader...');
+  const lang=new URL('tessdata',location.href).href;
+  ocrWorker=await Tesseract.createWorker('eng',1,{langPath:lang,gzip:false,logger:m=>{if(m.status==='recognizing text')ocrProgress(0.1+0.88*m.progress,'Reading text... '+Math.round(m.progress*100)+'%')}});
+  await ocrWorker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  return ocrWorker;
+}
+async function prepCanvas(src){
+  let bmp,w,h;
+  if(src instanceof HTMLCanvasElement){bmp=src;w=src.width;h=src.height}
+  else{try{bmp=await createImageBitmap(src,{imageOrientation:'from-image'})}catch(e){bmp=await createImageBitmap(src)}w=bmp.width;h=bmp.height}
+  const sc=Math.min(1,2800/Math.max(w,h));const cw=Math.round(w*sc),ch=Math.round(h*sc);
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,cw,ch);x.drawImage(bmp,0,0,cw,ch);
+  const id=x.getImageData(0,0,cw,ch),d=id.data,hist=new Uint32Array(256);
+  for(let i=0;i<d.length;i+=4){const g=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)|0;d[i]=d[i+1]=d[i+2]=g;hist[g]++}
+  const tot=cw*ch;let acc=0,lo=0,hi=255;for(let g=0;g<256;g++){acc+=hist[g];if(acc>=tot*0.02){lo=g;break}}acc=0;for(let g=255;g>=0;g--){acc+=hist[g];if(acc>=tot*0.02){hi=g;break}}
+  const span=Math.max(40,hi-lo);for(let i=0;i<d.length;i+=4){let v=((d[i]-lo)*255/span);v=v<0?0:v>255?255:v;d[i]=d[i+1]=d[i+2]=v}
+  x.putImageData(id,0,0);return c;
+}
+async function ocrCanvasText(c){const wk=await getOcr();const r=await wk.recognize(c);return r.data.text||''}
+async function fileToText(f,onMsg){
+  if(f.type==='text/plain'||/\.txt$/i.test(f.name))return await f.text();
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+    let t='';try{t=await pdfText(await f.arrayBuffer())}catch(e){}
+    if(t.replace(/\s/g,'').length>=40)return t;
+    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+    const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';const np=Math.min(doc.numPages,4);
+    for(let p=1;p<=np;p++){onMsg&&onMsg('Reading page '+p+' of '+np+'...');const pg=await doc.getPage(p);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(3,2800/Math.max(vp0.width,vp0.height))});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await ocrCanvasText(await prepCanvas(c))+'\n'}
+    return out;
+  }
+  if((f.type||'').startsWith('image/')){onMsg&&onMsg('Reading photo...');return await ocrCanvasText(await prepCanvas(f))}
+  throw new Error('This file type is not supported.');
+}
+function fixOcr(l){return l.replace(/(\d)[Oo](?=\d)/g,'$10').replace(/(?<=\d)[Oo]\b/g,'0').replace(/\|/g,' ').replace(/[ \t]{2,}/g,' ')}
 /* ---------- inquiry text -> items ---------- */
 const INCH_DN={'1':25,'1.25':32,'1-1/4':32,'1 1/4':32,'1.5':40,'1-1/2':40,'1 1/2':40,'2':50,'2.5':65,'2-1/2':65,'2 1/2':65,'3':80,'4':100,'6':150};
 function parseInquiry(text){
   const items=[],bad=[];
-  text.split(/\n|;/).map(x=>x.trim()).filter(Boolean).forEach(raw=>{
-    let l=raw.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"');
+  text.split(/\n|;/).map(x=>x.trim()).filter(x=>x.length>2).forEach(raw0=>{
+    const raw=fixOcr(raw0);
+    let l=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
     let tags='';const tm=l.match(/\btags?\s*(?:nos?\.?)?\s*[:\-]?\s*(.+)$/i);if(tm){tags=tm[1].trim();l=l.slice(0,tm.index).trim()}
     let spec='';const sm=l.match(/\b(?:spec|piping spec)\s*[:\-]?\s*([A-Z0-9\-]+)/i);if(sm){spec=sm[1];l=l.replace(sm[0],' ')}
-    let dn=0,mm;
+    const tagRe=/\b[A-Z]{1,3}-?[A-Z]{0,3}-?\d{3,6}(?:[\/\-]\d+)?\b/g;
+    const tagTok=(l.match(tagRe)||[]).filter(x=>!/^(SS|CS|MS|AISI|IS|DN|NB)-?\d+$/i.test(x));
+    let dn=0,len=0,qty=0,mm,chk=false;
     if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
-    else if((mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])&&!/\b\d+(\.\d+)?\s*(m|mtr|mtrs|meter|metre|meters)\b/i.test(l.replace(mm[0],'')) ){/* size only if a length in metres exists elsewhere, handled below */}
-    let len=0;
     if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;l=l.replace(mm[0],' ')}
     if(!dn&&(mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
-    let qty=0;
     if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
-    else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){qty=+mm[1]}
-    else if((mm=l.match(/\b[xX]\s*(\d+)\s*$/))){qty=+mm[1]}
+    else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/\b[xX]\s*(\d+)\s*$/))){qty=+mm[1];l=l.replace(mm[0],' ')}
+    if(!dn||!len||!qty){ /* table row: plain numbers only */
+      const rest=l.replace(tagRe,' ').replace(/\b[AB]\d{1,2}[A-Z]{1,2}\b/g,' ');
+      const nums=(rest.match(/\b\d+(?:\.\d+)?\b/g)||[]).map(Number);
+      const take=n=>{const k=nums.indexOf(n);if(k>=0)nums.splice(k,1)};
+      if(!dn){const c=nums.find(n=>DNS.includes(n));if(c){dn=c;take(c);chk=true}}
+      if(!len){const c=nums.find(n=>Number.isInteger(n)&&n>=200&&n<=20000);const dec=nums.find(n=>n>0&&n<=20&&!Number.isInteger(n));if(c){len=c/1000;take(c);chk=true}else if(dec){len=dec;take(dec);chk=true}}
+      if(!qty){const c=nums.slice().reverse().find(n=>Number.isInteger(n)&&n>=1&&n<=500);if(c){qty=c;take(c);chk=true}}
+    }
     const double=/\b(double|dwb|db|2\s*(?:wire\s*)?braid)/i.test(l);
     const lined=/ptfe|lined|lining/i.test(l);
     const moc=/316/.test(l)?'SS316':'SS304';
     const cls=/(#\s*300|300\s*#|class\s*300|300\s*lb|cl\.?\s*300)/i.test(l)?300:150;
-    if(!dn||!len){bad.push(raw);return}
-    items.push({kind:'hose',lined,moc,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:''});
+    if(!dn||!len){if(/\d/.test(raw0))bad.push(raw0);return}
+    if(!tags&&tagTok.length)tags=tagTok.join(', ');
+    if(!spec){const sp=raw.match(/\b([AB]\d{1,2}[A-Z]{1,2})\b/);if(sp)spec=sp[1]}
+    items.push({kind:'hose',lined,moc,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
   });
   return{items,bad};
+}
+function runInquiry(replace){
+  const r=parseInquiry($('inqText').value);
+  if(r.items.length){
+    const blank=Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;
+    let keep=blank?[]:Q.items;if(replace)keep=keep.filter(i=>i.src!=='inq');
+    Q.items=keep.concat(r.items);renderItems();renderSummary();draftSave();
+  }
+  const chk=r.items.filter(i=>i.chk).length;
+  $('inqMsg').innerHTML=(r.items.length?'<b>'+r.items.length+' hose line(s) added below.</b> '+(chk?chk+' marked "Check": please verify them. ':''):'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (a size like 50NB or 2" and a length like 5m are needed): '+esc(r.bad.join(' | '))+'</span>':'');
+  return r;
+}
+async function inquiryFromFiles(files){
+  if(!files.length)return;ocrProgress(0.01,'Starting...');
+  let all='';
+  try{for(const f of files){all+=(await fileToText(f,m=>{$('inqMsg').textContent=m}))+'\n'}}
+  catch(e){ocrProgress(null);$('inqMsg').innerHTML='<span style="color:var(--bad)">'+esc(e.message||'Could not read the file.')+'</span> You can also type or paste the text above.';return}
+  ocrProgress(null);
+  if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}
+  const clean=all.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+  $('inqText').value=($('inqText').value?$('inqText').value.trim()+'\n':'')+clean;
+  const r=runInquiry(false);
+  $('inqMsg').innerHTML+=r.items.length?' If something is wrong, correct the text above and press Replace items from text.':' The text read from the file is in the box above. Correct it and press Add items from text.';
 }
 
 /* ---------- tabs ---------- */
@@ -851,13 +939,15 @@ async function boot(){
   $('cName').addEventListener('change',()=>{const v=$('cName').value.trim().toLowerCase();const p=allParties().find(x=>x.name.trim().toLowerCase()===v);if(p)applyParty(p)});
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
-    if(f){try{m.textContent='Reading file...';t=f.type==='application/pdf'?await pdfText(await f.arrayBuffer()):await f.text()}catch(e){m.textContent='Could not read the file. Open it, copy the text and paste it above.';return}}
+    if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x});ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}
     applyGstRead(parseGstText(t),m)};
   $('partyListUi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.pu!==undefined){applyParty(allParties()[+b.dataset.pu]);selTab('new');window.scrollTo({top:0})}
     else if(b.dataset.pd){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}parties=parties.filter(p=>p.id!==b.dataset.pd);localStorage.setItem('ghq_parties',JSON.stringify(parties));renderParties()}});
-  $('btnInq').onclick=()=>{const r=parseInquiry($('inqText').value);if(r.items.length){const only=Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;Q.items=(only?[]:Q.items).concat(r.items);renderItems();renderSummary();draftSave()}
-    $('inqMsg').innerHTML=(r.items.length?r.items.length+' hose line(s) added below. ':'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (need a size like 50NB or 2" and a length like 5m): '+esc(r.bad.join(' | '))+'</span>':'')};
+  $('btnInq').onclick=()=>runInquiry(false);
+  $('btnInqRep').onclick=()=>runInquiry(true);
+  $('inqFile').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';inquiryFromFiles(fl)});
+  $('inqCam').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';inquiryFromFiles(fl)});
   $('btnInqClear').onclick=()=>{$('inqText').value='';$('inqMsg').textContent=''};
 }
 boot();
