@@ -54,11 +54,13 @@ function hyCalc(it){
   const r=perM*(it.hose?len:0)+(h.fit[it.a]||0)+(h.fit[it.b]||0);
   return{miss:[...new Set(miss)],r,perM,ok:!miss.length,loose:!!(it.hose&&it.only)||(!it.a&&!it.b&&!!it.hose)};
 }
+const hyR10=v=>v>0?Math.max(10,Math.round(v/10)*10):0; /* every rate per piece / per metre is a multiple of 10 */
 function hyLine(it){ /* {unit, amt, qtyShown, unitTxt} */
   const c=hyCalc(it);if(!c.ok)return{unit:null,amt:0,c};
   const q=num(it.qty);
-  if(c.loose&&!c.manual){const mq=(it.len||0)*q;return{unit:c.perM,amt:c.perM*mq,qtyShown:mq,unitTxt:'mt',c}}
-  return{unit:c.r,amt:c.r*q,qtyShown:q,unitTxt:'nos',c};
+  if(c.loose&&!c.manual){const u=hyR10(c.perM),mq=(it.len||0)*q;c.exact=c.perM;return{unit:u,amt:u*mq,qtyShown:mq,unitTxt:'mt',c}}
+  const u=c.manual?c.r:hyR10(c.r);c.exact=c.r;
+  return{unit:u,amt:u*q,qtyShown:q,unitTxt:'nos',c};
 }
 /* ---- text ---- */
 function hyFitName(k){const m=String(k||'').match(/^(BSP|Metric)( Nut Crimp)? (?:R2|4SP) (\S+) (\w+)$/);if(!m)return k||'';const p=m[3].split('x');return p[0]+'" x '+p[1]+(m[1]==='BSP'?'"':' x '+p[2])+' '+m[1]+(m[2]||'')+' '+m[4]}
@@ -99,7 +101,7 @@ function hyCalcHtml(it,card,el){
   const L=hyLine(it),c=L.c;
   if(!c.ok){card.classList.add('pend');el.innerHTML='<span class="w">Check: '+esc(c.miss.join(', '))+'.</span>';return}
   card.classList.remove('pend');
-  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'hose list '+hy().disc+'% less, fittings at list')+'</span>';
+  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'rounded to 10 (exact '+inr(c.exact)+'), hose list '+hy().disc+'% less')+'</span>';
 }
 function hyInit(){
   const box=$('items');
