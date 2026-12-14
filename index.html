@@ -872,6 +872,7 @@ function cardParse(A,B){
   const allT=blk.map(clean).join(' ').split(' ').filter(Boolean);const hasCaps=allT.some(w=>/^[^a-z]*[A-Z]{3,}[^a-z]*$/.test(w));const up=allT.filter(w=>/^[^a-z]*[A-Z]{2,}[^a-z]*$/.test(w)).length>=Math.ceil(allT.length/3);
   const nameLine=x=>{const toks=clean(x).split(' ').filter(Boolean);const o=[];
     toks.forEach(w=>{const bare=w.replace(/^[^A-Za-z&]+|[^A-Za-z&]+$/g,'');if(!bare)return;
+      {const k0=fixTok(bare);if(k0){o.push(k0);return}}
       if((up||hasCaps)&&/^[^A-Z&]/.test(bare)){return}   // starts lowercase: junk
       if(up&&/[a-z]/.test(bare)&&!/^[A-Z][a-z]+$/.test(bare)){return}   // junk like eM, eric, oe, hpi
       if(bare==='&'){o.push('&');return}
@@ -895,7 +896,9 @@ function cardParse(A,B){
 }
 function parseGstText(t){
   let txt0=String(t||'');
-  if(txt0.includes('@@SPARSE@@')){const [A,B]=txt0.split('@@SPARSE@@');const o=cardParse(A,B);
+  if(txt0.includes('@@SPARSE@@')){const [A,rest]=txt0.split('@@SPARSE@@');const [B,C]=rest.split('@@INV@@');let o=cardParse(A,B);
+    if(C){const o2=cardParse(C,B);const sc=n=>(String(n||'').match(/Electrical|Hardware|Stores|Enterprise|Traders|Industries|Engineering|Corporation|Suppliers|Tools|Works|Agency|Company|Steel|Hydraulic|Machinery|Services|Sales|Brothers|Fittings|Pipes/gi)||[]).length*10+String(n||'').length;
+      if(sc(o2.name)>sc(o.name))o.name=o2.name;if(!o.gst&&o2.gst)o.gst=o2.gst;if(!o.phone&&o2.phone)o.phone=o2.phone;if(!o.email&&o2.email)o.email=o2.email}
     const hasLabels=/Legal Name|Trade Name/i.test(A);
     if(!hasLabels){if(o.gst){const st=STATE[o.gst.slice(0,2)];if(st&&o.addr&&!new RegExp(st,'i').test(o.addr))o.addr+=', '+st;const mine=(CFG.co.contact.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)||[''])[0].slice(0,2)||'24';o.gstMode=o.gst.slice(0,2)===mine?'cs':'i'}return o}
     txt0=A;
@@ -923,7 +926,7 @@ function parseGstText(t){
 function gstChips(t){
   const box=$('gstChips');if(!box)return;box.innerHTML='';if(!String(t).includes('@@SPARSE@@'))return;
   const seen=new Set(),out=[];
-  t.split(/@@SPARSE@@|\n/).forEach(raw=>{
+  t.split(/@@SPARSE@@|@@INV@@|\n/).forEach(raw=>{
     let tk=raw.replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
     tk=tk.filter(w=>!/@/.test(w)&&!/\d{5,}/.test(w)&&!/^GSTIN/i.test(w)&&!GSTRE.test(w.toUpperCase().replace(/[^A-Z0-9]/g,'')));
     const caps=tk.filter(w=>/^[^a-z]*[A-Z]{3,}[^a-z]*$/.test(w)).length;
@@ -1001,9 +1004,10 @@ async function ocrOrient(c,onMsg){
   if(best!==0&&bs<s0*1.5+10)best=0;
   return best?rotCanvas(c,best):c;
 }
-function confText(r){const d=r&&r.data||{};try{if(d.lines&&d.lines.length&&d.lines[0].words){return d.lines.map(l=>l.words.filter(w=>w.confidence>=60||/\d/.test(w.text)||/@/.test(w.text)).map(w=>w.text).join(' ')).filter(x=>x.trim()).join('\n')}}catch(e){}return d.text||''}
+function confText(r){return (r&&r.data&&r.data.text)||''}
 async function ocrCardText(c){const wk=await getOcr();const a=confText(await wk.recognize(c));
-  try{await wk.setParameters({tessedit_pageseg_mode:'11'});const b=confText(await wk.recognize(c));await wk.setParameters({tessedit_pageseg_mode:'6'});return a+'\n@@SPARSE@@\n'+b}catch(e){return a}}
+  try{await wk.setParameters({tessedit_pageseg_mode:'11'});const b=confText(await wk.recognize(c));await wk.setParameters({tessedit_pageseg_mode:'6'});let inv='';try{const ic=document.createElement('canvas');ic.width=c.width;ic.height=c.height;const x=ic.getContext('2d');x.drawImage(c,0,0);const id=x.getImageData(0,0,ic.width,ic.height),d=id.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=255-d[i]}x.putImageData(id,0,0);inv=confText(await wk.recognize(ic))}catch(e){}
+    return a+'\n@@SPARSE@@\n'+b+(inv?'\n@@INV@@\n'+inv:'')}catch(e){return a}}
 async function fileToText(f,onMsg,card){
   if(f.type==='text/plain'||/\.txt$/i.test(f.name))return await f.text();
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
@@ -1131,7 +1135,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v7d-card';
+const APP_BUILD='v7e-card';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
