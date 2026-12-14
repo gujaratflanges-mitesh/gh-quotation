@@ -277,7 +277,10 @@ const fl=v=>String(Math.round(v*100)/100);
 /* ---------- state ---------- */
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function nextNo(){return CFG.set.noPrefix+String(CFG.set.nextNo).padStart(4,'0')}
-function blankHose(){return{kind:'hose',lined:false,moc:'SS304',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
+const LUF={m:1,mm:.001,ft:.3048,in:.0254};
+function luOf(it){return LUF[it.lu]?it.lu:'mm'}
+function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
+function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
 function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[blankHose()],auto:true}}
 let Q=blankQ();
@@ -333,9 +336,9 @@ function words(n){
 
 /* ---------- item text ---------- */
 function descLines(it){
-  const nps=ASME.NPS[it.dn];const mm=Math.round(it.len*1000);const ml=mocLabel(it.moc);
+  const nps=ASME.NPS[it.dn];const ml=mocLabel(it.moc);
   const L=[ml+' CORRUGATED FLEXIBLE HOSE ASSEMBLY'+(it.lined?' WITH PTFE LINING':'')];
-  L.push('Size: DN '+it.dn+' ('+nps+') x '+mm.toLocaleString('en-IN')+' mm OAL'+(it.spec?'  |  Piping Spec: '+it.spec:''));
+  L.push('Size: DN '+it.dn+' ('+nps+') x '+fmtLen(it)+' OAL'+(it.spec?'  |  Piping Spec: '+it.spec:''));
   L.push(it.braid+' braided (SS 304 braid)  |  Both Side Swivel Flange with Long Stub End (Class '+it.cls+', '+ml+')');
   if(it.lined)L.push('PTFE liner ('+fl(CFG.rates.linerThk[ix(it.dn)])+' mm thk) flared over stub end sealing face.');
   if(it.tags)L.push('Tag Nos: '+it.tags);
@@ -345,7 +348,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),it.braid,it.cls,it.spec||'',it.override||''].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),it.braid,it.cls,it.spec||'',it.override||''].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -380,7 +383,8 @@ function renderItems(){
       body='<div class="fields">'+
       '<label>Material<select data-f="moc">'+opt(['SS304','SS316'],it.moc,mocLabel)+'</select></label>'+
       '<label>Size (DN)<select data-f="dn">'+opt(DNS,it.dn,d=>d+' mm  ('+ASME.NPS[d]+')')+'</select></label>'+
-      '<label>Length OAL (m)<input data-f="len" type="number" step="0.05" min="0.1" inputmode="decimal" value="'+esc(it.len)+'"></label>'+
+      '<label>Length OAL<input data-f="lenv" type="number" step="any" min="0" inputmode="decimal" value="'+esc(parseFloat((it.len/LUF[luOf(it)]).toFixed(4)))+'"></label>'+
+      '<label>Length unit<select data-f="lu">'+opt(['mm','m','ft','in'],luOf(it),u=>({mm:'mm',m:'metre (m)',ft:'feet (ft)','in':'inch'}[u]))+'</select></label>'+
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+
@@ -507,7 +511,7 @@ function drawingSVG(g,idx,total){
   // OAL dimension
   const yd=146;s+=Ln(xa-2.6*(lined?1:0),yc+34,xa-2.6*(lined?1:0),yd+3,.2)+Ln(xb+2.6*(lined?1:0),yc+34,xb+2.6*(lined?1:0),yd+3,.2)+Ln(xa,yd,xb,yd,.3,G);
   s+='<polygon points="'+xa+','+yd+' '+(xa+3.5)+','+(yd-1)+' '+(xa+3.5)+','+(yd+1)+'" fill="'+G+'"/><polygon points="'+xb+','+yd+' '+(xb-3.5)+','+(yd-1)+' '+(xb-3.5)+','+(yd+1)+'" fill="'+G+'"/>';
-  s+=T(xm,yd-1.8,'OAL = L (mm) - SEE HOSE SCHEDULE',2.8,'middle',400,G)+T(xm,155,'ASSEMBLY VIEW - NOT TO SCALE',2.4,'middle');
+  s+=T(xm,yd-1.8,'OAL = L - SEE HOSE SCHEDULE',2.8,'middle',400,G)+T(xm,155,'ASSEMBLY VIEW - NOT TO SCALE',2.4,'middle');
   // flange thickness dim
   s+=Ln(xa+5,yc-38,xa+17,yc-38,.25,G)+T(xa+11,yc-39.5,'T',2.6,'middle',400,G)+Ln(xa+5,yc-34,xa+5,yc-39,.2,G)+Ln(xa+17,yc-34,xa+17,yc-39,.2,G);
   // end view
@@ -545,11 +549,11 @@ function drawingSVG(g,idx,total){
   // hose schedule
   const sy=Math.max(t1.end,201)+8;
   s+=titleT(15,sy-2.5,'HOSE SCHEDULE - SIZE / LENGTH WISE');
-  const rows=g.items.map((it,i)=>[i+1,it.dn,it.spec||'-',Math.round(it.len*1000),it.braid.toUpperCase(),it.qty,it.tags||'-']);
+  const rows=g.items.map((it,i)=>[i+1,it.dn,it.spec||'-',fmtLen(it),it.braid.toUpperCase(),it.qty,it.tags||'-']);
   const rh=Math.min(5.2,(286-sy-8)/(rows.length+1));
   const trunc=(t,n)=>String(t).length>n?String(t).slice(0,n-1)+'..':t;
   rows.forEach(r=>r[6]=trunc(r[6],70));
-  const t2=table(15,sy,[10,12,24,20,20,12,176],['SR','DN','PIPING SPEC','OAL (mm)','BRAID','QTY','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','c','c','l']);s+=t2.o;
+  const t2=table(15,sy,[10,12,24,20,20,12,176],['SR','DN','PIPING SPEC','OAL','BRAID','QTY','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','c','c','l']);s+=t2.o;
   s+=Rc(15,t2.end,274,rh,'none',.25)+T(20,t2.end+rh/2+.9,'TOTAL',2.3,'start',700)+T(15+10+12+24+20+20+6,t2.end+rh/2+.9,g.items.reduce((a,i)=>a+num(i.qty),0),2.3,'middle',700);
   // notes
   const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','OAL IS MEASURED FACE TO FACE OF STUB END SEALING FACES.'];
@@ -720,6 +724,8 @@ function bindForm(){
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
+    if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
+    if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
     let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='cls')v=+v;
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
@@ -890,12 +896,13 @@ function parseInquiry(text){
     const lined=/ptfe|lined|lining/i.test(l);
     /* material grade and flange class numbers are not sizes, lengths or quantities */
     l=l.replace(/\b(?:ss|aisi|sus|grade|gr\.?)?\s*-?\s*(?:304|316)\s*l?\b/gi,' ').replace(/\b(?:asa|ansi|class|cl\.?)\s*-?\s*(?:150|300|600)\s*#?/gi,' ').replace(/#\s*(?:150|300|600)\b|\b(?:150|300|600)\s*(?:#|lbs?\b)/gi,' ');
-    let dn=0,len=0,qty=0,mm,chk=false;
+    let dn=0,len=0,qty=0,mm,chk=false,lu='m';
     if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
-    if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:ft\b|feet\b|foot\b)/i))){len=Math.round(parseFloat(mm[1])*304.8)/1000;l=l.replace(mm[0],' ')}
-    else if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);l=l.replace(mm[0],' ')}
-    else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;l=l.replace(mm[0],' ')}
+    if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:ft\b|feet\b|foot\b)/i))){len=parseFloat(mm[1])*0.3048;lu='ft';l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);lu='m';l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;lu='mm';l=l.replace(mm[0],' ')}
+    if(!len&&dn&&(mm=l.match(/(\d+(?:\.\d+)?)\s*(?:"|''|inch(?:es)?\b)/i))){len=parseFloat(mm[1])*0.0254;lu='in';l=l.replace(mm[0],' ')}
     if(!dn&&(mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
@@ -905,13 +912,13 @@ function parseInquiry(text){
       const nums=(rest.match(/\b\d+(?:\.\d+)?\b/g)||[]).map(Number);
       const take=n=>{const k=nums.indexOf(n);if(k>=0)nums.splice(k,1)};
       if(!dn){const c=nums.find(n=>DNS.includes(n));if(c){dn=c;take(c);chk=true}}
-      if(!len){const c=nums.find(n=>Number.isInteger(n)&&n>=200&&n<=20000);const dec=nums.find(n=>n>0&&n<=20&&!Number.isInteger(n));if(c){len=c/1000;take(c);chk=true}else if(dec){len=dec;take(dec);chk=true}}
+      if(!len){const c=nums.find(n=>Number.isInteger(n)&&n>=200&&n<=20000);const dec=nums.find(n=>n>0&&n<=20&&!Number.isInteger(n));if(c){len=c/1000;lu='mm';take(c);chk=true}else if(dec){len=dec;lu='m';take(dec);chk=true}}
       if(!qty){const c=nums.slice().reverse().find(n=>Number.isInteger(n)&&n>=1&&n<=500);if(c){qty=c;take(c);chk=true}}
     }
     if(!dn||!len){if(/\d/.test(raw0))bad.push(raw0);return}
     if(!tags&&tagTok.length)tags=tagTok.join(', ');
     if(!spec){const sp=raw.match(/\b([AB]\d{1,2}[A-Z]{1,2})\b/);if(sp)spec=sp[1]}
-    items.push({kind:'hose',lined,moc,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
+    items.push({kind:'hose',lined,moc,lu,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
   });
   return{items,bad};
 }
@@ -923,7 +930,7 @@ function runInquiry(replace,fromPhoto){
     Q.items=keep.concat(r.items);renderItems();renderSummary();draftSave();
   }
   const chk=r.items.filter(i=>i.chk).length;
-  const sum=r.items.map((i,n)=>(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+Math.round(i.len*1000)+' mm, '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.lined?', PTFE lined':'')).join('<br>');
+  const sum=r.items.map((i,n)=>(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.lined?', PTFE lined':'')).join('<br>');
   $('inqMsg').innerHTML=(r.items.length?'<b>'+r.items.length+' hose line(s) added below:</b><br>'+sum+'<br>'+(chk?'Marked "Check": compare each with the inquiry. ':''):'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (a size like 50NB or 2" and a length like 5m are needed): '+esc(r.bad.join(' | '))+'</span>':'');
   return r;
 }
