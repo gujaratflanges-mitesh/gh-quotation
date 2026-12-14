@@ -196,7 +196,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <dl id="sumDl"></dl>
   <div class="tot" id="sumTot"></div>
   <div class="btns">
-    <button class="btn acc" id="btnPdf">Download quotation PDF</button>
+    <button class="btn acc" id="btnPdf">Open quotation PDF</button>
     <button class="btn pri" id="btnSave">Save quotation</button>
     <button class="btn" id="btnNew">Start a new one</button>
   </div>
@@ -229,7 +229,14 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 </section>
 </div>
 
-<div class="bar"><div class="t" id="barTot"></div><button class="btn acc" id="btnPdf2">Download PDF</button></div>
+<div class="bar"><div class="t" id="barTot"></div><button class="btn acc" id="btnPdf2">Open PDF</button></div>
+<div id="pdfView" class="hide" style="position:fixed;inset:0;z-index:50;background:#3a3f48;display:flex;flex-direction:column">
+  <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--navy);color:var(--navy-ink)">
+    <button class="btn sm" id="pvClose">Close</button><b id="pvName" style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
+    <button class="btn sm" id="pvShare">Share</button><button class="btn sm" id="pvSave">Save</button>
+  </div>
+  <div id="pvBody" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"></div>
+</div>
 <div id="toast" class="toast hide" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -655,11 +662,28 @@ async function buildPDF(){
 
 /* ---------- actions ---------- */
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),3200)}
-async function sharePdf(bytes,name){
-  const blob=new Blob([bytes],{type:'application/pdf'});
-  try{const file=new File([blob],name,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:name});return 'shared'}catch(e){if(e&&e.name==='AbortError')return 'cancel'}}}catch(e){}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return 'saved';
+let lastPdf=null;
+function savePdfFile(bytes,name){const blob=new Blob([bytes],{type:'application/pdf'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+async function shareNow(bytes,name){
+  const file=new File([new Blob([bytes],{type:'application/pdf'})],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return 'shared'}catch(e){if(e&&e.name==='AbortError')return 'cancel'}}
+  savePdfFile(bytes,name);return 'saved';
+}
+async function showPdf(bytes,name){ /* opens the finished PDF inside the app, like a normal PDF viewer */
+  lastPdf={bytes,name};$('pvName').textContent=name;const body=$('pvBody');body.innerHTML='<p style="color:#fff;text-align:center;margin-top:30px">Opening PDF...</p>';$('pdfView').classList.remove('hide');document.body.style.overflow='hidden';
+  try{
+    if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+    const doc=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;body.innerHTML='';
+    const cssW=Math.min(body.clientWidth-20,900),dpr=Math.min(window.devicePixelRatio||1,2.5);
+    for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const v0=pg.getViewport({scale:1});const sc=cssW/v0.width;const vp=pg.getViewport({scale:sc*dpr});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='display:block;margin:0 auto 10px;width:'+cssW+'px;height:'+(vp.height/dpr)+'px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)';
+      body.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+    return 'viewer';
+  }catch(e){ /* viewer could not load (for example offline the first time): open the file with the phone's own PDF viewer */
+    $('pdfView').classList.add('hide');document.body.style.overflow='';
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const w=window.open(url,'_blank');
+    if(!w)savePdfFile(bytes,name);setTimeout(()=>URL.revokeObjectURL(url),60000);return 'external';
+  }
 }
 async function doPdf(){
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet, then it works offline.');return}
@@ -668,9 +692,9 @@ async function doPdf(){
   try{
     const bytes=await buildPDF();
     const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
-    const r=await sharePdf(bytes,name);toast(r==='cancel'?'Cancelled':(r==='shared'?'PDF ready to share':'PDF saved to downloads'));
+    await showPdf(bytes,name);
   }catch(e){toast('Could not make the PDF: '+(e&&e.message||e))}
-  [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Download quotation PDF';
+  [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Open quotation PDF';
 }
 async function saveQuote(){
   const T=totals();const rec={json:JSON.stringify(Q),no:Q.no,customer:Q.name||'(no name)',total:T.total,date:Q.date,ts:Date.now()};
@@ -705,6 +729,9 @@ function bindForm(){
     renderItems();renderSummary();draftSave()});
   $('upFiles').addEventListener('change',async e=>{for(const f of e.target.files){uploads.push({name:f.name,type:f.type,data:await f.arrayBuffer()})}e.target.value='';renderUploads()});
   $('upList').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b){uploads.splice(+b.dataset.u,1);renderUploads()}});
+  $('pvClose').onclick=()=>{$('pdfView').classList.add('hide');document.body.style.overflow='';$('pvBody').innerHTML=''};
+  $('pvShare').onclick=async()=>{if(!lastPdf)return;const r=await shareNow(lastPdf.bytes,lastPdf.name);toast(r==='cancel'?'Cancelled':r==='shared'?'Shared':'PDF saved to downloads')};
+  $('pvSave').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF saved to downloads')};
   $('btnPdf').onclick=doPdf;$('btnPdf2').onclick=doPdf;$('btnSave').onclick=saveQuote;$('btnNew').onclick=newQuote;
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
