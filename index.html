@@ -114,6 +114,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabNew" aria-selected="true" data-tab="new">New quotation</button>
   <button role="tab" id="tabSaved" aria-selected="false" data-tab="saved">Saved</button>
+  <button role="tab" id="tabParties" aria-selected="false" data-tab="parties">Parties</button>
   <button role="tab" id="tabRates" aria-selected="false" data-tab="rates">Rates and settings</button>
 </nav>
 
@@ -123,7 +124,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="panel">
     <h2>Customer</h2>
     <div class="fields">
-      <label class="w2">Customer name<input id="cName" autocomplete="off"></label>
+      <label class="w2">Customer name (type to pick a saved party)<input id="cName" autocomplete="off" list="partyList"></label><datalist id="partyList"></datalist>
       <label>Quotation no.<input id="qNo"></label>
       <label>Date<input id="qDate" type="date"></label>
       <label class="wide">Address<textarea id="cAddr" rows="2"></textarea></label>
@@ -136,6 +137,22 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <label>GST type<select id="cGstMode"><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
       <label class="w2">Payment terms / delivery / validity (optional)<input id="cTerms" placeholder="e.g. 50% advance, balance before dispatch. Delivery 3-4 weeks. Valid 15 days"></label>
     </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm" id="btnSaveParty">Save this party</button>
+      <button class="btn sm" id="btnGstOpen">Fill from GST certificate or text</button>
+    </div>
+    <div id="gstBox" class="hide" style="margin-top:12px">
+      <label>Paste GST details or certificate text<textarea id="gstText" rows="5" placeholder="Paste text that has the GSTIN, name and address"></textarea></label>
+      <label style="margin-top:8px">Or choose the GST certificate (PDF or text file)<input type="file" id="gstFile" accept="application/pdf,text/plain"></label>
+      <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnGstRead">Read and fill</button><span class="note" id="gstMsg"></span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Inquiry to quotation</h2>
+    <p class="note" style="margin:0 0 8px">Type or paste the inquiry, one hose per line. Example: <i>50NB 5m double braid 3 nos PTFE lined tag FH-101, FH-102</i></p>
+    <label>Inquiry text<textarea id="inqText" rows="5" placeholder="2 inch 3 mtr single braid 5 nos&#10;3&quot; 6m double braid 2 nos SS316 #300&#10;80 NB 5 m PTFE lined 4 nos"></textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnInq">Make items from text</button><button class="btn sm" id="btnInqClear">Clear</button><span class="note" id="inqMsg"></span></div>
   </div>
 
   <div class="panel">
@@ -178,6 +195,9 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 </div>
 </section>
 
+<section id="pParties" class="hide"><div class="panel"><h2>Parties (repeat customers)</h2>
+  <p class="note" style="margin:0 0 10px">Parties saved here are kept on this phone. Parties added by the admin show a tag and appear on every phone.</p>
+  <div id="partyListUi"></div></div></section>
 <section id="pSaved" class="hide"><div class="panel"><h2>Saved quotations</h2><div id="savedList"></div></div></section>
 
 <section id="pRates" class="hide">
@@ -695,8 +715,95 @@ function renderRates(){
 }
 function bindRates(){}
 function lockRates(){document.querySelectorAll('#pRates input,#pRates select').forEach(e=>{e.disabled=true})}
+
+/* ---------- parties ---------- */
+let parties=[], sharedParties=[];
+function loadParties(){try{parties=JSON.parse(localStorage.getItem('ghq_parties')||'[]')}catch(e){parties=[]}}
+function allParties(){return sharedParties.map(p=>Object.assign({shared:true},p)).concat(parties)}
+function renderParties(){
+  const all=allParties();
+  $('partyList').innerHTML=all.map(p=>'<option value="'+esc(p.name)+'">').join('');
+  $('partyListUi').innerHTML=all.length?all.map((p,i)=>'<div class="saved"><div><b>'+esc(p.name)+'</b> '+(p.shared?'<span class="tag">admin</span>':'')+'<div class="note">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ')):'')+'</div></div><div class="row"><button class="btn sm" data-pu="'+i+'">Use</button>'+(p.shared?'':'<button class="btn sm del" data-pd="'+esc(p.id)+'">Delete</button>')+'</div></div>').join(''):'<p class="muted">No parties yet. Fill a customer on the New quotation tab and press Save this party.</p>';
+}
+function applyParty(p){Q.name=p.name;Q.addr=p.addr||'';Q.gst=p.gst||'';if(p.type)Q.type=p.type;if(p.gstMode)Q.gstMode=p.gstMode;if(p.terms)Q.terms=p.terms;fillForm();Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}
+function saveParty(){
+  if(!Q.name.trim()){toast('Enter the customer name first');return}
+  const key=(Q.gst||Q.name).trim().toLowerCase();
+  const rec={id:'P'+Date.now(),name:Q.name.trim(),addr:Q.addr,gst:(Q.gst||'').trim().toUpperCase(),type:Q.type,gstMode:Q.gstMode};
+  const i=parties.findIndex(p=>(p.gst||p.name).trim().toLowerCase()===key);
+  if(i>=0){rec.id=parties[i].id;parties[i]=rec}else parties.unshift(rec);
+  try{localStorage.setItem('ghq_parties',JSON.stringify(parties))}catch(e){}
+  renderParties();toast(i>=0?'Party updated':'Party saved');
+}
+const STATE={'01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','26':'Dadra & Nagar Haveli and Daman & Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh'};
+const GSTRE=/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/;
+function titleCase(s){return s.replace(/\s+/g,' ').trim()}
+function parseGstText(t){
+  const txt=String(t||'').replace(/\r/g,'');const out={};
+  const g=txt.toUpperCase().match(GSTRE);if(g)out.gst=g[0];
+  const m1=(re)=>{const m=txt.match(re);return m?m[1].trim():''};
+  const legal=m1(/Legal Name\s*:?\s+([^\n]+)/i);
+  const trade=m1(/Trade Name,?\s*(?:if any)?\s*:?\s+([^\n]+)/i);
+  const parts=['Building No\\.?\\/Flat No\\.?','Name Of Premises\\/Building','Road\\/Street','Locality\\/Sub Locality','City\\/Town\\/Village','District','State'].map(l=>m1(new RegExp(l+'\\s*:\\s*([^\\n]+)','i')));
+  const pin=m1(/PIN Code\s*:?\s*(\d{6})/i)||((txt.match(/\b\d{6}\b/)||[])[0]||'');
+  if(legal||trade||parts.some(Boolean)){
+    out.name=(trade||legal).replace(/\s+/g,' ');
+    let a=parts.filter(Boolean).map(titleCase).join(', ');if(pin&&a)a+=' - '+pin;out.addr=a;
+  }else{
+    const lines=txt.split('\n').map(x=>x.trim()).filter(x=>x&&!GSTRE.test(x.toUpperCase().replace(/[^A-Z0-9]/g,''))||(x&&x.length>16)).filter(x=>!/^(gst(in)?|gst no|pan|phone|mobile|email|e-?mail)\b/i.test(x));
+    const clean=lines.map(x=>x.replace(/gstin?\s*(no\.?)?\s*[:\-]?\s*\d{2}[A-Z0-9]{13}/i,'').trim()).filter(Boolean);
+    if(clean.length){out.name=clean[0];out.addr=clean.slice(1).join(', ').replace(/,\s*,/g,',')}
+  }
+  if(out.gst){const st=STATE[out.gst.slice(0,2)];if(st&&out.addr&&!new RegExp(st,'i').test(out.addr))out.addr+=', '+st;
+    const mine=(CFG.co.contact.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)||[''])[0].slice(0,2)||'24';
+    out.gstMode=out.gst.slice(0,2)===mine?'cs':'i'}
+  return out;
+}
+function applyGstRead(o,msgEl){
+  if(!o.gst&&!o.name){msgEl.textContent='Could not find a GSTIN or name in this text.';return}
+  if(o.name)Q.name=o.name;if(o.addr)Q.addr=o.addr;if(o.gst)Q.gst=o.gst;if(o.gstMode)Q.gstMode=o.gstMode;
+  fillForm();renderSummary();draftSave();
+  msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'. Check and press Save this party.';
+}
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
+async function pdfText(buf){
+  if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;let out='';
+  for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();let y=null,line='';tc.items.forEach(it=>{const yy=Math.round(it.transform[5]);if(y!==null&&Math.abs(yy-y)>3){out+=line+'\n';line=''}y=yy;line+=it.str+(it.hasEOL?'\n':' ')});out+=line+'\n'}
+  return out;
+}
+/* ---------- inquiry text -> items ---------- */
+const INCH_DN={'1':25,'1.25':32,'1-1/4':32,'1 1/4':32,'1.5':40,'1-1/2':40,'1 1/2':40,'2':50,'2.5':65,'2-1/2':65,'2 1/2':65,'3':80,'4':100,'6':150};
+function parseInquiry(text){
+  const items=[],bad=[];
+  text.split(/\n|;/).map(x=>x.trim()).filter(Boolean).forEach(raw=>{
+    let l=raw.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"');
+    let tags='';const tm=l.match(/\btags?\s*(?:nos?\.?)?\s*[:\-]?\s*(.+)$/i);if(tm){tags=tm[1].trim();l=l.slice(0,tm.index).trim()}
+    let spec='';const sm=l.match(/\b(?:spec|piping spec)\s*[:\-]?\s*([A-Z0-9\-]+)/i);if(sm){spec=sm[1];l=l.replace(sm[0],' ')}
+    let dn=0,mm;
+    if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/(\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])&&!/\b\d+(\.\d+)?\s*(m|mtr|mtrs|meter|metre|meters)\b/i.test(l.replace(mm[0],'')) ){/* size only if a length in metres exists elsewhere, handled below */}
+    let len=0;
+    if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;l=l.replace(mm[0],' ')}
+    if(!dn&&(mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
+    let qty=0;
+    if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
+    else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){qty=+mm[1]}
+    else if((mm=l.match(/\b[xX]\s*(\d+)\s*$/))){qty=+mm[1]}
+    const double=/\b(double|dwb|db|2\s*(?:wire\s*)?braid)/i.test(l);
+    const lined=/ptfe|lined|lining/i.test(l);
+    const moc=/316/.test(l)?'SS316':'SS304';
+    const cls=/(#\s*300|300\s*#|class\s*300|300\s*lb|cl\.?\s*300)/i.test(l)?300:150;
+    if(!dn||!len){bad.push(raw);return}
+    items.push({kind:'hose',lined,moc,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:''});
+  });
+  return{items,bad};
+}
+
 /* ---------- tabs ---------- */
-function selTab(t){['new','saved','rates'].forEach(k=>{$('p'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);const b=document.querySelector('[data-tab="'+k+'"]');b.setAttribute('aria-selected',String(k===t))});$('bar')}
+function selTab(t){['new','saved','parties','rates'].forEach(k=>{$('p'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);const b=document.querySelector('[data-tab="'+k+'"]');b.setAttribute('aria-selected',String(k===t))});$('bar')}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{selTab(b.dataset.tab);if(b.dataset.tab==='rates')renderRates()});
 
 /* ---------- boot ---------- */
@@ -738,6 +845,20 @@ async function boot(){
   bindForm();bindRates();fillForm();renderItems();renderSummary();renderRates();showVer(navigator.onLine);
   try{saved=JSON.parse(localStorage.getItem('ghq_saved')||'[]');renderSaved()}catch(e){}
   loadRates();regSW();
+  loadParties();renderParties();
+  fetch('parties.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)){sharedParties=j;renderParties()}}).catch(()=>{});
+  $('btnSaveParty').onclick=saveParty;
+  $('cName').addEventListener('change',()=>{const v=$('cName').value.trim().toLowerCase();const p=allParties().find(x=>x.name.trim().toLowerCase()===v);if(p)applyParty(p)});
+  $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
+  $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
+    if(f){try{m.textContent='Reading file...';t=f.type==='application/pdf'?await pdfText(await f.arrayBuffer()):await f.text()}catch(e){m.textContent='Could not read the file. Open it, copy the text and paste it above.';return}}
+    applyGstRead(parseGstText(t),m)};
+  $('partyListUi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.pu!==undefined){applyParty(allParties()[+b.dataset.pu]);selTab('new');window.scrollTo({top:0})}
+    else if(b.dataset.pd){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}parties=parties.filter(p=>p.id!==b.dataset.pd);localStorage.setItem('ghq_parties',JSON.stringify(parties));renderParties()}});
+  $('btnInq').onclick=()=>{const r=parseInquiry($('inqText').value);if(r.items.length){const only=Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;Q.items=(only?[]:Q.items).concat(r.items);renderItems();renderSummary();draftSave()}
+    $('inqMsg').innerHTML=(r.items.length?r.items.length+' hose line(s) added below. ':'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (need a size like 50NB or 2" and a length like 5m): '+esc(r.bad.join(' | '))+'</span>':'')};
+  $('btnInqClear').onclick=()=>{$('inqText').value='';$('inqMsg').textContent=''};
 }
 boot();
 </script>
