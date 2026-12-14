@@ -844,8 +844,49 @@ function saveParty(){
 const STATE={'01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','26':'Dadra & Nagar Haveli and Daman & Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh'};
 const GSTRE=/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/;
 function titleCase(s){return s.replace(/\s+/g,' ').trim()}
+function cardParse(A,B){
+  const L=s=>String(s||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const la=L(A),lb=L(B),out={};
+  const all=(la.join('\n')+'\n'+lb.join('\n'));
+  const em=all.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);if(em)out.email=em[0];
+  const ph=all.replace(/(\d)[ -](?=\d)/g,'$1').match(/(?<!\d)[6-9]\d{9}(?!\d)/);if(ph)out.phone=ph[0];
+  const isContact=x=>GSTRE.test(x.toUpperCase().replace(/[^A-Z0-9]/g,'').match(/\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]/)?.[0]||'~')||/@|gstin|\b(mo|mob|ph|tel|phone|cell)\b\.?\s*[:.]?\s*[\d+]|\b[6-9]\d{9}\b/i.test(x);
+  const isTag=x=>/^[^A-Za-z]*(all kind|all kinds|dealers? in|deals? in|manufactur|suppliers? of|authori[sz]ed|importers?|exporters?|traders? of|wholesale)/i.test(x)||/(industrial|project)\s+(and|&)\s+(project|industrial)?\s*suppliers/i.test(x);
+  const isAddr=x=>/\b(shop|plot|survey|road|street|nagar|society|estate|complex|hub|dist|tal|opp|near|behind|ahmedabad|gujarat|gidc|market|phase)\b/i.test(x)||/\b\d{6}\b/.test(x);
+  const clean=x=>x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.)]+$/g,'').replace(/^(?:[A-Za-z]{1,2}\s+)+(?=[A-Z]{3,})/,'').trim();
+  const letters=x=>(x.match(/[A-Za-z]/g)||[]).length;
+  // GSTIN in the text
+  const g=all.toUpperCase().replace(/[^A-Z0-9\n]/g,'').match(/\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]/);if(g)out.gst=g[0];
+  // name block: lines after the last contact line and before the tagline / address
+  let i0=-1;la.forEach((x,i)=>{if(isContact(x)&&i<12)i0=i});
+  let blk=[];for(let i=i0+1;i<la.length;i++){const x=la[i];if(isTag(x)||(isAddr(x)&&blk.length))break;if(letters(x)>=5&&letters(x)/x.length>.6)blk.push(x)}
+  if(!blk.length){const c=la.filter(x=>!isContact(x)&&!isAddr(x)&&letters(x)>=6);if(c.length)blk=[c[0]]}
+  // repair garbled lines using the second (sparse) read
+  blk=blk.map(x=>{const cx=clean(x),tk=cx.split(' ');const f=tk[0].toUpperCase();
+    const alt=lb.map(clean).find(y=>y.length>=cx.length-3&&/^[A-Z][A-Z &.,'-]+$/.test(y)&&y.toUpperCase().startsWith(f.slice(0,3)));
+    const bad=tk.some((w,k)=>k>0&&w.length<=2&&!/^(&|OF|CO|M|S|M\/S)$/i.test(w)&&k===tk.length-1);
+    return (alt&&(bad||alt.length>cx.length))?alt:cx});
+  let nm=blk.map(clean).filter(x=>letters(x)>=3).join(' ').replace(/\s+/g,' ').trim();
+  nm=nm.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ').replace(/\bAnd\b/,'and').replace(/ & /g,' & ');
+  out.name=nm;
+  // address: from the first address-like line to the end of the dense read
+  const ai=la.findIndex(x=>/\b(shop|plot|survey|flat|office|block|building|no\.?)\b/i.test(x)&&isAddr(x));
+  const lead=x=>x.replace(/^(?:[^A-Za-z0-9]*\b[A-Za-z]{1,2}\b[^A-Za-z0-9]+)+(?=[A-Za-z]{3,})/,'').replace(/^[^A-Za-z0-9]+/,'');
+  let ad=[];for(let k=Math.max(ai,0);k<la.length;k++){let x=lead(la[k]);if(ai<0&&!isAddr(x))continue;if(letters(x)<4||isContact(x))continue;
+    const pm=x.match(/^(.*?\b\d{6})\b/);if(pm){ad.push(pm[1]);break}
+    if(ad.length&&letters(x)/x.length<.7)break;ad.push(x)}
+  out.addr=ad.map(x=>x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)]+$/g,'')).join(', ').replace(/\s+/g,' ').replace(/,?\s*Dist[:.']?\s*/i,', Dist. ').replace(/([A-Za-z]),([A-Za-z])/g,'$1, $2').replace(/\)\s*/g,' ').replace(/[;:]/g,',').trim();
+  out.addr=out.addr.replace(/\b(Road)\s*[,)]?\s*(?=[A-Z])/,'$1, ').replace(/,\s*,/g,',').replace(/\s+,/g,',');
+  return out;
+}
 function parseGstText(t){
-  const txt=String(t||'').replace(/\r/g,'');const out={};
+  let txt0=String(t||'');
+  if(txt0.includes('@@SPARSE@@')){const [A,B]=txt0.split('@@SPARSE@@');const o=cardParse(A,B);
+    const hasLabels=/Legal Name|Trade Name/i.test(A);
+    if(!hasLabels){if(o.gst){const st=STATE[o.gst.slice(0,2)];if(st&&o.addr&&!new RegExp(st,'i').test(o.addr))o.addr+=', '+st;const mine=(CFG.co.contact.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)||[''])[0].slice(0,2)||'24';o.gstMode=o.gst.slice(0,2)===mine?'cs':'i'}return o}
+    txt0=A;
+  }
+  const txt=txt0.replace(/\r/g,'');const out={};
   const g=txt.toUpperCase().match(GSTRE);if(g)out.gst=g[0];
   const m1=(re)=>{const m=txt.match(re);return m?m[1].trim():''};
   const legal=m1(/Legal Name\s*:?\s+([^\n]+)/i);
@@ -869,7 +910,7 @@ function applyGstRead(o,msgEl){
   if(!o.gst&&!o.name){msgEl.textContent='Could not find a GSTIN or name in this text.';return}
   if(o.name)Q.name=o.name;if(o.addr)Q.addr=o.addr;if(o.gst)Q.gst=o.gst;if(o.gstMode)Q.gstMode=o.gstMode;
   fillForm();renderSummary();draftSave();
-  msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'. Check and press Save this party.';
+  msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'.'+((o.phone||o.email)?' Also on the card: '+[o.phone&&('mobile '+o.phone),o.email].filter(Boolean).join(', ')+'.':'')+' Check the name and address, then press Save this party.';
 }
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
 async function pdfText(buf){
@@ -911,7 +952,28 @@ async function prepCanvas(src){
   x.putImageData(id,0,0);return c;
 }
 async function ocrCanvasText(c){const wk=await getOcr();const r=await wk.recognize(c);return r.data.text||''}
-async function fileToText(f,onMsg){
+function rotCanvas(c,deg){if(!deg)return c;const sw=deg===90||deg===270,o=document.createElement('canvas');o.width=sw?c.height:c.width;o.height=sw?c.width:c.height;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o}
+function ocrScore(r){const d=r&&r.data||{};let s=0;
+  if(d.words&&d.words.length){d.words.forEach(w=>{if(w.confidence>=70&&/^[A-Za-z]{3,}$/.test(w.text||''))s+=w.text.length});return s}
+  (String(d.text||'').match(/[A-Za-z]{4,}/g)||[]).forEach(w=>{const v=(w.match(/[aeiou]/gi)||[]).length/w.length;if(v>=.18&&v<=.65&&!/(.)\1\1/.test(w))s+=w.length});return s}
+/* photo may be sideways or upside down: read it in 4 directions at small size, keep the best */
+async function ocrOrient(c,onMsg){
+  const wk=await getOcr();const sc=Math.min(1,1000/Math.max(c.width,c.height));
+  const sm=document.createElement('canvas');sm.width=Math.round(c.width*sc);sm.height=Math.round(c.height*sc);sm.getContext('2d').drawImage(c,0,0,sm.width,sm.height);
+  let best=0,bs=-1,s0=-1;
+  for(const deg of [0,90,270,180]){
+    if(deg===180&&bs>=40)break;
+    onMsg&&onMsg('Checking photo direction...');
+    const sc2=ocrScore(await wk.recognize(rotCanvas(sm,deg)));
+    if(deg===0){s0=sc2;if(sc2>=60){bs=sc2;best=0;break}}
+    if(sc2>bs){bs=sc2;best=deg}
+  }
+  if(best!==0&&bs<s0*1.5+10)best=0;
+  return best?rotCanvas(c,best):c;
+}
+async function ocrCardText(c){const wk=await getOcr();const a=(await wk.recognize(c)).data.text||'';
+  try{await wk.setParameters({tessedit_pageseg_mode:'11'});const b=(await wk.recognize(c)).data.text||'';await wk.setParameters({tessedit_pageseg_mode:'6'});return a+'\n@@SPARSE@@\n'+b}catch(e){return a}}
+async function fileToText(f,onMsg,card){
   if(f.type==='text/plain'||/\.txt$/i.test(f.name))return await f.text();
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
     let t='';try{t=await pdfText(await f.arrayBuffer())}catch(e){}
@@ -921,7 +983,7 @@ async function fileToText(f,onMsg){
     for(let p=1;p<=np;p++){onMsg&&onMsg('Reading page '+p+' of '+np+'...');const pg=await doc.getPage(p);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(3,2800/Math.max(vp0.width,vp0.height))});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await ocrCanvasText(await prepCanvas(c))+'\n'}
     return out;
   }
-  if((f.type||'').startsWith('image/')){onMsg&&onMsg('Reading photo...');return await ocrCanvasText(await prepCanvas(f))}
+  if((f.type||'').startsWith('image/')){onMsg&&onMsg('Reading photo...');let c=await prepCanvas(f);c=await ocrOrient(c,onMsg);onMsg&&onMsg('Reading photo...');return card?await ocrCardText(c):await ocrCanvasText(c)}
   throw new Error('This file type is not supported.');
 }
 function fixOcr(l){return l.replace(/\b[lI](?=\s*(?:FT|feet)\b)/g,'1').replace(/(\d)[Oo](?=\d)/g,'$10').replace(/(?<=\d)[Oo]\b/g,'0').replace(/\|/g,' ').replace(/[ \t]{2,}/g,' ')}
@@ -1038,7 +1100,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v7-cmd';
+const APP_BUILD='v7b-card';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1060,7 +1122,7 @@ async function boot(){
   $('cName').addEventListener('change',()=>{const v=$('cName').value.trim().toLowerCase();const p=allParties().find(x=>x.name.trim().toLowerCase()===v);if(p)applyParty(p)});
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
-    if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x});ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}
+    if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x},true);ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}
     applyGstRead(parseGstText(t),m)};
   $('partyListUi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.pu!==undefined){applyParty(allParties()[+b.dataset.pu]);selTab('new');window.scrollTo({top:0})}
