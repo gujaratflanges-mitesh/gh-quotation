@@ -1,0 +1,241 @@
+/* Hydraulic hose assemblies (merged from the Hose Quotation Maker). Uses the globals of the main app at call time. */
+const DEF_HYD={"disc":40,"hose":{"Hydraulic Hose R1 WRAP 1/4\"":156,"Hydraulic Hose R1 WRAP 5/16\"":198,"Hydraulic Hose R1 WRAP 3/8\"":216,"Hydraulic Hose R1 WRAP 1/2\"":250,"Hydraulic Hose R1 WRAP 5/8\"":296,"Hydraulic Hose R1 WRAP 3/4\"":352,"Hydraulic Hose R1 WRAP 1\"":530,"Hydraulic Hose R1 WRAP 1.1/4\"":860,"Hydraulic Hose R1 WRAP 1.1/2\"":970,"Hydraulic Hose R1 WRAP 2\"":1204,"Hydraulic Hose R2 WRAP 1/4\"":208,"Hydraulic Hose R2 WRAP 5/16\"":240,"Hydraulic Hose R2 WRAP 3/8\"":268,"Hydraulic Hose R2 WRAP 1/2\"":304,"Hydraulic Hose R2 WRAP 5/8\"":376,"Hydraulic Hose R2 WRAP 3/4\"":464,"Hydraulic Hose R2 WRAP 1\"":696,"Hydraulic Hose R2 WRAP 1.1/4\"":1010,"Hydraulic Hose R2 WRAP 1.1/2\"":1140,"Hydraulic Hose R2 WRAP 2\"":1450,"Hydraulic Hose 4SP/4SH WRAP 1/2\"":820,"Hydraulic Hose 4SP/4SH WRAP 5/8\"":922,"Hydraulic Hose 4SP/4SH WRAP 3/4\"":1140,"Hydraulic Hose 4SP/4SH WRAP 1\"":1420,"Hydraulic Hose 4SP/4SH WRAP 1.1/4\"":2382,"Hydraulic Hose 4SP/4SH WRAP 1.1/2\"":3100,"Hydraulic Hose 4SP/4SH WRAP 2\"":4222,"Hydraulic Hose R1 SMOOTH 1/4\"":188,"Hydraulic Hose R1 SMOOTH 3/8\"":224,"Hydraulic Hose R1 SMOOTH 1/2\"":270,"Hydraulic Hose R2 SMOOTH 1/4\"":230,"Hydraulic Hose R2 SMOOTH 5/16\"":256,"Hydraulic Hose R2 SMOOTH 3/8\"":290,"Hydraulic Hose R2 SMOOTH 1/2\"":330,"Hydraulic Hose R2 SMOOTH 5/8\"":412,"Hydraulic Hose R2 SMOOTH 3/4\"":496,"Hydraulic Hose R2 SMOOTH 1\"":720,"Hydraulic Hose R6 1/4\"":130,"Hydraulic Hose R6 5/16\"":140,"Hydraulic Hose R6 3/8\"":156,"Hydraulic Hose R6 1/2\"":200,"Hydraulic Hose R6 5/8\"":230,"Hydraulic Hose R6 3/4\"":280,"Hydraulic Hose R6 1\"":360,"Hydraulic Hose R6 1.1/4\"":640,"Hydraulic Hose R6 1.1/2\"":696,"Parker R2 1/4\"":390,"Parker R2 3/8\"":476,"Parker R2 1/2\"":516,"Parker R2 5/8\"":690,"Parker R2 3/4\"":770,"Parker R2 1\"":1160,"Parker R6 5/8\"":396,"Parker R6 3/4\"":450,"Parker 4SP/4SH 1/2\"":1210,"Parker 4SP/4SH 5/8\"":1390,"Parker 4SP/4SH 3/4\"":1470,"Parker 4SP/4SH 1\"":1870,"Parker 4SP/4SH 1.1/4\"":2980,"Parker 4SP/4SH 1.1/2\"":3740,"Indo-Maksson R1 1/4\"":220,"Indo-Maksson R1 5/16\"":244,"Indo-Maksson R1 3/8\"":270,"Indo-Maksson R1 1/2\"":312,"Indo-Maksson R1 5/8\"":368,"Indo-Maksson R1 3/4\"":432,"Indo-Maksson R1 1\"":680,"Indo-Maksson R2 1/4\"":272,"Indo-Maksson R2 5/16\"":304,"Indo-Maksson R2 3/8\"":330,"Indo-Maksson R2 1/2\"":370,"Indo-Maksson R2 5/8\"":464,"Indo-Maksson R2 3/4\"":540,"Indo-Maksson R2 1\"":840,"Indo-Maksson R6 1/4\"":176,"Indo-Maksson R6 5/16\"":196,"Indo-Maksson R6 3/8\"":220,"Indo-Maksson R6 1/2\"":248,"Indo-Maksson R6 5/8\"":320,"Indo-Maksson R6 3/4\"":340,"Indo-Maksson R6 1\"":460,"Indo-Maksson R1 Steam 3/4\"":552,"Indo-Maksson R1 Steam 1\"":872,"Indo-Maksson R2 Steam 3/4\"":716,"Indo-Maksson R2 Steam 1\"":974,"Tractor trolley R1":196,"Tractor trolley R2":248,"Suction R5 1.1/8\"":1560,"Suction R5 1.13/16\"":1700,"Suction R4 1.3/4\"":1700,"Suction R6 7/8\"":440},"fit":{"Metric R2 1/4x12x1.5 Straight":30,"Metric R2 1/4x12x1.5 Bend":52,"Metric R2 1/4x12x1.5 Male":42,"Metric R2 1/4x14x1.5 Straight":30,"Metric R2 1/4x14x1.5 Bend":52,"Metric R2 1/4x14x1.5 Male":42,"Metric R2 1/4x16x1.5 Straight":33,"Metric R2 1/4x16x1.5 Bend":56,"Metric R2 1/4x16x1.5 Male":46,"Metric R2 1/4x18x1.5 Straight":38,"Metric R2 1/4x18x1.5 Bend":58,"Metric R2 5/16x16x1.5 Straight":38,"Metric R2 5/16x16x1.5 Bend":58,"Metric R2 5/16x18x1.5 Straight":38,"Metric R2 5/16x18x1.5 Bend":60,"Metric R2 3/8x16x1.5 Straight":36,"Metric R2 3/8x16x1.5 Bend":60,"Metric R2 3/8x16x1.5 Male":48,"Metric R2 3/8x18x1.5 Straight":37,"Metric R2 3/8x18x1.5 Bend":60,"Metric R2 3/8x18x1.5 Male":52,"Metric R2 3/8x20x1.5 Straight":38,"Metric R2 3/8x20x1.5 Bend":65,"Metric R2 3/8x20x1.5 Male":54,"Metric R2 3/8x22x1.5 Straight":42,"Metric R2 3/8x22x1.5 Bend":72,"Metric R2 3/8x22x1.5 Male":62,"Metric R2 1/2x20x1.5 Straight":44,"Metric R2 1/2x20x1.5 Bend":74,"Metric R2 1/2x20x1.5 Male":58,"Metric R2 1/2x22x1.5 Straight":46,"Metric R2 1/2x22x1.5 Bend":78,"Metric R2 1/2x22x1.5 Male":68,"Metric R2 1/2x24x1.5 Straight":56,"Metric R2 1/2x24x1.5 Bend":88,"Metric R2 1/2x24x1.5 Male":68,"Metric 4SP 1/2x24x1.5 Straight":102,"Metric 4SP 1/2x24x1.5 Bend":148,"Metric R2 1/2x26x1.5 Straight":68,"Metric R2 1/2x26x1.5 Bend":98,"Metric R2 1/2x26x1.5 Male":94,"Metric R2 5/8x24x1.5 Straight":70,"Metric R2 5/8x24x1.5 Bend":104,"Metric R2 5/8x24x1.5 Male":115,"Metric R2 5/8x26x1.5 Straight":72,"Metric R2 5/8x26x1.5 Bend":110,"Metric R2 5/8x26x1.5 Male":120,"Metric 4SP 5/8x26x1.5 Straight":120,"Metric 4SP 5/8x26x1.5 Bend":170,"Metric R2 5/8x30x2 Straight":100,"Metric R2 5/8x30x2 Bend":155,"Metric R2 5/8x30x2 Male":130,"Metric R2 3/4x26x1.5 Straight":88,"Metric R2 3/4x26x1.5 Bend":132,"Metric R2 3/4x26x1.5 Male":140,"Metric R2 3/4x30x1.5 Straight":110,"Metric R2 3/4x30x1.5 Bend":168,"Metric R2 3/4x30x1.5 Male":144,"Metric R2 3/4x30x2 Straight":110,"Metric R2 3/4x30x2 Bend":168,"Metric R2 3/4x30x2 Male":144,"Metric 4SP 3/4x30x2 Straight":146,"Metric 4SP 3/4x30x2 Bend":220,"Metric R2 3/4x36x2 Straight":138,"Metric R2 3/4x36x2 Bend":209,"Metric R2 3/4x36x2 Male":190,"Metric 4SP 3/4x36x2 Straight":201,"Metric 4SP 3/4x36x2 Bend":288,"Metric R2 1x36x2 Straight":160,"Metric R2 1x36x2 Bend":260,"Metric R2 1x36x2 Male":222,"Metric 4SP 1x36x2 Straight":210,"Metric 4SP 1x36x2 Bend":290,"Metric R2 1x42x2 Straight":220,"Metric R2 1x42x2 Bend":412,"Metric R2 1x42x2 Male":298,"Metric 4SP 1x42x2 Straight":290,"Metric 4SP 1x42x2 Bend":480,"Metric R2 1x45x2 Straight":250,"Metric R2 1x45x2 Bend":460,"Metric 4SP 1x45x2 Straight":302,"Metric 4SP 1x45x2 Bend":500,"Metric R2 1.1/4x42x2 Straight":310,"Metric R2 1.1/4x42x2 Bend":465,"Metric R2 1.1/4x45x2 Straight":341,"Metric R2 1.1/4x45x2 Bend":510,"Metric R2 1.1/4x52x2 Straight":360,"Metric R2 1.1/4x52x2 Bend":690,"Metric R2 1.1/4x52x2 Male":525,"Metric 4SP 1.1/4x52x2 Straight":446,"Metric 4SP 1.1/4x52x2 Bend":830,"Metric R2 1.1/2x52x2 Straight":380,"Metric R2 1.1/2x52x2 Bend":715,"Metric R2 1.1/2x52x2 Male":544,"Metric 4SP 1.1/2x52x2 Straight":485,"Metric 4SP 1.1/2x52x2 Bend":880,"BSP R2 1/4x1/8 Straight":24,"BSP R2 1/4x1/8 Bend":48,"BSP R2 1/4x1/8 Male":32,"BSP R2 1/4x1/4 Straight":24,"BSP R2 1/4x1/4 Bend":50,"BSP R2 1/4x1/4 Male":32,"BSP R2 1/4x3/8 Straight":29,"BSP R2 1/4x3/8 Bend":51,"BSP R2 1/4x3/8 Male":38,"BSP R2 5/16x3/8 Straight":30,"BSP R2 5/16x1/2 Straight":37,"BSP R2 3/8x3/8 Straight":30,"BSP R2 3/8x3/8 Bend":52,"BSP R2 3/8x3/8 Male":34,"BSP R2 3/8x1/2 Straight":32,"BSP R2 3/8x1/2 Bend":54,"BSP R2 3/8x1/2 Male":54,"BSP R2 1/2x1/2 Straight":34,"BSP R2 1/2x1/2 Bend":56,"BSP R2 1/2x1/2 Male":70,"BSP 4SP 1/2x1/2 Straight":76,"BSP 4SP 1/2x1/2 Bend":100,"BSP R2 1/2x5/8 Straight":44,"BSP R2 1/2x5/8 Bend":70,"BSP R2 1/2x3/4 Straight":68,"BSP R2 1/2x3/4 Bend":104,"BSP R2 5/8x5/8 Straight":46,"BSP R2 5/8x5/8 Bend":75,"BSP 4SP 5/8x5/8 Straight":98,"BSP 4SP 5/8x5/8 Bend":135,"BSP R2 5/8x3/4 Straight":66,"BSP R2 5/8x3/4 Bend":108,"BSP R2 3/4x3/4 Straight":70,"BSP R2 3/4x3/4 Bend":112,"BSP R2 3/4x3/4 Male":135,"BSP 4SP 3/4x3/4 Straight":130,"BSP 4SP 3/4x3/4 Bend":184,"BSP 4SP 3/4x3/4 Male":180,"BSP R2 3/4x1 Straight":106,"BSP R2 3/4x1 Bend":180,"BSP R2 3/4x1 Male":150,"BSP R2 1x1 Straight":116,"BSP R2 1x1 Bend":188,"BSP R2 1x1 Male":162,"BSP 4SP 1x1 Straight":180,"BSP 4SP 1x1 Bend":270,"BSP 4SP 1x1 Male":240,"BSP R2 1x1.1/4 Straight":224,"BSP R2 1x1.1/4 Bend":400,"BSP 4SP 1x1.1/4 Straight":308,"BSP 4SP 1x1.1/4 Bend":470,"BSP R2 1.1/4x1.1/4 Straight":256,"BSP R2 1.1/4x1.1/4 Bend":415,"BSP R2 1.1/4x1.1/4 Male":302,"BSP 4SP 1.1/4x1.1/4 Straight":354,"BSP 4SP 1.1/4x1.1/4 Bend":604,"BSP R2 1.1/4x1.1/2 Straight":308,"BSP R2 1.1/4x1.1/2 Bend":532,"BSP R2 1.1/2x1.1/2 Straight":312,"BSP R2 1.1/2x1.1/2 Bend":575,"BSP R2 1.1/2x1.1/2 Male":432,"BSP 4SP 1.1/2x1.1/2 Straight":460,"BSP 4SP 1.1/2x1.1/2 Bend":708,"BSP R2 1.1/2x2 Straight":470,"BSP R2 1.1/2x2 Bend":952,"BSP R2 2x2 Straight":490,"BSP R2 2x2 Bend":1070,"BSP R2 2x2.1/2 Straight":810,"BSP Nut Crimp R2 1/4x1/4 Straight":40,"BSP Nut Crimp R2 1/4x1/4 Bend":64,"BSP Nut Crimp R2 3/8x3/8 Straight":44,"BSP Nut Crimp R2 3/8x3/8 Bend":68,"BSP Nut Crimp R2 3/8x1/2 Straight":50,"BSP Nut Crimp R2 3/8x1/2 Bend":80,"BSP Nut Crimp R2 1/2x1/2 Straight":50,"BSP Nut Crimp R2 1/2x1/2 Bend":80,"BSP Nut Crimp R2 5/8x5/8 Straight":66,"BSP Nut Crimp R2 5/8x5/8 Bend":92,"BSP Nut Crimp R2 3/4x3/4 Straight":108,"BSP Nut Crimp R2 3/4x3/4 Bend":136,"BSP Nut Crimp 4SP 3/4x3/4 Straight":168,"BSP Nut Crimp R2 1x1 Straight":164,"BSP Nut Crimp R2 1x1 Bend":244,"BSP Nut Crimp 4SP 1x1 Straight":226,"JCB 1/2 Long Male":75,"JCB 5/8 Long Male":85,"JCB 1/2 Bend Male":140,"JCB 1/2 Bend Female":180,"JCB 1/2 Bend 100mm":95,"Trolley Male 3/8x3/8":58,"Trolley Male 3/8x1/2":62,"Grease Gun 1/4x3/8":120,"LP Grease Nipple":9.5,"JCB Check Nut 1/2":10,"JCB Check Nut 5/8":10}};
+const HY_SZ='1/4 5/16 3/8 1/2 5/8 3/4 1 1.1/4 1.1/2 2'.split(' ');
+let _hyT=null,_hyK=null;
+function hy(){return CFG.hyd&&CFG.hyd.hose&&CFG.hyd.fit?CFG.hyd:DEF_HYD}
+function hyTables(){
+  const h=hy();if(_hyK===h&&_hyT)return _hyT;
+  const HT=Object.keys(h.hose).map(k=>{const i=k.lastIndexOf(' ');return[k.slice(0,i),k.slice(i+1),k]});
+  const FT=Object.keys(h.fit).map(k=>{const m=k.match(/^(.*(?:R2|4SP)) (\S+) (Straight|Bend|Male)$/);return m?[m[1],m[2],m[3],k]:['Other parts',k,'-',k]});
+  _hyK=h;_hyT={HT,FT};return _hyT;
+}
+function blankHyd(){return{kind:'hyd',hose:'',len:1,lu:'m',a:'',b:'',same:true,only:false,qty:1,wp:'',desc:'',rate:'',ht:'',hs:'',af:'',as:'',at:'',bf:'',bs:'',bt:''}}
+/* ---- selection chain (hose type -> size -> fittings) ---- */
+function hyOptsEnd(it,p){ /* returns {types,sizes,shapes} for End A (p='a') or End B (p='b') */
+  const {FT}=hyTables();const z=String(it.hs||'').replace('"','');
+  const types=[...new Set(FT.map(r=>r[0]))];
+  let r=FT.filter(x=>x[0]===it[p+'f']);
+  const n=r.filter(x=>x[1].startsWith(z+'x'));
+  if(z&&n.length&&(!it[p+'s']||n.some(x=>x[1]===it[p+'s'])))r=n;
+  const sizes=[...new Set(r.map(x=>x[1]))];
+  const shapes=[...new Set(r.filter(x=>x[1]===it[p+'s']).map(x=>x[2]))];
+  return{types,sizes,shapes,rows:r};
+}
+function hySync(it){
+  const {HT,FT}=hyTables();
+  const types=[...new Set(HT.map(r=>r[0]))];
+  if(it.ht&&!types.includes(it.ht))it.ht='';
+  const sizes=[...new Set(HT.filter(r=>r[0]===it.ht).map(r=>r[1]))];
+  if(!sizes.includes(it.hs))it.hs=sizes.length===1?sizes[0]:'';
+  const h=HT.find(r=>r[0]===it.ht&&r[1]===it.hs);it.hose=h?h[2]:'';
+  for(const p of ['a','b']){
+    if(p==='b'&&it.same){continue}
+    const o=hyOptsEnd(it,p);
+    if(!o.sizes.includes(it[p+'s']))it[p+'s']=o.sizes.length===1?o.sizes[0]:'';
+    const o2=hyOptsEnd(it,p);if(!o2.shapes.includes(it[p+'t']))it[p+'t']=o2.shapes.length===1?o2.shapes[0]:'';
+    const f=FT.find(x=>x[0]===it[p+'f']&&x[1]===it[p+'s']&&x[2]===it[p+'t']);it[p]=f?f[3]:'';
+  }
+  if(it.same){it.bf=it.af;it.bs=it.as;it.bt=it.at;it.b=it.a}
+  if(it.only){it.a='';it.b=''}
+}
+function hyDerive(it){ /* fill the select helpers from the hose / fitting keys */
+  const {HT,FT}=hyTables();const h=HT.find(r=>r[2]===it.hose);if(h){it.ht=h[0];it.hs=h[1]}
+  for(const p of ['a','b']){const f=FT.find(r=>r[3]===it[p]);if(f){it[p+'f']=f[0];it[p+'s']=f[1];it[p+'t']=f[2]}}
+  it.same=!!it.a&&it.a===it.b;it.only=!!it.hose&&!it.a&&!it.b&&it.only!==false&&!!it.onlyFlag;
+}
+/* ---- pricing ---- */
+function hyCalc(it){
+  const h=hy();const m=Number(it.rate)>0;
+  if(m){const miss=[!(it.desc||it.hose||it.a)&&'description'].filter(Boolean);return{miss,r:Number(it.rate),ok:!miss.length,manual:true}}
+  const len=it.len||0;
+  const miss=[it.hose&&!(it.hose in h.hose)&&'hose',!it.hose&&!it.a&&!it.b&&'hose type and size',it.hose&&!it.only&&!it.a&&'end A fitting',it.hose&&!it.only&&!it.b&&'end B fitting',it.hose&&!(len>0)&&'length',!(num(it.qty)>0)&&'quantity'].filter(Boolean);
+  if(it.a&&!(it.a in h.fit))miss.push('end A fitting');if(it.b&&!(it.b in h.fit))miss.push('end B fitting');
+  const perM=(h.hose[it.hose]||0)*(1-num(h.disc)/100);
+  const r=perM*(it.hose?len:0)+(h.fit[it.a]||0)+(h.fit[it.b]||0);
+  return{miss:[...new Set(miss)],r,perM,ok:!miss.length,loose:!!(it.hose&&it.only)||(!it.a&&!it.b&&!!it.hose)};
+}
+function hyLine(it){ /* {unit, amt, qtyShown, unitTxt} */
+  const c=hyCalc(it);if(!c.ok)return{unit:null,amt:0,c};
+  const q=num(it.qty);
+  if(c.loose&&!c.manual){const mq=(it.len||0)*q;return{unit:c.perM,amt:c.perM*mq,qtyShown:mq,unitTxt:'mt',c}}
+  return{unit:c.r,amt:c.r*q,qtyShown:q,unitTxt:'nos',c};
+}
+/* ---- text ---- */
+function hyFitName(k){const m=String(k||'').match(/^(BSP|Metric)( Nut Crimp)? (?:R2|4SP) (\S+) (\w+)$/);if(!m)return k||'';const p=m[3].split('x');return p[0]+'" x '+p[1]+(m[1]==='BSP'?'"':' x '+p[2])+' '+m[1]+(m[2]||'')+' '+m[4]}
+function hyLen(it){const t=fmtLen(it);return t.replace(/ m$/,' Mtr')}
+function hyDesc(it){
+  if(it.desc)return[it.desc];
+  if(!it.hose)return[hyFitName(it.a||'')||'Hydraulic item'];
+  const n=it.hose.replace(/ (WRAP|SMOOTH)/,''),m=n.match(/^(Hydraulic Hose|Parker|Indo-Maksson) (.+) (\S+")$/),h=m?m[1]+' '+m[3]+' '+m[2]:n;
+  if(it.only||(!it.a&&!it.b))return[h+(it.len?' x '+hyLen(it)+' Long':'')];
+  let a=hyFitName(it.a),b=hyFitName(it.b);if(/Bend$/.test(a)&&!/Bend$/.test(b))[a,b]=[b,a];
+  const L=[h,'x '+hyLen(it)+' Long '+(a===b?'Both Side '+a+' Fittings':'One Side '+a+' and Other Side '+b+' Connection')];
+  if(it.wp)L.push('Working pressure: '+it.wp+' bar');
+  return L;
+}
+function hyItemLine(it,L){return{desc:hyDesc(it),hsn:(CFG.set&&CFG.set.hsnHyd)||'4009',qty:L.qtyShown!=null?L.qtyShown:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:L.unitTxt||'nos'}}
+/* ---- card UI ---- */
+function hyBody(it){
+  const {HT}=hyTables();
+  const sel=(f,label,vals,cur,cls)=>'<label'+(cls?' class="'+cls+'"':'')+'>'+label+'<select data-hy="'+f+'"><option value="">Select</option>'+vals.map(v=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
+  const types=[...new Set(HT.map(r=>r[0]))];const sizes=[...new Set(HT.filter(r=>r[0]===it.ht).map(r=>r[1]))];
+  let h='<div class="fields">'+sel('ht','1. Hose type',types,it.ht,'w2')+sel('hs','2. Hose size',sizes,it.hs)+
+    '<label>3. Length<input data-f="lenv" type="number" step="any" min="0" inputmode="decimal" value="'+esc(parseFloat((it.len/LUF[luOf(it)]).toFixed(4)))+'"></label>'+
+    '<label>Length unit<select data-f="lu">'+opt(['mm','m','ft','in'],luOf(it),u=>({mm:'mm',m:'metre (m)',ft:'feet (ft)','in':'inch'}[u]))+'</select></label>'+
+    '<label class="w2" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" data-hy="only"'+(it.only?' checked':'')+' style="width:auto"> Pipe only (no fittings, sold per metre)</label>';
+  if(!it.only){
+    const end=(p,l)=>{const o=hyOptsEnd(it,p);return sel(p+'f',l+' fitting type',o.types,it[p+'f'],'w2')+sel(p+'s',l+' size',o.sizes,it[p+'s'])+sel(p+'t',l+' shape',o.shapes,it[p+'t'])};
+    h+=end('a','4. End A');
+    h+='<label class="w2" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" data-hy="same"'+(it.same?' checked':'')+' style="width:auto"> End B same as End A</label>';
+    if(!it.same)h+=end('b','5. End B');
+  }
+  h+='<label>6. Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
+     '<label>WP (bar, optional)<input data-f="wp" value="'+esc(it.wp)+'"></label>'+
+     '<label class="w2">Short description (optional, replaces auto text)<input data-f="desc" value="'+esc(it.desc)+'"></label>'+
+     '<label>Manual rate (Rs, optional)<input data-f="rate" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label></div>';
+  return h;
+}
+function hyCalcHtml(it,card,el){
+  const L=hyLine(it),c=L.c;
+  if(!c.ok){card.classList.add('pend');el.innerHTML='<span class="w">Check: '+esc(c.miss.join(', '))+'.</span>';return}
+  card.classList.remove('pend');
+  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'hose list '+hy().disc+'% less, fittings at list')+'</span>';
+}
+function hyInit(){
+  const box=$('items');
+  box.addEventListener('change',e=>{
+    const f=e.target.dataset.hy;if(!f)return;const card=e.target.closest('.item');const n=+card.dataset.n;const it=Q.items[n];if(!it||it.kind!=='hyd')return;
+    if(f==='only'||f==='same')it[f]=e.target.checked;else it[f]=e.target.value;
+    if(f==='ht'){it.hs=''}
+    if(f==='af'){it.as='';it.at=''}if(f==='bf'){it.bs='';it.bt=''}
+    if(f==='as'){it.at=''}if(f==='bs'){it.bt=''}
+    delete it.chk;hySync(it);renderItems();renderSummary();draftSave();
+  });
+}
+/* ---- inquiry text -> hydraulic item ---- */
+const HY_KEYW=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b|\bbsp\b|metric|crimp|parker|maksson|suction|jcb|trolley|grease|thread/i;
+const HY_NOT=/ptfe|corrugat|bellow|stub\s*end|swivel|flange|\bss\s?3(?:04|16)/i;
+function hyIsInquiry(t){return HY_KEYW.test(t)&&!HY_NOT.test(t)}
+function hyNormSize(s){s=String(s).trim().replace(/\s*[-–]\s*/g,'.').replace(/^(\d+)\s+(\d+\/\d+)$/,'$1.$2').replace(/^1(\d)\/(\d)$/,'1.$1/$2');return s}
+function hyParse(raw){
+  const h=hy();let l=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+  const out=blankHyd();out.src='inq';out.chk=true;out.lu='m';
+  /* quantity */
+  let mm;
+  if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){out.qty=+mm[1];l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){out.qty=+mm[1];l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/\b[xX]\s*(\d+)\s*$/))){out.qty=+mm[1];l=l.replace(mm[0],' ')}
+  /* length */
+  if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:ft\b|feet\b|foot\b)/i))){out.len=parseFloat(mm[1])*0.3048;out.lu='ft';l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:mtrs?\b|meters?\b|metres?\b|mt\b|m\b)/i))){out.len=parseFloat(mm[1]);out.lu='m';l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/(\d{3,5})\s*mm\b/i))){out.len=parseFloat(mm[1])/1000;out.lu='mm';l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/(\d+(?:\.\d+)?)\s*cm\b/i))){out.len=parseFloat(mm[1])/100;out.lu='mm';l=l.replace(mm[0],' ')}
+  /* hose type */
+  const brand=/parker/i.test(l)?'Parker':/maksson|indo/i.test(l)?'Indo-Maksson':/tractor|trolley/i.test(l)?'Tractor trolley':/suction/i.test(l)?'Suction':'Hydraulic Hose';
+  let series=(l.match(/\b(R\s?[1-6]|4\s?S[PH])\b/i)||[])[1];series=series?series.replace(/\s/g,'').toUpperCase():'';
+  if(/^4S[PH]$/.test(series))series='4SP/4SH';
+  const steam=/steam/i.test(l),smooth=/smooth/i.test(l);
+  /* hose size in inches */
+  let hs='';
+  const szRe=/(\d+(?:\s*[-.]\s*\d+\/\d+|\s+\d+\/\d+|\/\d+|\.\d+)?)\s*(?:"|''|inch(?:es)?\b|in\b)/i;
+  if((mm=l.match(szRe))&&HY_SZ.includes(hyNormSize(mm[1]))){hs=hyNormSize(mm[1]);l=l.replace(mm[0],' ')}
+  else if((mm=l.match(/(?:^|\s)(\d+(?:\.\d+\/\d+|\s*\/\s*\d+|\.\d+)?)\s*(?=(?:R\s?[1-6]|4\s?S[PH]|hydraulic|hose|pipe)\b)/i))){const c=hyNormSize(mm[1].replace(/\s/g,''));if(HY_SZ.includes(c)){hs=c;l=l.replace(mm[0],' ')}}
+  if(hs)out.hs=hs;
+  const cands=[];const base=[brand+' '+series+(steam?' Steam':''),brand+' '+series];
+  if(brand==='Hydraulic Hose'){if(smooth){cands.push(brand+' '+series+' SMOOTH',brand+' '+series+' WRAP')}else{cands.push(brand+' '+series+' WRAP',brand+' '+series+' SMOOTH')}}
+  cands.unshift(...base);if(!series)cands.length=0;
+  if(brand==='Tractor trolley')cands.push('Tractor trolley '+series);
+  const HT=hyTables().HT;let pick=null;
+  for(const c of cands){const row=HT.find(r=>r[0]===c&&(!hs||r[1]===hs+'"'));if(row){pick=row;break}}
+  if(!pick&&series){const row=HT.find(r=>cands.includes(r[0]));if(row)out.ht=row[0]}
+  if(pick){out.ht=pick[0];out.hs=pick[1];out.hose=pick[2]}else if(hs&&out.ht){out.hs=hs+'"'}else out.hs=hs?hs+'"':'';
+  if(brand==='Suction'){const row=HT.find(r=>r[0].startsWith('Suction')&&(!hs||r[1]===hs+'"'));if(row){out.ht=row[0];out.hs=row[1];out.hose=row[2]}}
+  /* fittings */
+  const only=/pipe only|hose only|bare hose|loose|without\s+fitting|no\s+fitting/i.test(raw);out.only=only;if(only)out.onlyFlag=true;
+  if(!only){
+    const thread=/metric/i.test(l)?'Metric':'BSP';const nut=/nut\s*crimp/i.test(l);
+    const ser=series==='4SP/4SH'?'4SP':'R2';
+    const hasBend=/bend|90|elbow/i.test(l),hasStr=/straight|\bstr\b/i.test(l),hasMale=/\bmale\b/i.test(l);
+    let sa='Straight',sb='Straight';
+    if(hasBend&&hasStr){sa='Straight';sb='Bend'}else if(hasBend){sa=sb='Bend'}else if(hasMale){sa=sb='Male'}
+    /* fitting size e.g. 1/2x1/2 or 1/2x20x1.5 */
+    let fsz='';const fm=l.match(/(\d+(?:\.\d+\/\d+|\/\d+)?\s*x\s*\d+(?:\.\d+\/\d+|\/\d+|\.\d+)?(?:\s*x\s*[\d.]+)?)/i);
+    if(fm)fsz=fm[1].replace(/\s/g,'').replace(/X/g,'x');
+    const hsn=(out.hs||'').replace('"','');
+    if(!fsz&&hsn&&thread==='BSP')fsz=hsn+'x'+hsn;
+    const key=s=>(thread+(nut?' Nut Crimp':'')+' '+ser+' '+fsz+' '+s);
+    if(fsz&&key(sa) in h.fit){out.a=key(sa)}
+    if(fsz&&key(sb) in h.fit){out.b=key(sb)}
+    out.same=!!out.a&&out.a===out.b;
+  }
+  hyDerive(out);if(only)out.only=true;
+  if(out.only){out.a='';out.b=''}
+  return out;
+}
+/* ---- drawings (schematic + data sheet) ---- */
+const HY_NAME={Bend:'90° bend',Male:'Male',Straight:'Straight'};
+const hyShape=k=>/bend/i.test(k)?'Bend':/\bmale\b/i.test(k)?'Male':'Straight';
+function hyGroups(){
+  const G={};const h=hy();
+  Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Male'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
+  return Object.entries(G);
+}
+function hyGeo(sa,sb,rows){
+  const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
+  const S=[],L=[],T=[];let dim=[];
+  for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){
+    const poly=(p,c)=>S.push([p.map(q=>[m(q[0]),q[1]]),c]),box=(x,y,w,h,c='#c9ced3')=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),ln=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111']);
+    box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
+    if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
+      poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
+    else{if(sh==='Male'){box(40,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x,98,x-3,122);box(70,90,22,40);ln(70,100,92,100);ln(70,120,92,120)}else{box(40,91,34,38);ln(40,101,74,101);ln(40,119,74,119);box(74,98,14,24,'#dde1e4')}box(sh==='Male'?92:88,100,sh==='Male'?13:17,20,'#dde1e4');dim.push(m(40))}
+    T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
+  }
+  S.push([[[170,91],[630,91],[630,129],[170,129]],'#151515']);
+  const[p,q]=dim,red='#d22';L.push([p,35,p,95,red],[q,35,q,95,red],[p,45,q,45,red]);
+  for(const[x,d]of[[p,1],[q,-1]])L.push([x,45,x+d*14,40,red],[x,45,x+d*14,50,red]);
+  for(let x=20;x<780;x+=24)L.push([x,110,x+14,110,'#888']);T.push([310,35,'Hose Assembly Length (L)']);
+  return{S,L,T};
+}
+const HY_COLS=['Item','Hose','L','End A','End B','Qty','WP (bar)'];
+const hyRow=r=>[r.n,r.x.desc||r.x.hose.replace(/ (WRAP|SMOOTH)/,''),fmtLen(r.x),r.a,r.b,r.x.qty,r.x.wp||'-'];
+function hyDrawingSVG(g,idx,total){
+  const[k,rows]=g;const{S,L,T}=hyGeo(...k.split('|'),rows);const co=CFG.co;
+  const tx=(x,y,s,sz,anc,wt)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'"'+(anc?' text-anchor="'+anc+'"':'')+(wt?' font-weight="'+wt+'"':'')+'>'+esc(s)+'</text>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" fill="none" stroke="#111" stroke-width=".7"/>';
+  s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
+  s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#111" stroke-width=".4"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
+  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+p[1]+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+a[4]+'" stroke-width="1"/>').join('')+T.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
+  /* data sheet table */
+  const cw=[12,88,22,60,60,16,22];let y=160;const x0=15;
+  const trow=(cells,bold,fill)=>{let x=x0;const h=9;s+=fill?'<rect x="'+x0+'" y="'+y+'" width="'+cw.reduce((a,b)=>a+b,0)+'" height="'+h+'" fill="#eef1f5"/>':'';cells.forEach((c,i)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+cw[i]+'" height="'+h+'" fill="none" stroke="#111" stroke-width=".25"/>'+tx(x+1.5,y+5.8,String(c).length>(i===1?48:i>2&&i<5?40:16)?String(c).slice(0,(i===1?47:i>2&&i<5?39:15))+'..':c,2.6,0,bold?700:0);x+=cw[i]});y+=h};
+  trow(HY_COLS,true,true);rows.slice(0,14).forEach(r=>trow(hyRow(r)));
+  if(rows.length>14)s+=tx(x0,y+5,'... '+(rows.length-14)+' more item(s), see quotation',2.6);
+  /* title block */
+  const bx=300,by=240,bw=110;s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="46" fill="none" stroke="#111" stroke-width=".6"/>'+tx(bx+bw/2,by+7,co.name,4.4,'middle',700)+
+    tx(bx+bw/2,by+11,co.worksShort||'',1.35,'middle')+tx(bx+bw/2,by+13.2,co.contactShort||'',1.35,'middle')+'<line x1="'+bx+'" y1="'+(by+15)+'" x2="'+(bx+bw)+'" y2="'+(by+15)+'" stroke="#111" stroke-width=".3"/>'+
+    tx(bx+1.5,by+19.5,'CLIENT : '+(Q.name||'-').toUpperCase().slice(0,60),2.2)+'<line x1="'+bx+'" y1="'+(by+22)+'" x2="'+(bx+bw)+'" y2="'+(by+22)+'" stroke="#111" stroke-width=".3"/>'+
+    tx(bx+1.5,by+26.5,'QUOTATION NO : '+Q.no,2.2)+'<line x1="'+bx+'" y1="'+(by+29)+'" x2="'+(bx+bw)+'" y2="'+(by+29)+'" stroke="#111" stroke-width=".3"/>'+
+    tx(bx+1.5,by+33.5,'TITLE: HYDRAULIC HOSE ASSEMBLY - SHEET '+idx+' OF '+total,2.2)+'<line x1="'+bx+'" y1="'+(by+36)+'" x2="'+(bx+bw)+'" y2="'+(by+36)+'" stroke="#111" stroke-width=".3"/>'+
+    tx(bx+1.5,by+40,'DRAWN / DATE: '+fmtDate(Q.date),2.0)+tx(bx+1.5,by+44,'CHECKED: '+(co.checked||''),2.0)+tx(bx+60,by+40,'SCALE: NTS',2.0);
+  return s+'</svg>';
+}
+function hyDxf(){
+  const o=['0','SECTION','2','ENTITIES'];let y=0;
+  const line=(a,b,c,d)=>o.push('0','LINE','8','DRAWING','10',a,'20',-(b+y),'11',c,'21',-(d+y)),text=(a,b,v)=>o.push('0','TEXT','8','TEXT','10',a,'20',-(b+y),'40',10,'1',String(v).replace(/[—°]/g,'-'));
+  for(const[k,rows]of hyGroups()){const{S,L,T}=hyGeo(...k.split('|'),rows);S.forEach(([p])=>p.forEach((q,i)=>{const r=p[(i+1)%p.length];line(q[0],q[1],r[0],r[1])}));L.forEach(a=>line(a[0],a[1],a[2],a[3]));T.forEach(a=>text(...a));
+    [HY_COLS,...rows.map(hyRow)].forEach((r,i)=>text(20,230+i*18,r.join('  |  ')));y+=280+rows.length*18}
+  o.push('0','ENDSEC','0','EOF');
+  const b=new Blob([o.join('\r\n')],{type:'application/octet-stream'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=String(Q.no).replace(/[^\w-]/g,'_')+'_hydraulic.dxf';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+/* ---- read-only price list in the Rates tab ---- */
+function hyRatesHtml(){
+  const h=hy();return '<p class="note" style="margin:0 0 8px">Hydraulic hose price = hose list rate less <b>'+esc(h.disc)+'%</b>, times length, plus fitting list rates (End A + End B). Pipe only is sold per metre. Search to see rates.</p>'+
+    '<input id="hySearch" placeholder="Search e.g. R2 1/2 or BSP 3/4" style="width:100%;margin-bottom:8px"><div class="scroll"><table class="tbl" id="hyTbl"></table></div>';
+}
+function hyRatesRender(){
+  const t=$('hyTbl');if(!t)return;const h=hy();const q=($('hySearch').value||'').toLowerCase().trim();
+  const rows=[];Object.keys(h.hose).forEach(k=>rows.push(['Hose /m',k,h.hose[k]]));Object.keys(h.fit).forEach(k=>rows.push(['Fitting',k,h.fit[k]]));
+  const m=rows.filter(r=>!q||r[1].toLowerCase().includes(q));
+  t.innerHTML='<tr><th>Type</th><th>Item</th><th>List rate (Rs)</th></tr>'+m.slice(0,60).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join('')+(m.length>60?'<tr><td colspan="3" class="muted">'+(m.length-60)+' more. Type in the search box to narrow.</td></tr>':'');
+}
