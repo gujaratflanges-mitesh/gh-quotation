@@ -302,7 +302,8 @@ function calcHose(it){
   let lab=0,liner=0;
   if(it.lined){liner=pick('liner','liner rate')*(it.len+S.flare);lab=pick('linerLab','liner labour')+(S.hoseLabourOnPtfe?pick('labour','hose labour'):0)}
   else lab=pick('labour','hose labour');
-  const cost=hose+liner+2*flange+2*stub+lab;
+  const ne=it.ends==='one'?1:2;
+  const cost=hose+liner+ne*flange+ne*stub+lab;
   const m=(Q.type==='End User'?S.endUser:S.trader)/100;
   const sell=cost/(1-m)*(1+num(Q.inc)/100);
   const ov=num(it.override);
@@ -339,7 +340,7 @@ function descLines(it){
   const nps=ASME.NPS[it.dn];const ml=mocLabel(it.moc);
   const L=[ml+' CORRUGATED FLEXIBLE HOSE ASSEMBLY'+(it.lined?' WITH PTFE LINING':'')];
   L.push('Size: DN '+it.dn+' ('+nps+') x '+fmtLen(it)+' OAL'+(it.spec?'  |  Piping Spec: '+it.spec:''));
-  L.push(it.braid+' braided (SS 304 braid)  |  Both Side Swivel Flange with Long Stub End (Class '+it.cls+', '+ml+')');
+  L.push(it.braid+' braided (SS 304 braid)  |  '+(it.ends==='one'?'One Side Swivel Flange with Long Stub End (Class '+it.cls+', '+ml+'), other end plain':'Both Side Swivel Flange with Long Stub End (Class '+it.cls+', '+ml+')'));
   if(it.lined)L.push('PTFE liner ('+fl(CFG.rates.linerThk[ix(it.dn)])+' mm thk) flared over stub end sealing face.');
   if(it.tags)L.push('Tag Nos: '+it.tags);
   return L;
@@ -348,7 +349,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),it.braid,it.cls,it.spec||'',it.override||''].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),it.ends==='one'?1:2,it.braid,it.cls,it.spec||'',it.override||''].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -366,7 +367,7 @@ function itemLines(){ // rows for quotation
 function groups(){
   const g={};
   mergedItems().filter(i=>i.kind==='hose'&&lineInfo(i).unit!=null).forEach(it=>{
-    const k=[it.lined?1:0,it.moc,it.cls].join('|');(g[k]=g[k]||{lined:it.lined,moc:it.moc,cls:it.cls,items:[]}).items.push(it)});
+    const one=it.ends==='one';const k=[it.lined?1:0,it.moc,it.cls,one?1:0].join('|');(g[k]=g[k]||{lined:it.lined,moc:it.moc,cls:it.cls,one,items:[]}).items.push(it)});
   return Object.values(g);
 }
 
@@ -388,6 +389,7 @@ function renderItems(){
       '<label>Length unit<select data-f="lu">'+opt(['mm','m','ft','in'],luOf(it),u=>({mm:'mm',m:'metre (m)',ft:'feet (ft)','in':'inch'}[u]))+'</select></label>'+
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
+      '<label class="w2">End connection<select data-f="ends">'+opt(['both','one'],it.ends==='one'?'one':'both',v=>v==='one'?'One side swivel flange + stub end (other end plain)':'Both side swivel flange + stub end')+'</select></label>'+
       '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
@@ -455,7 +457,7 @@ function drawingSVG(g,idx,total){
   s+='<rect width="420" height="297" fill="#fff"/>'+Rc(5,5,410,287,'none',.8);
   // heading
   const title=(lined?'SS CORRUGATED FLEXIBLE HOSE WITH PTFE LINING':'SS CORRUGATED FLEXIBLE HOSE');
-  s+=T(15,18,title,3.6,'start',700)+T(15,24,'WITH STUB END (SCH 10) AND SWIVEL FLANGES - '+ml+' - CLASS '+cls,3,'start');
+  s+=T(15,18,title,3.6,'start',700)+T(15,24,(g.one?'WITH STUB END (SCH 10) AND ONE SWIVEL FLANGE - ':'WITH STUB END (SCH 10) AND SWIVEL FLANGES - ')+ml+' - CLASS '+cls,3,'start');
   s+=Rc(130,10,140,20,'none',.5)+T(200,24,'PRELIMINARY DRAWING',9,'middle');
   s+=Rc(355,8,52,44,'none',.4)+'<image href="'+(lined?IMG.ptfe:IMG.corr)+'" x="356" y="9" width="50" height="40" preserveAspectRatio="xMidYMid slice"/>'+T(381,50.5,'REF. PHOTO (INDICATIVE)',1.9,'middle');
   // assembly
@@ -466,19 +468,21 @@ function drawingSVG(g,idx,total){
   s+=Ln(48,yc,312,yc,.2,'#c00','6 1.5 1.2 1.5');
   // liner
   if(lined){
-    sides.forEach(([sg,x0])=>{const o=x0;s+='<rect x="'+(sg>0?o-2.6:o)+'" y="'+(yc-18)+'" width="2.6" height="36" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
+    sides.forEach(([sg,x0])=>{if(g.one&&sg<0)return;const o=x0;s+='<rect x="'+(sg>0?o-2.6:o)+'" y="'+(yc-18)+'" width="2.6" height="36" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
   }
   // each end
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d;const R=(d1,d2,y1,y2,fill,w)=>Rc(Math.min(X(d1),X(d2)),y1,Math.abs(X(d2)-X(d1)),y2-y1,fill,w);
-    s+=R(0,50,yc-14.5,yc+14.5,'#fff',.35);            // stub barrel
+    const plain=g.one&&sg<0;
+    s+=R(0,plain?40:50,yc-14.5,yc+14.5,'#fff',.35);            // stub barrel (or plain end)
+    if(!plain){
     s+=R(0,5,yc-18,yc+18,'#fff',.35);                 // collar
     s+=R(5,17,yc-32,yc+32,'#fff',.45);                // flange
-    s+=Ln(X(5),yc-24,X(17),yc-24,.2,'#c00','2 1')+Ln(X(5),yc+24,X(17),yc+24,.2,'#c00','2 1');
+    s+=Ln(X(5),yc-24,X(17),yc-24,.2,'#c00','2 1')+Ln(X(5),yc+24,X(17),yc+24,.2,'#c00','2 1');}
     s+=R(40,66,yc-17.5,yc+17.5,'url(#hat)',.35);      // end fitting sleeve
     s+=R(40,66,yc-17.5,yc+17.5,'none',.35);
     s+='<polygon points="'+X(40)+','+(yc-14.5)+' '+X(40)+','+(yc-17.5)+' '+X(37.5)+','+(yc-14.5)+'" fill="#b8860b"/><polygon points="'+X(40)+','+(yc+14.5)+' '+X(40)+','+(yc+17.5)+' '+X(37.5)+','+(yc+14.5)+'" fill="#b8860b"/>';
-    s+=Ln(X(0),yc-12,X(50),yc-12,.2);s+=Ln(X(0),yc+12,X(50),yc+12,.2);
+    if(!plain){s+=Ln(X(0),yc-12,X(50),yc-12,.2);s+=Ln(X(0),yc+12,X(50),yc+12,.2)}
   });
   if(lined){ // liner inside bore + dashed through hose
     s+=Ln(xa-2.6,yc-10.8,xb+2.6,yc-10.8,.5,'#0aa0b5','0');s+=Ln(xa-2.6,yc+10.8,xb+2.6,yc+10.8,.5,'#0aa0b5','0');
@@ -508,7 +512,7 @@ function drawingSVG(g,idx,total){
   s+=calU(14,126,[ml+' TYPE A','STUB END (SCH.10)'],xa+2,yc+18);
   s+=calU(105,128,['END FITTING','('+ml+', TIG WELDED)'],xa+58,yc+17.5);
   s+=calU(152,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],165,yc+14);
-  s+=calU(292,126,[ml+' TYPE A','STUB END (SCH.10)'],xb-2,yc+18);
+  s+=g.one?calU(292,126,['PLAIN END','(NO FLANGE)'],xb-2,yc+14):calU(292,126,[ml+' TYPE A','STUB END (SCH.10)'],xb-2,yc+18);
   // OAL dimension
   const yd=146;s+=Ln(xa-2.6*(lined?1:0),yc+34,xa-2.6*(lined?1:0),yd+3,.2)+Ln(xb+2.6*(lined?1:0),yc+34,xb+2.6*(lined?1:0),yd+3,.2)+Ln(xa,yd,xb,yd,.3,G);
   s+='<polygon points="'+xa+','+yd+' '+(xa+3.5)+','+(yd-1)+' '+(xa+3.5)+','+(yd+1)+'" fill="'+G+'"/><polygon points="'+xb+','+yd+' '+(xb-3.5)+','+(yd-1)+' '+(xb-3.5)+','+(yd+1)+'" fill="'+G+'"/>';
@@ -539,13 +543,13 @@ function drawingSVG(g,idx,total){
   s+=titleT(15,168,'FLANGE & STUB END SIZE TABLE - ASME B16.5 CL.'+cls+' RF / SCH 10 (mm)');
   const t1=table(15,171,cw,hd,body,5.6,2.4,8);s+=t1.o;
   // material list
-  const mat=[[1,'HOSE - CORRUGATED TUBE',ml,1],[2,'BRAIDING (WIRE BRAID)','SS 304',1],[3,'STUB END (SCH 10)',ml+' (SCH 10)',2],[4,'FLANGE (SWIVEL)',ml+(g.moc==='SS316'?' (A182 F316L)':' (A182 F304)'),2]];
+  const mat=[[1,'HOSE - CORRUGATED TUBE',ml,1],[2,'BRAIDING (WIRE BRAID)','SS 304',1],[3,'STUB END (SCH 10)',ml+' (SCH 10)',g.one?1:2],[4,'FLANGE (SWIVEL)',ml+(g.moc==='SS316'?' (A182 F316L)':' (A182 F304)'),g.one?1:2]];
   if(lined)mat.push([5,'PTFE LINER (FLARED)','PTFE',1]);
   s+=titleT(203,168,'MATERIAL LIST (PER HOSE)');
   s+=table(203,171,[8,43,34,10],['NO','DESCRIPTION','MATERIAL','QTY'],mat,5.6,2.4,6,['c','l','l','c']).o;
   // design data
   s+=titleT(313,168,'DESIGN DATA / STANDARDS');
-  const dd=[['HOSE TYPE',lined?'SS CORRUGATED HOSE WITH PTFE LINING':'SS CORRUGATED HOSE'],['END CONNECTION','ASME B16.5 CL.'+cls+' RF, SWIVEL'],['HYDRO TEST','1.5 x DESIGN PRESSURE'],['DESIGN PRESSURE / TEMP','SEE HOSE SCHEDULE']];
+  const dd=[['HOSE TYPE',lined?'SS CORRUGATED HOSE WITH PTFE LINING':'SS CORRUGATED HOSE'],['END CONNECTION',g.one?'ONE SIDE SWIVEL FLANGE, OTHER END PLAIN':'ASME B16.5 CL.'+cls+' RF, SWIVEL'],['HYDRO TEST','1.5 x DESIGN PRESSURE'],['DESIGN PRESSURE / TEMP','SEE HOSE SCHEDULE']];
   s+=table(313,171,[32,62],['ITEM','DETAIL'],dd,5.6,2.2,6,['l','l']).o;
   // hose schedule
   const sy=Math.max(t1.end,201)+8;
@@ -641,7 +645,7 @@ async function buildPDF(){
   // notes + bank
   const cls=[...new Set(Q.items.filter(i=>i.kind==='hose').map(i=>i.cls))].sort(),anyL=Q.items.some(i=>i.kind==='hose'&&i.lined);
   const hasH=Q.items.some(i=>i.kind==='hose');
-  const notes=[];if(hasH){notes.push('Price includes corrugated hose, braid, both side swivel flanges with long stub ends (Sch 10)'+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
+  const notes=[];if(hasH){const anyOne=Q.items.some(i=>i.kind==='hose'&&i.ends==='one');notes.push('Price includes corrugated hose, braid, '+(anyOne?'swivel flange(s) with long stub end(s) (Sch 10) as described':'both side swivel flanges with long stub ends (Sch 10)')+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
     notes.push('Flanges: ASME B16.5 Class '+cls.join(' / ')+' RF. Lengths are overall assembly length (OAL), face to face of stub ends.')}
   if(Q.terms)notes.push(Q.terms);notes.push('Payment strictly as per terms.');
   const nl=[];doc.setFontSize(8);notes.forEach((n,i)=>doc.splitTextToSize((i+1)+'. '+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
@@ -897,6 +901,8 @@ function parseInquiry(text){
     const lined=/ptfe|lined|lining/i.test(l);
     /* material grade and flange class numbers are not sizes, lengths or quantities */
     l=l.replace(/\b(?:ss|aisi|sus|grade|gr\.?)?\s*-?\s*(?:304|316)\s*l?\b/gi,' ').replace(/\b(?:asa|ansi|class|cl\.?)\s*-?\s*(?:150|300|600)\s*#?/gi,' ').replace(/#\s*(?:150|300|600)\b|\b(?:150|300|600)\s*(?:#|lbs?\b)/gi,' ');
+    const ends=/\b(?:one|1|single)\s*(?:side|end|sided)\b|\b1\s*s(?:ide)?\s*f\/?e\b|\bone\s*side\b/i.test(l)?'one':'both';
+    l=l.replace(/\b(?:one|1|single)\s*(?:side|end|sided)\b/gi,' ').replace(/\bboth\s*(?:side|sides|end|ends)\b/gi,' ');
     let dn=0,len=0,qty=0,mm,chk=false,lu='m';
     if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
@@ -919,7 +925,7 @@ function parseInquiry(text){
     if(!dn||!len){if(/\d/.test(raw0))bad.push(raw0);return}
     if(!tags&&tagTok.length)tags=tagTok.join(', ');
     if(!spec){const sp=raw.match(/\b([AB]\d{1,2}[A-Z]{1,2})\b/);if(sp)spec=sp[1]}
-    items.push({kind:'hose',lined,moc,lu,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
+    items.push({kind:'hose',lined,moc,lu,ends,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
   });
   return{items,bad};
 }
@@ -931,7 +937,7 @@ function runInquiry(replace,fromPhoto){
     Q.items=keep.concat(r.items);renderItems();renderSummary();draftSave();
   }
   const chk=r.items.filter(i=>i.chk).length;
-  const sum=r.items.map((i,n)=>(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.lined?', PTFE lined':'')).join('<br>');
+  const sum=r.items.map((i,n)=>(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.ends==='one'?', ONE side flange':'')+(i.lined?', PTFE lined':'')).join('<br>');
   $('inqMsg').innerHTML=(r.items.length?'<b>'+r.items.length+' hose line(s) added below:</b><br>'+sum+'<br>'+(chk?'Marked "Check": compare each with the inquiry. ':''):'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (a size like 50NB or 2" and a length like 5m are needed): '+esc(r.bad.join(' | '))+'</span>':'');
   return r;
 }
