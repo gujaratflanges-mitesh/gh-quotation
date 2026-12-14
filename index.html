@@ -882,6 +882,9 @@ function cardParse(A,B){
     return o.join(' ')};
   let nm=blk.map(nameLine).filter(x=>letters(x)>=3).join(' ').replace(/\s+&\s*$/,'').replace(/^\s*&\s+/,'').replace(/\s+/g,' ').trim();
   nm=nm.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ').replace(/\bAnd\b/,'and').replace(/ & /g,' & ');
+  {const END=['STORES','STORE','ENTERPRISE','ENTERPRISES','TRADERS','TRADING','INDUSTRIES','ENGINEERING','CORPORATION','AGENCY','AGENCIES','COMPANY','ASSOCIATES','WORKS','BROTHERS','LIMITED','LTD','PVT','LLP','SERVICES','SOLUTIONS','ENGINEERS','SUPPLIERS','FABRICATION','CENTRE','CENTER'];
+    const w=nm.split(' ');let last=-1;w.forEach((x,i)=>{if(END.includes(x.toUpperCase().replace(/[^A-Z]/g,'')))last=i});
+    if(last>=1&&last<w.length-1){const nx=w[last+1].toUpperCase().replace(/[^A-Z]/g,'');if(!['PRIVATE','LIMITED','LTD','PVT','LLP','AND','&','CO'].includes(nx))nm=w.slice(0,last+1).join(' ')}}
   // cross-check with the email address: it often spells the business name (jaybhavanielectrical21@...)
   if(out.email&&nm){const loc=out.email.split('@')[0].toLowerCase().replace(/[^a-z]/g,'');
     const have=nm.toLowerCase();const miss=KW.filter(k=>k.length>=6&&loc.includes(k.toLowerCase())&&!have.includes(k.toLowerCase())).sort((a,b)=>b.length-a.length)[0];
@@ -1140,7 +1143,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v7f-card';
+const APP_BUILD='v7g-card';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
