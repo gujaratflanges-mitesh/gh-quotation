@@ -329,7 +329,8 @@ function calcHose(it){
   if(it.lined){liner=pick('liner','liner rate')*(it.len+S.flare);lab=pick('linerLab','liner labour')+(S.hoseLabourOnPtfe?pick('labour','hose labour'):0)}
   else lab=pick('labour','hose labour');
   const ns=2; /* one side: fixed flange needs no stub end, but 2 stub end rates are still counted in the cost (owner's margin) */
-  const cost=hose+liner+2*flange+ns*stub+lab;
+  const ffr=num(it.ffr);const fixedFl=(it.ends==='one'&&ffr>0)?ffr:flange;
+  const cost=hose+liner+flange+fixedFl+ns*stub+lab;
   const m=(Q.type==='End User'?S.endUser:S.trader)/100;
   const sell=cost/(1-m)*(1+num(Q.inc)/100);
   const ov=num(it.override);
@@ -376,7 +377,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),it.ends==='one'?1:2,it.braid,it.cls,it.spec||'',it.override||''].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),it.ends==='one'?1:2,it.ffr||'',it.braid,it.cls,it.spec||'',it.override||''].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -418,6 +419,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       '<label class="w2">End connection<select data-f="ends">'+opt(['both','one'],it.ends==='one'?'one':'both',v=>v==='one'?'One side swivel flange + stub end, other side fixed flange':'Both side swivel flange + stub end')+'</select></label>'+
+      (it.ends==='one'?'<label>Fixed flange rate (Rs/pc)<input data-f="ffr" type="number" step="1" min="0" inputmode="decimal" placeholder="same as swivel" value="'+esc(it.ffr||'')+'"></label>':'')+
       '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
@@ -775,6 +777,7 @@ function bindForm(){
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
+    if(f==='ends'){it.ends=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
     let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='cls')v=+v;
@@ -1148,7 +1151,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v8b-fixedflange';
+const APP_BUILD='v8c-ffrate';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
