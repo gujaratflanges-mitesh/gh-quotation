@@ -1,0 +1,104 @@
+/* Instruction box: type a short instruction (English / Gujarati mix) and the app changes the items. Works offline, no AI service. */
+let _cmdSnap=null;
+function itemSummary(it){
+  if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | #'+it.cls+(it.ends==='one'?' | one side':'')+' | '+it.qty+' nos';
+  if(it.kind==='hyd')return hyDesc(it).join(' ')+' | '+it.qty+' nos';
+  return (it.desc||'Item')+' | '+it.qty+' '+(it.unit||'nos');
+}
+const CMD_LEN={m:1,mtr:1,mtrs:1,meter:1,meters:1,metre:1,metres:1,mt:1,mm:.001,ft:.3048,feet:.3048,foot:.3048,inch:.0254,in:.0254};
+function cmdUnit(u){u=(u||'').toLowerCase();if(/^(m|mt|mtr|mtrs|meters?|metres?)$/.test(u))return'm';if(u==='mm')return'mm';if(/^(ft|feet|foot)$/.test(u))return'ft';if(/^(in|inch|inches)$/.test(u))return'in';return''}
+function cmdOps(line){ /* returns {ops, rest} read from one instruction (without the item target) */
+  const o=line,l=line.toLowerCase().replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+  const ops={};let r=' '+l+' ',m;
+  const take=(re,fn)=>{const mm=r.match(re);if(mm){fn(mm);r=r.replace(mm[0],' ');return true}return false};
+  take(/\btags?\s*[:=\-]?\s*([^;\n]+)$/,mm=>{const i=o.toLowerCase().search(/\btags?\b/);ops.tags=o.slice(i).replace(/^\s*tags?\s*[:=\-]?\s*/i,'').trim()});
+  take(/\bspec\s*[:=\-]?\s*([a-z0-9\-]+)/,mm=>{ops.spec=mm[1].toUpperCase()});
+  take(/\b(?:desc|description|naam)\s*[:=\-]\s*([^;\n]+)$/,mm=>{const i=o.toLowerCase().search(/\b(?:desc|description|naam)\b/);ops.desc=o.slice(i).replace(/^\s*\w+\s*[:=\-]\s*/,'').trim()});
+  take(/\b(?:rate|price|bhav|kimmat|override)\s*[:=\-]?\s*(auto|\d+(?:\.\d+)?)/,mm=>{ops.rate=mm[1]==='auto'?'':mm[1]});
+  take(/\bwp\s*[:=\-]?\s*(\d+)/,mm=>{ops.wp=mm[1]});
+  take(/\b(?:qty|quantity|nos|nang|pcs)\s*[:=\-]?\s*(\d+)\b/,mm=>{ops.qty=+mm[1]})||take(/\b(\d+)\s*(?:nos?|pcs?|nang|pieces?)\b/,mm=>{ops.qty=+mm[1]});
+  /* length: with or without unit */
+  if(!take(/\b(?:length|len|lambai|oal|long)\s*[:=\-]?\s*(\d+(?:\.\d+)?)\s*(mtrs?|meters?|metres?|mt|m|mm|ft|feet|foot|inch|in)?\b/,mm=>{ops.len=parseFloat(mm[1]);ops.lu=cmdUnit(mm[2])}))
+    take(/\b(\d+(?:\.\d+)?)\s*(mtrs?|meters?|metres?|mt|mm|ft|feet|foot)\b/,mm=>{ops.len=parseFloat(mm[1]);ops.lu=cmdUnit(mm[2])});
+  if(!take(/\b(?:size|dn)\s*[:=\-]?\s*(\d{2,3})\b/,mm=>{ops.dn=+mm[1]}))
+    if(!take(/\b(\d{2,3})\s*(?:nb|dn)\b/,mm=>{ops.dn=+mm[1]}))
+      take(/\b(?:size\s*)?(\d+(?:\.\d+\/\d+|[ -]\d\/\d|\/\d+|\.\d+)?)\s*(?:"|''|inch(?:es)?\b)/,mm=>{ops.inch=mm[1].replace(/\s+/,' ')});
+  take(/(?:#|\bclass|\bcl\.?)\s*(150|300)\b|\b(150|300)\s*#/,mm=>{ops.cls=+(mm[1]||mm[2])});
+  take(/\b(?:one|1)\s*side\b|\bek\s*baju\b/,()=>{ops.ends='one'});
+  take(/\b(?:both|banne)\s*(?:side|baju)\b/,()=>{ops.ends='both'});
+  if(take(/\b316l?\b/,()=>{ops.moc='SS316'}))0;else take(/\b304l?\b/,()=>{ops.moc='SS304'});
+  if(!take(/\b(?:double|dwb)\b/,()=>{ops.braid='Double'}))take(/\b(?:single|swb)\b/,()=>{ops.braid='Single'});
+  if(!take(/\b(?:plain|unlined|without\s+ptfe|no\s+ptfe)\b/,()=>{ops.lined=false}))take(/\b(?:ptfe|lined|lining)\b/,()=>{ops.lined=true});
+  take(/\b(r1|r2|r5|r6|r4|4sp|4sh)\b/,mm=>{ops.series=mm[1].toUpperCase().replace(/^4S[PH]$/,'4SP/4SH')});
+  return{ops,rest:r};
+}
+function cmdTargets(l,n){ /* returns {idx:[...], rest, note} */
+  let r=' '+l+' ',m,idx=null,note='';
+  if((m=r.match(/\b(?:badha|bdha|saghla|sagla|all|every)\b/))){idx=[...Array(n).keys()];r=r.replace(m[0],' ')}
+  else if((m=r.match(/\b(?:item|items|sr|no\.?|number)\s*(\d+(?:\s*(?:,|and|&|ane|to|-)\s*\d+)*)/))){
+    const parts=m[1].split(/\s*(?:,|and|&|ane)\s*/);idx=[];
+    parts.forEach(p=>{const rg=p.match(/^(\d+)\s*(?:to|-)\s*(\d+)$/);if(rg){for(let k=+rg[1];k<=+rg[2];k++)idx.push(k-1)}else idx.push(parseInt(p,10)-1)});
+    r=r.replace(m[0],' ');
+  }else if((m=r.match(/^\s*(\d+)\s*(?:ma|nu|ni|na|no|number)\b/))){idx=[parseInt(m[1],10)-1];r=r.replace(m[0],' ')}
+  else if((m=r.match(/\b(?:last|chhelli|chelli|chhello|chello)\b/))){idx=[n-1];r=r.replace(m[0],' ')}
+  if(!idx){if(n===1)idx=[0];else{idx=[n-1];note='No item number given, so I used the last item ('+n+').'}}
+  return{idx:idx.filter(i=>i>=0&&i<n),rest:r,note,bad:idx.filter(i=>!(i>=0&&i<n)).map(i=>i+1)};
+}
+function cmdApply(text){
+  const log=[],lines=text.split(/\n|;|,(?=\s*(?:transport|discount|igst|cgst|sgst|trader|end user|customer|party)\b)/i).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length)return['Type an instruction first.'];
+  _cmdSnap=JSON.stringify(Q);
+  const removeIdx=new Set();
+  lines.forEach(line=>{
+    const low=line.toLowerCase();let m;
+    /* whole quotation instructions */
+    if((m=line.match(/^\s*(?:customer|party|name|naam)\s*[:=\-]?\s*(.+)$/i))&&!/\b(?:item|size|qty)\b/i.test(line)){Q.name=m[1].trim();fillForm();log.push('Customer name: '+Q.name);return}
+    if((m=low.match(/\btransport(?:ation)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.trans=parseFloat(m[1]);fillForm();log.push('Transportation: Rs '+Q.trans);return}
+    if((m=low.match(/\bdiscount\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.disc=parseFloat(m[1]);fillForm();log.push('Discount: '+Q.disc+'%');return}
+    if(/^\s*igst\b/.test(low)){Q.gstMode='i';fillForm();log.push('GST type: IGST');return}
+    if(/^\s*(?:cgst|sgst|cgst\s*\+\s*sgst)\b/.test(low)){Q.gstMode='cs';fillForm();log.push('GST type: CGST + SGST');return}
+    if(/^\s*(?:end\s*user|trader)\b/.test(low)){Q.type=/end\s*user/.test(low)?'End User':'Trader';fillForm();log.push('Client type: '+Q.type);return}
+    if((m=line.match(/^\s*(?:add|navo|nava|ek\s*vadhu|vadhavo)\s+(.+)$/i))){const r=parseInquiry(m[1]);if(r.items.length){const blank=!Q.items.length;Q.items=Q.items.concat(r.items);log.push('Added '+r.items.length+' item(s): '+r.items.map(i=>itemSummary(i)).join(' ; '))}else log.push('Could not add: need a size and a length. Example: add 50nb 3m 5 nos');return}
+    const T=cmdTargets(low,Q.items.length);
+    if(!Q.items.length){log.push('There are no items yet.');return}
+    if(T.bad.length)log.push('No item number '+T.bad.join(', ')+'.');
+    if(T.note)log.push(T.note);
+    /* remove / copy */
+    if(/\b(?:remove|delete|del|kadhi\s*nakh\w*|kadho|hatavo|hataavo)\b/.test(T.rest)){T.idx.forEach(i=>removeIdx.add(i));log.push('Removed item '+T.idx.map(i=>i+1).join(', '));return}
+    if(/\b(?:copy|duplicate|dup|nakal)\b/.test(T.rest)){T.idx.slice().reverse().forEach(i=>Q.items.splice(i+1,0,clone(Q.items[i])));log.push('Copied item '+T.idx.map(i=>i+1).join(', '));return}
+    /* attributes: use the original text for tags/description */
+    const {ops}=cmdOps(line.replace(/\b(?:badha|bdha|saghla|sagla|all|every)\b/i,' ').replace(/\b(?:item|items|sr|no\.?|number)\s*\d+(?:\s*(?:,|and|&|ane|to|-)\s*\d+)*/i,' ').replace(/^\s*\d+\s*(?:ma|nu|ni|na|no)\b/i,' '));
+    if(!Object.keys(ops).length){log.push('I did not understand: "'+line+'"');return}
+    T.idx.forEach(i=>{const it=Q.items[i];if(!it)return;const ch=[];
+      const isH=it.kind==='hose',isY=it.kind==='hyd',isO=it.kind==='other';
+      if(ops.qty!=null){it.qty=ops.qty;ch.push('qty '+ops.qty)}
+      if(ops.len!=null&&(isH||isY)){const u=ops.lu||luOf(it);it.lu=u;it.len=ops.len*LUF[u];ch.push('length '+fmtLen(it))}
+      if(ops.dn!=null&&isH){if(DNS.includes(ops.dn)){it.dn=ops.dn;ch.push('size DN'+ops.dn)}else ch.push('size '+ops.dn+' is not in the list')}
+      if(ops.inch!=null){if(isH){const d=INCH_DN[ops.inch];if(d){it.dn=d;ch.push('size DN'+d+' ('+ops.inch+'")')}else ch.push('size '+ops.inch+'" not available')}
+        else if(isY){const s=hyNormSize(ops.inch);if(HY_SZ.includes(s)){it.hs=s+'"';ch.push('hose size '+s+'"')}}}
+      if(ops.series&&isY){const HT=hyTables().HT;const row=HT.find(r=>r[0].includes(ops.series)&&(!it.hs||r[1]===it.hs))||HT.find(r=>r[0].includes(ops.series));if(row){it.ht=row[0];if(!it.hs)it.hs=row[1];ch.push('hose '+row[0])}}
+      if(isY&&(ops.series||ops.inch!=null)){hySync(it)}
+      if(ops.moc&&isH){it.moc=ops.moc;ch.push(mocLabel(ops.moc))}
+      if(ops.braid&&isH){it.braid=ops.braid;ch.push(ops.braid+' braid')}
+      if(ops.lined!=null&&isH){it.lined=ops.lined;ch.push(ops.lined?'PTFE lined':'plain hose')}
+      if(ops.cls&&isH){it.cls=ops.cls;ch.push('#'+ops.cls)}
+      if(ops.ends&&isH){it.ends=ops.ends;ch.push(ops.ends==='one'?'one side swivel + fixed flange':'both side swivel')}
+      if(ops.tags!=null&&isH){it.tags=ops.tags;ch.push('tag '+ops.tags)}
+      if(ops.spec!=null&&isH){it.spec=ops.spec;ch.push('spec '+ops.spec)}
+      if(ops.wp!=null&&isY){it.wp=ops.wp;ch.push('WP '+ops.wp+' bar')}
+      if(ops.desc!=null&&(isO||isY)){it.desc=ops.desc;ch.push('description')}
+      if(ops.rate!=null){if(isH){it.override=ops.rate;ch.push(ops.rate===''?'rate auto':'rate override Rs '+ops.rate)}else{it.rate=ops.rate;ch.push(ops.rate===''?'rate auto':'rate Rs '+ops.rate)}}
+      delete it.chk;
+      log.push('Item '+(i+1)+': '+(ch.length?ch.join(', '):'nothing to change for this item type'));
+    });
+  });
+  if(removeIdx.size)Q.items=Q.items.filter((_,i)=>!removeIdx.has(i));
+  renderItems();renderSummary();draftSave();
+  return log;
+}
+function cmdInit(){
+  $('btnCmd').onclick=()=>{const log=cmdApply($('cmdText').value);$('cmdMsg').innerHTML=log.map(x=>'<div>'+esc(x)+'</div>').join('');if(log.length&&!/^(Type|I did not|There are)/.test(log[0]))$('cmdText').value='';$('btnCmdUndo').classList.toggle('hide',!_cmdSnap)};
+  $('btnCmdUndo').onclick=()=>{if(!_cmdSnap)return;Q=JSON.parse(_cmdSnap);_cmdSnap=null;fillForm();renderItems();renderSummary();draftSave();$('cmdMsg').textContent='Last instruction undone.';$('btnCmdUndo').classList.add('hide')};
+  $('btnCmdHelp').onclick=()=>$('cmdHelp').classList.toggle('hide');
+  $('btnColAll').onclick=()=>{const any=Q.items.some(i=>!i.col);Q.items.forEach(i=>{i.col=any});renderItems();$('btnColAll').textContent=any?'Expand all':'Collapse all'};
+}
