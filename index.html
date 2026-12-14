@@ -789,15 +789,17 @@ async function loadTesseract(){
   if(window.Tesseract)return;
   const urls=['https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];
   for(const u of urls){try{await loadScript(u);if(window.Tesseract)return}catch(e){}}
-  throw new Error('The text reader could not be loaded. Connect to the internet once and try again.');
+  throw new Error(navigator.onLine===false?'No internet. Please connect to the internet to read a photo. Everything else in the app works offline.':'The photo reader could not be loaded. Please connect to the internet and try again.');
 }
 async function getOcr(){
   await loadTesseract();
   if(ocrWorker)return ocrWorker;
   ocrProgress(0.02,'Starting text reader...');
   const lang=new URL('tessdata',location.href).href;
-  ocrWorker=await Tesseract.createWorker('eng',1,{langPath:lang,gzip:false,logger:m=>{if(m.status==='recognizing text')ocrProgress(0.1+0.88*m.progress,'Reading text... '+Math.round(m.progress*100)+'%')}});
-  await ocrWorker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  try{
+    ocrWorker=await Tesseract.createWorker('eng',1,{langPath:lang,gzip:false,logger:m=>{if(m.status==='recognizing text')ocrProgress(0.1+0.88*m.progress,'Reading text... '+Math.round(m.progress*100)+'%')}});
+    await ocrWorker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  }catch(e){ocrWorker=null;throw new Error(navigator.onLine===false?'No internet. Please connect to the internet to read a photo. Everything else in the app works offline.':'Photo reader could not start ('+(e&&e.message||e)+'). Please connect to the internet and try again.')}
   return ocrWorker;
 }
 async function prepCanvas(src){
@@ -878,7 +880,8 @@ function runInquiry(replace){
   return r;
 }
 async function inquiryFromFiles(files){
-  if(!files.length)return;ocrProgress(0.01,'Starting...');
+  if(!files.length)return;
+  if(navigator.onLine===false&&!window.Tesseract&&files.some(f=>(f.type||'').startsWith('image/')||f.type==='application/pdf')){$('inqMsg').innerHTML='<span style="color:var(--bad)"><b>No internet.</b> Please connect to the internet to read a photo or PDF. You can still type the inquiry above, and everything else works offline.</span>';return}ocrProgress(0.01,'Starting...');
   let all='';
   try{for(const f of files){all+=(await fileToText(f,m=>{$('inqMsg').textContent=m}))+'\n'}}
   catch(e){ocrProgress(null);$('inqMsg').innerHTML='<span style="color:var(--bad)">'+esc(e.message||'Could not read the file.')+'</span> You can also type or paste the text above.';return}
