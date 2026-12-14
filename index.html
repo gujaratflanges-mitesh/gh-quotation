@@ -109,7 +109,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <header class="top">
   <img id="logo" alt="Gujarat Hose Pipe logo">
   <div class="ttl"><h1>Quotation maker</h1><div class="sub" id="coName"></div></div>
-  <button class="btn sm hide" id="btnInstall">Install app</button><span class="chip" id="dbState">Starting...</span>
+  <span class="chip" id="buildTag" style="opacity:.8"></span><button class="btn sm hide" id="btnInstall">Install app</button><span class="chip" id="dbState">Starting...</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabNew" aria-selected="true" data-tab="new">New quotation</button>
@@ -282,7 +282,7 @@ function luOf(it){return LUF[it.lu]?it.lu:'mm'}
 function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
 function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
-function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[blankHose()],auto:true}}
+function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[],auto:true}}
 let Q=blankQ();
 let uploads=[]; // {name,type,data(ArrayBuffer)}
 let db=null, saved=[];
@@ -374,6 +374,7 @@ function groups(){
 function opt(vals,cur,fmt){return vals.map(v=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(fmt?fmt(v):v)+'</option>').join('')}
 function renderItems(){
   const box=$('items');
+  if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="no">'+(n+1)+'</span>'+(it.kind==='hose'?
       '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':'<span class="chip">Other item</span>')+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
@@ -925,7 +926,7 @@ function parseInquiry(text){
 function runInquiry(replace,fromPhoto){
   const r=parseInquiry($('inqText').value);if(fromPhoto)r.items.forEach(i=>i.chk=true);
   if(r.items.length){
-    const blank=Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;
+    const blank=!Q.items.length||Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;
     let keep=blank?[]:Q.items;if(replace)keep=keep.filter(i=>i.src!=='inq');
     Q.items=keep.concat(r.items);renderItems();renderSummary();draftSave();
   }
@@ -982,7 +983,9 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
+const APP_BUILD='v4a66+empty';
 async function boot(){
+  try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
   try{const c=JSON.parse(localStorage.getItem('ghq_rates')||'null');if(c){mergeCfg(c);RV={version:c.version,updated:c.updated||''}}}catch(e){}
   devNext();
