@@ -882,6 +882,11 @@ function cardParse(A,B){
     return o.join(' ')};
   let nm=blk.map(nameLine).filter(x=>letters(x)>=3).join(' ').replace(/\s+&\s*$/,'').replace(/^\s*&\s+/,'').replace(/\s+/g,' ').trim();
   nm=nm.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ').replace(/\bAnd\b/,'and').replace(/ & /g,' & ');
+  // cross-check with the email address: it often spells the business name (jaybhavanielectrical21@...)
+  if(out.email&&nm){const loc=out.email.split('@')[0].toLowerCase().replace(/[^a-z]/g,'');
+    const have=nm.toLowerCase();const miss=KW.filter(k=>k.length>=6&&loc.includes(k.toLowerCase())&&!have.includes(k.toLowerCase())).sort((a,b)=>b.length-a.length)[0];
+    if(miss){const M=miss.charAt(0)+miss.slice(1).toLowerCase();const w=nm.split(' ');const ix=w.findIndex(x=>KW.includes(x.toUpperCase().replace(/[^A-Z]/g,'')));
+      if(ix>=0)w.splice(ix,0,M);else w.push(M);nm=w.join(' ').replace(/ & /g,' & ').replace(/Electrical Hardware/,'Electrical & Hardware')}}
   out.name=nm;
   // address: from the first address-like line to the end of the dense read
   const ai=la.findIndex(x=>/\b(shop|plot|survey|flat|office|block|building|no\.?)\b/i.test(x)&&isAddr(x));
@@ -1135,7 +1140,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v7e-card';
+const APP_BUILD='v7f-card';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
