@@ -1,7 +1,8 @@
 /* Gmail inside the app: read inquiry mails, make the quotation, create a Gmail DRAFT reply with the PDF attached.
    Nothing is ever sent automatically: the draft waits in Gmail for the owner to check and press Send.
    Needs internet and a Google OAuth client id (public id, not a secret). The access token is kept in memory only. */
-const GM={tok:null,exp:0,msgs:[],cur:null,tc:null};
+const GM={tok:null,exp:0,msgs:[],cur:null,tc:null,next:null};
+const GM_DEF='in:inbox -category:promotions -category:social -category:updates -category:forums';
 const GM_SCOPE='https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose';
 const GM_API='https://gmail.googleapis.com/gmail/v1/users/me/';
 function gmCid(){let v='';try{v=localStorage.getItem('ghq_gcid')||''}catch(e){}return (v||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.gClientId)||'').trim()}
@@ -54,24 +55,27 @@ function gmRender(){
   const root=$('pMail');if(!root)return;const cid=gmCid();
   if(!cid){root.innerHTML='<div class="panel"><h2>Gmail</h2><p class="note">Connect your Gmail so the inquiry mails load here, and one tap makes the quotation and a Gmail <b>draft</b> reply with the PDF attached (nothing is sent until you press Send in Gmail).</p><p class="note"><b>One time setup:</b> paste the Google client id here (ask Claude for the steps). It is a public id, not a password.</p><label>Google client id<input id="gmCid" placeholder="1234567890-abc...apps.googleusercontent.com" autocomplete="off"></label><div class="row" style="margin-top:8px"><button class="btn pri" id="gmSaveCid">Save client id</button></div><div id="gmMsg" class="note" style="margin-top:8px"></div></div>';
     $('gmSaveCid').onclick=()=>{const v=$('gmCid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){gmMsg('That does not look like a Google client id. It ends with .apps.googleusercontent.com',true);return}try{localStorage.setItem('ghq_gcid',v)}catch(e){}gmRender()};return}
-  const q=(()=>{try{return localStorage.getItem('ghq_gq')}catch(e){return null}})()||'in:inbox newer_than:30d';
+  let q=(()=>{try{return localStorage.getItem('ghq_gq')}catch(e){return null}})()||GM_DEF;if(q==='in:inbox newer_than:30d')q=GM_DEF;
   root.innerHTML='<div class="panel"><h2>Gmail inquiries</h2><div class="row" style="margin-bottom:8px"><button class="btn pri" id="gmConnect">'+(GM.tok?'Reload mails':'Connect Gmail')+'</button>'+(GM.tok?'<button class="btn sm" id="gmOut">Disconnect</button>':'')+'</div>'+
-    '<label>Search (Gmail search words)<input id="gmQ" value="'+esc(q)+'" placeholder="in:inbox newer_than:30d inquiry"></label><p class="note" style="margin:4px 0 8px">Example: <i>in:inbox has:attachment newer_than:14d</i> or <i>from:sunrise</i></p><div id="gmMsg" class="note"></div><div id="gmList"></div></div><div id="gmView"></div>';
+    '<label>Search (Gmail search words)<input id="gmQ" value="'+esc(q)+'" placeholder="in:inbox newer_than:30d inquiry"></label><div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><button class="btn sm" data-gq="main">Main (no promotions)</button><button class="btn sm" data-gq="att">With attachment</button><button class="btn sm" data-gq="inq">Inquiry words</button><button class="btn sm" data-gq="all">Everything</button></div><p class="note" style="margin:4px 0 8px">You can also type your own: <i>from:sunrise</i>, <i>after:2026/11/01</i>, <i>older_than:2m</i></p><div id="gmMsg" class="note"></div><div id="gmList"></div></div><div id="gmView"></div>';
   $('gmConnect').onclick=()=>gmLoad();
+  root.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{const k=b.dataset.gq;$('gmQ').value=k==='main'?GM_DEF:k==='att'?GM_DEF+' has:attachment':k==='inq'?GM_DEF+' (inquiry OR enquiry OR quotation OR quote OR rfq OR rate OR price OR hose OR flange)':'in:anywhere -in:spam -in:trash';gmLoad()});
   if($('gmOut'))$('gmOut').onclick=()=>{try{google.accounts.oauth2.revoke(GM.tok)}catch(e){}GM.tok=null;GM.msgs=[];GM.cur=null;gmRender()};
   $('gmQ').addEventListener('keydown',e=>{if(e.key==='Enter')gmLoad()});
   if(GM.msgs.length)gmList();
 }
 function gmList(){const L=$('gmList');if(!L)return;
-  L.innerHTML=GM.msgs.length?GM.msgs.map((m,i)=>{const f=parseFrom(hdr(m,'From'));return '<div class="saved" data-gi="'+i+'" style="cursor:pointer"><div style="min-width:0"><b>'+esc(f.name||f.email)+'</b><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(hdr(m,'Subject')||'(no subject)')+'</div><div class="note" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(m.snippet||'')+'</div></div><span class="note" style="white-space:nowrap">'+esc(gmDate(hdr(m,'Date')))+'</span></div>'}).join(''):'<p class="note">No mails found for this search.</p>';
+  L.innerHTML=GM.msgs.length?GM.msgs.map((m,i)=>{const f=parseFrom(hdr(m,'From'));return '<div class="saved" data-gi="'+i+'" style="cursor:pointer"><div style="min-width:0"><b>'+esc(f.name||f.email)+'</b><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(hdr(m,'Subject')||'(no subject)')+'</div><div class="note" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(m.snippet||'')+'</div></div><span class="note" style="white-space:nowrap">'+esc(gmDate(hdr(m,'Date')))+'</span></div>'}).join('')+(GM.next?'<div class="row" style="margin-top:8px"><button class="btn" id="gmMore">Load older mails</button></div>':''):'<p class="note">No mails found for this search.</p>';
+  if($('gmMore'))$('gmMore').onclick=()=>gmLoad(true);
   L.onclick=e=>{const r=e.target.closest('[data-gi]');if(r)gmOpenMail(+r.dataset.gi)}}
 function gmDate(s){const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
-async function gmLoad(){
-  const p=gmToken();const q=($('gmQ')&&$('gmQ').value||'in:inbox newer_than:30d').trim();try{localStorage.setItem('ghq_gq',q)}catch(e){}
+async function gmLoad(more){
+  const p=gmToken();const q=($('gmQ')&&$('gmQ').value||GM_DEF).trim();try{localStorage.setItem('ghq_gq',q)}catch(e){}
   try{gmMsg('Connecting...');await p;gmMsg('Loading mails...');
-    const l=await gmApi('messages?maxResults=25&q='+encodeURIComponent(q));const ids=(l.messages||[]).map(x=>x.id);
-    GM.msgs=(await Promise.all(ids.map(id=>gmApi('messages/'+id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date').catch(()=>null)))).filter(Boolean);
-    gmRender();gmMsg(GM.msgs.length+' mail(s). Tap one to open.')}
+    const l=await gmApi('messages?maxResults=25&q='+encodeURIComponent(q)+(more&&GM.next?'&pageToken='+encodeURIComponent(GM.next):''));const ids=(l.messages||[]).map(x=>x.id);GM.next=l.nextPageToken||null;
+    const got=(await Promise.all(ids.map(id=>gmApi('messages/'+id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date').catch(()=>null)))).filter(Boolean);
+    GM.msgs=more?GM.msgs.concat(got):got;
+    gmRender();gmMsg(GM.msgs.length+' mail(s) loaded'+(GM.next?'. Tap "Load older mails" for more.':'.')+' Tap one to open.')}
   catch(e){gmMsg(esc(e.message||String(e)),true)}
 }
 async function gmOpenMail(i){
