@@ -135,6 +135,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <label>Date<input id="qDate" type="date"></label>
       <label class="wide">Address<textarea id="cAddr" rows="2"></textarea></label>
       <label>Customer GSTIN<input id="cGst" autocomplete="off"></label>
+      <label>Customer email (for sending)<input id="cEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@company.com"></label>
       <label class="w2">Project / inquiry reference<input id="cRef"></label>
       <label>Client type<select id="cType"><option value="Trader">Trader (20% margin)</option><option value="End User">End user (30% margin)</option></select></label>
       <label>Rate increase %<input id="cInc" type="number" step="0.1" min="0" inputmode="decimal"></label>
@@ -219,6 +220,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="tot" id="sumTot"></div>
   <div class="btns">
     <button class="btn acc" id="btnPdf">Open quotation PDF</button>
+    <button class="btn" id="btnMail">Email quotation (Gmail)</button>
     <button class="btn pri" id="btnSave">Save quotation</button>
     <button class="btn" id="btnNew">Start a new one</button>
     <button class="btn hide" id="btnHydDxf">Hydraulic drawings (DXF)</button>
@@ -257,7 +259,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <div id="pdfView" class="hide" style="position:fixed;inset:0;z-index:50;background:#3a3f48;display:flex;flex-direction:column">
   <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--navy);color:var(--navy-ink)">
     <button class="btn sm" id="pvClose">Close</button><b id="pvName" style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
-    <button class="btn sm" id="pvShare">Share</button><button class="btn sm" id="pvSave">Save</button>
+    <button class="btn sm" id="pvMail">Email</button><button class="btn sm" id="pvShare">Share</button><button class="btn sm" id="pvSave">Save</button>
   </div>
   <div id="pvBody" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"></div>
 </div>
@@ -308,7 +310,7 @@ function luOf(it){return LUF[it.lu]?it.lu:'mm'}
 function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
 function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
-function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[],auto:true}}
+function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',email:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[],auto:true}}
 let Q=blankQ();
 let uploads=[]; // {name,type,data(ArrayBuffer)}
 let db=null, saved=[];
@@ -739,6 +741,30 @@ async function showPdf(bytes,name){ /* opens the finished PDF inside the app, li
     if(!w)savePdfFile(bytes,name);setTimeout(()=>URL.revokeObjectURL(url),60000);return 'external';
   }
 }
+function mailParts(){const T=totals(),co=CFG.co;const nm=(Q.name||'').trim();
+  const subject='Quotation '+Q.no+' - '+co.name.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()).replace(/\bAnd\b/,'and');
+  const body='Dear Sir / Madam'+(nm?' ('+nm+')':'')+',\n\nThank you for your inquiry. Please find attached our quotation no. '+Q.no+' dated '+fmtDate(Q.date)+' for Rs '+inr(T.total)+' (including GST).\n\nKindly go through it and let us know if you need any change. We look forward to your valued order.\n\nWith regards,\nMitesh Patel\n'+co.name.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase())+(co.contact?'\n'+co.contact.split('|').slice(0,2).map(x=>x.trim()).join('  |  '):'');
+  return{subject,body,to:(Q.email||'').trim()}}
+async function emailQuote(fromViewer){
+  if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet.');return}
+  if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
+  const m=mailParts();const canFile=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'application/pdf'})],'a.pdf',{type:'application/pdf'})]}));
+  let w=null;if(!canFile){try{w=window.open('','_blank')}catch(e){}}
+  toast('Preparing PDF for email...');
+  try{
+    let bytes,name;if(fromViewer&&lastPdf){bytes=lastPdf.bytes;name=lastPdf.name}else{bytes=await buildPDF();name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';lastPdf={bytes,name}}
+    if(canFile){
+      try{if(m.to&&navigator.clipboard)await navigator.clipboard.writeText(m.to)}catch(e){}
+      const file=new File([new Blob([bytes],{type:'application/pdf'})],name,{type:'application/pdf'});
+      try{await navigator.share({files:[file],title:m.subject,text:m.body});toast(m.to?'Choose Gmail. Customer email copied: paste it in To':'Choose Gmail')}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not open share: '+(e&&e.message||e))}
+    }else{
+      savePdfFile(bytes,name);
+      const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m.to)+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);
+      if(w&&!w.closed){w.location.href=url}else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+      toast('Gmail opened. The PDF is in your Downloads: attach it (drag it in)');
+    }
+  }catch(e){if(w)try{w.close()}catch(_){}toast('Could not prepare the email: '+(e&&e.message||e))}
+}
 async function doPdf(){
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet, then it works offline.');return}
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
@@ -765,7 +791,7 @@ function newQuote(){Q=blankQ();uploads=[];fillForm();renderUploads();renderItems
 function draftSave(){try{localStorage.setItem('ghq_draft',JSON.stringify(Q))}catch(e){}}
 
 /* ---------- form binding ---------- */
-const FM=[['cName','name'],['qNo','no'],['qDate','date'],['cAddr','addr'],['cGst','gst'],['cRef','ref'],['cType','type'],['cInc','inc'],['cTrans','trans'],['cDisc','disc'],['cGstMode','gstMode'],['cTerms','terms']];
+const FM=[['cName','name'],['qNo','no'],['qDate','date'],['cAddr','addr'],['cGst','gst'],['cEmail','email'],['cRef','ref'],['cType','type'],['cInc','inc'],['cTrans','trans'],['cDisc','disc'],['cGstMode','gstMode'],['cTerms','terms']];
 function fillForm(){FM.forEach(([id,k])=>{$(id).value=Q[k]==null?'':Q[k]});$('autoDraw').checked=!!Q.auto}
 function bindForm(){
   FM.forEach(([id,k])=>$(id).addEventListener('input',()=>{Q[k]=$(id).value;if(['cType','cInc'].includes(id))Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}));
@@ -793,7 +819,7 @@ function bindForm(){
   $('pvClose').onclick=()=>{$('pdfView').classList.add('hide');document.body.style.overflow='';$('pvBody').innerHTML=''};
   $('pvShare').onclick=async()=>{if(!lastPdf)return;const r=await shareNow(lastPdf.bytes,lastPdf.name);toast(r==='cancel'?'Cancelled':r==='shared'?'Shared':'PDF saved to downloads')};
   $('pvSave').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF saved to downloads')};
-  $('btnPdf').onclick=doPdf;$('btnPdf2').onclick=doPdf;$('btnSave').onclick=saveQuote;$('btnNew').onclick=newQuote;
+  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=doPdf;$('btnPdf2').onclick=doPdf;$('btnSave').onclick=saveQuote;$('btnNew').onclick=newQuote;
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
 
@@ -840,11 +866,11 @@ function showPartyDd(){
   dd.innerHTML=m.map(p=>'<div data-pn="'+all.indexOf(p)+'" style="padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer"><b style="font-size:14px">'+esc(p.name)+'</b><div class="note" style="margin:0">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ').slice(0,60)):'')+'</div></div>').join('');
   dd.classList.remove('hide');
 }
-function applyParty(p){Q.name=p.name;Q.addr=p.addr||'';Q.gst=p.gst||'';if(p.type)Q.type=p.type;if(p.gstMode)Q.gstMode=p.gstMode;if(p.terms)Q.terms=p.terms;fillForm();Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}
+function applyParty(p){Q.name=p.name;Q.addr=p.addr||'';Q.gst=p.gst||'';Q.email=p.email||'';if(p.type)Q.type=p.type;if(p.gstMode)Q.gstMode=p.gstMode;if(p.terms)Q.terms=p.terms;fillForm();Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}
 function saveParty(){
   if(!Q.name.trim()){toast('Enter the customer name first');return}
   const key=(Q.gst||Q.name).trim().toLowerCase();
-  const rec={id:'P'+Date.now(),name:Q.name.trim(),addr:Q.addr,gst:(Q.gst||'').trim().toUpperCase(),type:Q.type,gstMode:Q.gstMode};
+  const rec={id:'P'+Date.now(),name:Q.name.trim(),addr:Q.addr,gst:(Q.gst||'').trim().toUpperCase(),email:(Q.email||'').trim(),type:Q.type,gstMode:Q.gstMode};
   const i=parties.findIndex(p=>(p.gst||p.name).trim().toLowerCase()===key);
   if(i>=0){rec.id=parties[i].id;parties[i]=rec}else parties.unshift(rec);
   try{localStorage.setItem('ghq_parties',JSON.stringify(parties))}catch(e){}
@@ -957,9 +983,9 @@ function gstChips(t){
 }
 function applyGstRead(o,msgEl){
   if(!o.gst&&!o.name){msgEl.textContent='Could not find a GSTIN or name in this text.';return}
-  if(o.name)Q.name=o.name;if(o.addr)Q.addr=o.addr;if(o.gst)Q.gst=o.gst;if(o.gstMode)Q.gstMode=o.gstMode;
+  if(o.name)Q.name=o.name;if(o.email)Q.email=o.email;if(o.addr)Q.addr=o.addr;if(o.gst)Q.gst=o.gst;if(o.gstMode)Q.gstMode=o.gstMode;
   fillForm();renderSummary();draftSave();
-  msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'.'+((o.phone||o.email)?' Also on the card: '+[o.phone&&('mobile '+o.phone),o.email].filter(Boolean).join(', ')+'.':'')+' Check the name and address, then press Save this party.';
+  msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.email&&'email',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'.'+((o.phone||o.email)?' Also on the card: '+[o.phone&&('mobile '+o.phone),o.email].filter(Boolean).join(', ')+'.':'')+' Check the name and address, then press Save this party.';
 }
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
 async function pdfText(buf){
@@ -1151,7 +1177,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v8d-desktop';
+const APP_BUILD='v9-email';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
