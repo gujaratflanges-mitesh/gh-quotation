@@ -115,7 +115,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <header class="top">
   <img id="logo" alt="Gujarat Hose Pipe logo">
   <div class="ttl"><h1>Quotation maker</h1><div class="sub" id="coName"></div></div>
-  <span class="chip" id="buildTag" style="opacity:.8"></span><button class="btn sm" id="btnRefresh" title="Reload the app and check for a new version">&#x21bb; Refresh</button><button class="btn sm hide" id="btnInstall" title="Install on this device">Install app</button><span class="chip" id="dbState">Starting...</span>
+  <span class="chip" id="buildTag" style="opacity:.8"></span><button class="btn sm pri" id="btnGmailTop" title="Open Gmail inside the app">&#9993; Gmail</button><button class="btn sm" id="btnRefresh" title="Reload the app and check for a new version">&#x21bb; Refresh</button><button class="btn sm hide" id="btnInstall" title="Install on this device">Install app</button><span class="chip" id="dbState">Starting...</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabNew" aria-selected="true" data-tab="new">New quotation</button>
@@ -1172,6 +1172,7 @@ async function loadRates(){
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').classList.remove('hide')});
 window.addEventListener('appinstalled',()=>$('btnInstall').classList.add('hide'));
+$('btnGmailTop').onclick=()=>{selTab('mail');window.scrollTo({top:0,behavior:'smooth'});if(gmCid()&&!GM.msgs.length)gmLoad()};
 $('btnRefresh').onclick=async()=>{
   if(Q&&Q.items&&Q.items.length&&!confirm('Refresh the app? The quotation you are making now is not saved. Press Cancel and tap "Save quotation" first if you need it.'))return;
   try{const regs=navigator.serviceWorker&&await navigator.serviceWorker.getRegistrations();if(regs)await Promise.all(regs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -1184,7 +1185,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v10-gmail';
+const APP_BUILD='v10b-gmail';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
