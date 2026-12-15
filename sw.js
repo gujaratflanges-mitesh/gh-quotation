@@ -1,6 +1,6 @@
 // Bump VERSION when sw.js itself changes. Pages and rates.json update by themselves when online.
-const VERSION='gh-quote-v6';
-const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js','hyd.js','cmd.js'];
+const VERSION='gh-quote-v7';
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js','hyd.js','cmd.js','mail.js'];
 const LIBHOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install',e=>{
