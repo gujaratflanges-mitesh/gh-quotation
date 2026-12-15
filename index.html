@@ -1175,7 +1175,9 @@ window.addEventListener('appinstalled',()=>$('btnInstall').classList.add('hide')
 $('btnGmailTop').onclick=()=>{selTab('mail');window.scrollTo({top:0,behavior:'smooth'});if(gmCid()&&!GM.msgs.length)gmLoad()};
 $('btnRefresh').onclick=async()=>{
   if(Q&&Q.items&&Q.items.length&&!confirm('Refresh the app? The quotation you are making now is not saved. Press Cancel and tap "Save quotation" first if you need it.'))return;
-  try{const regs=navigator.serviceWorker&&await navigator.serviceWorker.getRegistrations();if(regs)await Promise.all(regs.map(r=>r.update().catch(()=>{})))}catch(e){}
+  /* hard refresh: drop the old app files cache and the old service worker (your saved parties, quotations and settings are NOT touched), then load the newest version */
+  try{const regs=navigator.serviceWorker&&await navigator.serviceWorker.getRegistrations();if(regs)await Promise.all(regs.map(r=>r.unregister().catch(()=>{})))}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
   location.reload()};
 $('btnInstall').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('btnInstall').classList.add('hide')}};
 function regSW(){
@@ -1185,7 +1187,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v11-gmail';
+const APP_BUILD='v11b-gmail';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
