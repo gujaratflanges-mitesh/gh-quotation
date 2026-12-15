@@ -115,7 +115,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <header class="top">
   <img id="logo" alt="Gujarat Hose Pipe logo">
   <div class="ttl"><h1>Quotation maker</h1><div class="sub" id="coName"></div></div>
-  <span class="chip" id="buildTag" style="opacity:.8"></span><button class="btn sm hide" id="btnInstall">Install app</button><span class="chip" id="dbState">Starting...</span>
+  <span class="chip" id="buildTag" style="opacity:.8"></span><button class="btn sm hide" id="btnInstall" title="Install on this device">Install app</button><span class="chip" id="dbState">Starting...</span>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" id="tabNew" aria-selected="true" data-tab="new">New quotation</button>
@@ -1151,7 +1151,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v8c-ffrate';
+const APP_BUILD='v8d-desktop';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

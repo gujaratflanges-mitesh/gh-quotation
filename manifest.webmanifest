@@ -1,24 +1,24 @@
 {
+ "id": "./",
  "name": "Gujarat Hose Quotation",
  "short_name": "GH Quotation",
+ "description": "Quotation maker for Gujarat Hose & Pipe Fittings Co. Works offline on phone and computer.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
+ "display_override": ["window-controls-overlay", "standalone"],
  "orientation": "any",
  "background_color": "#16294d",
  "theme_color": "#16294d",
+ "categories": ["business", "productivity"],
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "screenshots": [
+  {"src": "screenshots/wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Quotation maker on computer"},
+  {"src": "screenshots/narrow.png", "sizes": "540x960", "type": "image/png", "form_factor": "narrow", "label": "Quotation maker on phone"}
  ]
 }
