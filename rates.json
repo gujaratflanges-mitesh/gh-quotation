@@ -1,6 +1,6 @@
 {
- "version": 2,
- "updated": "14 Dec 2026",
+ "version": 3,
+ "updated": "2026-12-15",
  "rates": {
   "hose304": [
    286,
@@ -143,7 +143,8 @@
   "noPrefix": "GH/QT/2627/",
   "nextNo": 120,
   "hsn": "8307",
-  "hsnHyd": "4009"
+  "hsnHyd": "4009",
+  "gClientId": "1034911800961-prttipkekm6cklc8l67jrrttjmabudph.apps.googleusercontent.com"
  },
  "co": {
   "name": "GUJARAT HOSE & PIPE FITTINGS CO.",
