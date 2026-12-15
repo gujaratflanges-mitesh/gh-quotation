@@ -1,9 +1,9 @@
 /* Gmail inside the app: read inquiry mails, make the quotation, create a Gmail DRAFT reply with the PDF attached.
    Nothing is ever sent automatically: the draft waits in Gmail for the owner to check and press Send.
    Needs internet and a Google OAuth client id (public id, not a secret). The access token is kept in memory only. */
-const GM={tok:null,exp:0,msgs:[],cur:null,tc:null,next:null};
+const GM={tok:null,exp:0,msgs:[],cur:null,tc:null,next:null,page:0,tokens:[null],total:0,sel:new Set()};
 const GM_DEF='in:inbox -category:promotions -category:social -category:updates -category:forums';
-const GM_SCOPE='https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose';
+const GM_SCOPE='https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose';
 const GM_API='https://gmail.googleapis.com/gmail/v1/users/me/';
 function gmCid(){let v='';try{v=localStorage.getItem('ghq_gcid')||''}catch(e){}return (v||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.gClientId)||'').trim()}
 function gmLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
@@ -65,30 +65,55 @@ function gmRender(){
   if(GM.msgs.length)gmList();
 }
 function gmList(){const L=$('gmList');if(!L)return;
-  L.innerHTML=GM.msgs.length?GM.msgs.map((m,i)=>{const f=parseFrom(hdr(m,'From'));return '<div class="saved" data-gi="'+i+'" style="cursor:pointer"><div style="min-width:0"><b>'+esc(f.name||f.email)+'</b><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(hdr(m,'Subject')||'(no subject)')+'</div><div class="note" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(m.snippet||'')+'</div></div><span class="note" style="white-space:nowrap">'+esc(gmDate(hdr(m,'Date')))+'</span></div>'}).join('')+(GM.next?'<div class="row" style="margin-top:8px"><button class="btn" id="gmMore">Load older mails</button></div>':''):'<p class="note">No mails found for this search.</p>';
-  if($('gmMore'))$('gmMore').onclick=()=>gmLoad(true);
-  L.onclick=e=>{const r=e.target.closest('[data-gi]');if(r)gmOpenMail(+r.dataset.gi)}}
-function gmDate(s){const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
-async function gmLoad(more){
+  const from=GM.page*25+1,to=GM.page*25+GM.msgs.length;
+  const bar='<div class="row" style="align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0"><input type="checkbox" id="gmAll" style="width:20px;height:20px;flex:none;margin:0 4px 0 0" title="Select all">'+
+    '<button class="btn sm" data-ga="read">Mark read</button><button class="btn sm" data-ga="unread">Mark unread</button><button class="btn sm" data-ga="star">&#9733; Star</button><button class="btn sm" data-ga="unstar">Unstar</button><button class="btn sm" data-ga="archive">Archive</button><button class="btn sm" data-ga="trash" style="color:var(--bad)">Delete</button>'+
+    '<span style="flex:1"></span><span class="note" style="margin:0">'+(GM.msgs.length?from+'&ndash;'+to+(GM.next?'':' (last page)'):'0')+'</span><button class="btn sm" id="gmPrev" '+(GM.page?'':'disabled')+'>&lsaquo; Newer</button><button class="btn sm" id="gmNext" '+(GM.next?'':'disabled')+'>Older &rsaquo;</button></div>';
+  const rows=GM.msgs.map((m,i)=>{const f=parseFrom(hdr(m,'From'));const L=m.labelIds||[];const un=L.includes('UNREAD'),st=L.includes('STARRED');
+    return '<div class="saved" data-gi="'+i+'" style="cursor:pointer;gap:8px;align-items:flex-start;'+(un?'background:var(--panel2,rgba(120,140,200,.10))':'')+'"><input type="checkbox" data-gs="'+i+'" '+(GM.sel.has(m.id)?'checked':'')+' style="width:20px;height:20px;flex:none;margin:2px 0 0"><span data-gstar="'+i+'" style="font-size:18px;line-height:1.1;color:'+(st?'#e6a700':'var(--mut,#9aa)')+'">'+(st?'&#9733;':'&#9734;')+'</span><div style="min-width:0;flex:1"><div style="'+(un?'font-weight:700':'')+'">'+esc(f.name||f.email)+'</div><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(un?'font-weight:700':'')+'">'+esc(hdr(m,'Subject')||'(no subject)')+'</div><div class="note" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(m.snippet||'')+'</div></div><span class="note" style="white-space:nowrap;'+(un?'font-weight:700':'')+'">'+esc(gmDate(hdr(m,'Date')))+'</span></div>'}).join('');
+  L.innerHTML=GM.msgs.length?bar+rows:'<p class="note">No mails found for this search.</p>'+(GM.page?'<div class="row"><button class="btn sm" id="gmPrev">&lsaquo; Newer</button></div>':'');
+  L.onclick=e=>{
+    if(e.target.id==='gmAll'||e.target.closest('#gmAll'))return;
+    const sc=e.target.closest('[data-gs]');if(sc){e.stopPropagation();const id=GM.msgs[+sc.dataset.gs].id;sc.checked?GM.sel.add(id):GM.sel.delete(id);return}
+    const st=e.target.closest('[data-gstar]');if(st){const m=GM.msgs[+st.dataset.gstar];gmAct((m.labelIds||[]).includes('STARRED')?'unstar':'star',[m.id]);return}
+    const ga=e.target.closest('[data-ga]');if(ga){gmAct(ga.dataset.ga);return}
+    if(e.target.closest('#gmPrev')){gmLoad('prev');return}if(e.target.closest('#gmNext')){gmLoad('next');return}
+    const r=e.target.closest('[data-gi]');if(r)gmOpenMail(+r.dataset.gi)};
+  const all=$('gmAll');if(all)all.onchange=()=>{GM.sel=all.checked?new Set(GM.msgs.map(x=>x.id)):new Set();gmList()}}
+function gmDate(s){const d=new Date(s);if(isNaN(d))return '';const t=new Date();return d.toDateString()===t.toDateString()?d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+(d.getFullYear()!==t.getFullYear()?' '+d.getFullYear():'')}
+async function gmLoad(dir){
   const p=gmToken();const q=($('gmQ')&&$('gmQ').value||GM_DEF).trim();try{localStorage.setItem('ghq_gq',q)}catch(e){}
+  let page=GM.page;if(dir==='next')page++;else if(dir==='prev')page=Math.max(0,page-1);else if(dir!=='same'){page=0;GM.tokens=[null]}
   try{gmMsg('Connecting...');await p;gmMsg('Loading mails...');
-    const l=await gmApi('messages?maxResults=25&q='+encodeURIComponent(q)+(more&&GM.next?'&pageToken='+encodeURIComponent(GM.next):''));const ids=(l.messages||[]).map(x=>x.id);GM.next=l.nextPageToken||null;
-    const got=(await Promise.all(ids.map(id=>gmApi('messages/'+id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date').catch(()=>null)))).filter(Boolean);
-    GM.msgs=more?GM.msgs.concat(got):got;
-    gmRender();gmMsg(GM.msgs.length+' mail(s) loaded'+(GM.next?'. Tap "Load older mails" for more.':'.')+' Tap one to open.')}
+    const l=await gmApi('messages?maxResults=25&q='+encodeURIComponent(q)+(GM.tokens[page]?'&pageToken='+encodeURIComponent(GM.tokens[page]):''));const ids=(l.messages||[]).map(x=>x.id);
+    GM.next=l.nextPageToken||null;if(GM.next)GM.tokens[page+1]=GM.next;GM.page=page;GM.total=l.resultSizeEstimate||0;
+    GM.msgs=(await Promise.all(ids.map(id=>gmApi('messages/'+id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date').catch(()=>null)))).filter(Boolean);
+    GM.sel=new Set();gmRender();gmMsg(GM.msgs.length?'Tap a mail to open it.':'')}
   catch(e){gmMsg(esc(e.message||String(e)),true)}
+}
+/* mark read/unread, star, archive, delete (to Trash: recoverable in Gmail for 30 days) */
+async function gmAct(act,ids){
+  const p=gmToken();ids=ids||[...GM.sel];if(!ids.length){toast('Tick the mails first');return}
+  if(act==='trash'&&!confirm('Move '+ids.length+' mail(s) to Trash? You can get them back from the Trash in Gmail for 30 days.'))return;
+  const mod={read:{removeLabelIds:['UNREAD']},unread:{addLabelIds:['UNREAD']},star:{addLabelIds:['STARRED']},unstar:{removeLabelIds:['STARRED']},archive:{removeLabelIds:['INBOX']},trash:{addLabelIds:['TRASH'],removeLabelIds:['INBOX']}}[act];
+  try{await p;await gmApi('messages/batchModify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({ids},mod))});
+    toast({read:'Marked as read',unread:'Marked as unread',star:'Starred',unstar:'Star removed',archive:'Archived',trash:'Moved to Trash'}[act]);
+    if(['trash','archive'].includes(act)&&GM.cur&&ids.includes(GM.cur.id)){GM.cur=null;const v=$('gmView');if(v)v.innerHTML=''}
+    await gmLoad('same')}catch(e){gmMsg(esc(e.message||String(e)),true)}
 }
 async function gmOpenMail(i){
   const p=gmToken();const v=$('gmView');if(!v)return;v.innerHTML='<div class="panel"><p class="note">Opening mail...</p></div>';
-  try{await p;const m=await gmApi('messages/'+GM.msgs[i].id+'?format=full');GM.cur=m;gmShowMail()}catch(e){v.innerHTML='<div class="panel"><p class="note" style="color:var(--bad)">'+esc(e.message||e)+'</p></div>'}
+  try{await p;const m=await gmApi('messages/'+GM.msgs[i].id+'?format=full');GM.cur=m;gmShowMail();
+    if((GM.msgs[i].labelIds||[]).includes('UNREAD')){GM.msgs[i].labelIds=GM.msgs[i].labelIds.filter(x=>x!=='UNREAD');gmApi('messages/'+m.id+'/modify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({removeLabelIds:['UNREAD']})}).catch(()=>{});gmList()}}catch(e){v.innerHTML='<div class="panel"><p class="note" style="color:var(--bad)">'+esc(e.message||e)+'</p></div>'}
 }
 function gmShowMail(){const m=GM.cur,v=$('gmView');const f=parseFrom(hdr(m,'Reply-To')||hdr(m,'From'));const fr=parseFrom(hdr(m,'From'));const body=mailBody(m);const at=mailAtts(m);
   GM.at=at.map(a=>Object.assign(a,{use:attOk(a)&&(a.size||0)<9e6}));
   v.innerHTML='<div class="panel"><h2 style="margin-bottom:4px">'+esc(hdr(m,'Subject')||'(no subject)')+'</h2><p class="note" style="margin:0 0 8px">From: '+esc(fr.name?fr.name+' <'+fr.email+'>':fr.email)+'</p>'+
     '<div style="max-height:180px;overflow:auto;white-space:pre-wrap;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px">'+esc(body.slice(0,3000)||'(no text in the mail)')+'</div>'+
     (GM.at.length?'<div class="note" style="margin-bottom:4px">Attachments (tick the ones to read for the inquiry):</div>'+GM.at.map((a,k)=>'<div style="display:flex;flex-direction:row;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-ak="'+k+'" '+(a.use?'checked':'')+(attOk(a)?'':' disabled')+' style="width:20px;height:20px;flex:none;margin:0"><span style="font-size:13px;word-break:break-all">'+esc(a.name)+(attOk(a)?'':' (cannot be read here)')+'</span></div>').join(''):'<p class="note">No attachments.</p>')+
-    '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn acc" id="gmGo">Make quotation + Gmail draft (PDF attached)</button><button class="btn" id="gmQuoteOnly">Only make quotation</button></div><div id="gmRes" class="note" style="margin-top:8px"></div></div>';
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn sm" id="gmVUnread">Mark unread</button><button class="btn sm" id="gmVStar">&#9733; Star</button><button class="btn sm" id="gmVDel" style="color:var(--bad)">Delete</button></div><div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="btn acc" id="gmGo">Make quotation + Gmail draft (PDF attached)</button><button class="btn" id="gmQuoteOnly">Only make quotation</button></div><div id="gmRes" class="note" style="margin-top:8px"></div></div>';
   v.querySelectorAll('[data-ak]').forEach(c=>c.onchange=()=>{GM.at[+c.dataset.ak].use=c.checked});
+  $('gmVUnread').onclick=()=>gmAct('unread',[m.id]);$('gmVStar').onclick=()=>gmAct('star',[m.id]);$('gmVDel').onclick=()=>gmAct('trash',[m.id]);
   $('gmGo').onclick=()=>gmMake(true);$('gmQuoteOnly').onclick=()=>gmMake(false);
   v.scrollIntoView({behavior:'smooth',block:'start'});
 }
