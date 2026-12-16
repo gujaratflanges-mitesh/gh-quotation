@@ -626,9 +626,7 @@ function drawingSVG(g,idx,total){
   s+=Ln(ex-Rr,ey-Rr-6,ex+Rr,ey-Rr-6,.3,G)+T(ex,ey-Rr-8,'FLANGE OD (SEE TABLE)',2.5,'middle',400,G);
   s+=T(ex,ey+Rr+10,'END VIEW (SEALING FACE)',2.6,'middle')+T(ex,ey+Rr+14,'HOLES / PCD: SEE SIZE TABLE',2.2,'middle',400,G);
   }
-  else{const pts=[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k+Math.PI/6;return(ex+Rr*.8*Math.cos(a)).toFixed(2)+','+(ey+Rr*.8*Math.sin(a)).toFixed(2)}).join(' ');
-    s+='<polygon points="'+pts+'" fill="#fff" stroke="#111" stroke-width=".4"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.5)+'" fill="none" stroke="#111" stroke-width=".3" stroke-dasharray="1.2 .6"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.36)+'" fill="none" stroke="#111" stroke-width=".3"/>';
-    s+=Ln(ex-Rr-6,ey,ex+Rr+6,ey,.2,'#c00','5 1 1 1')+Ln(ex,ey-Rr-6,ex,ey+Rr+6,.2,'#c00','5 1 1 1')+T(ex,ey+Rr+10,'END VIEW (BSP NUT)',2.6,'middle')+T(ex,ey+Rr+14,'THREAD: SEE SIZE TABLE',2.2,'middle',400,G)}
+  /* BSP-only hoses: no end view */
   // size table
   const sizes=[...new Set(g.items.map(i=>i.dn))].sort((a,b)=>a-b);
   const qtyBy={};g.items.forEach(i=>qtyBy[i.dn]=(qtyBy[i.dn]||0)+num(i.qty));
