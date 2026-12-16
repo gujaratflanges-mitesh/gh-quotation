@@ -597,7 +597,7 @@ function drawingSVG(g,idx,total){
   const FLM='MATL: '+ml+(g.moc==='SS316'?' (A182 F316L)':' (A182 F304)');
   if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (L.H.)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+11,yc-32,'r');
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
-  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(FOR MACHINE CONNECTION)'],xa+10,yc-19,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+14,yc+8.5)}
+  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-19,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+14,yc+8.5)}
   else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8,yc-14.5,'r');
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xm,yc-16.6);
   s+=cal(205,52,['SS 304 BRAIDING','(SINGLE / DOUBLE - SEE SCHEDULE)'],hx2-BL/2,yc-14.6);
