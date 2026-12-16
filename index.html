@@ -236,6 +236,8 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
       <button class="btn sm" id="btnSaveParty">Save this party</button>
       <button class="btn sm" id="btnGstOpen">Fill from GST certificate or text</button>
       <button class="btn sm" id="btnGstFetch" title="Type the GSTIN above, then tap: checks it and fetches name and address online">Fetch party from GSTIN (online)</button>
+      <button class="btn sm" id="btnGstWeb" title="Opens a free GST search page for this GSTIN. Copy the result and paste it in 'Fill from GST certificate or text'">Free GST search (web)</button>
+      <button class="btn sm" id="btnGstGov" title="Official GST portal search (free, needs captcha)">GST portal</button>
       <span class="note" id="gstFetchMsg" style="flex:1 1 100%"></span>
     </div>
     <div id="gstBox" class="hide" style="margin-top:12px">
@@ -1538,7 +1540,7 @@ async function gstFetch(){
   Q.gst=g;Q.gstMode=g.slice(0,2)===mine?'cs':'i';fillForm();renderSummary();draftSave();
   const base='GSTIN is valid. State: '+st+', PAN: '+pan+', GST type set to '+(Q.gstMode==='cs'?'CGST+SGST':'IGST')+'. ';
   const key=gstKey();
-  if(!key){msg.textContent=base+'For name and address online, type  gst key: YOUR_KEY  in the instruction box once (free key from appyflow.in).';return}
+  if(!key){msg.textContent=base+'Name and address: use the free web search button, or add an API key (gst key: XXXX in the instruction box).';return}
   if(!navigator.onLine){msg.textContent=base+'Internet is off, name and address need internet.';return}
   msg.textContent=base+'Fetching name and address...';
   try{
@@ -1782,7 +1784,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v41-gstfetch';
+const APP_BUILD='v41b-gstfree';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1807,6 +1809,8 @@ async function boot(){
     let x=box._lines[+b.dataset.chip];x=x.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
     Q.name=box._first?x:((Q.name||'')+' '+x).trim();box._first=false;fillForm();draftSave()});
   $('btnGstFetch').onclick=gstFetch;
+  $('btnGstWeb').onclick=()=>{const g=($('cGst').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!gstValid(g)){$('gstFetchMsg').textContent='Type a correct 15 character GSTIN first.';return}window.open('https://gst.getbusiness.co.in/index.php?gstin='+g,'_blank','noopener');$('gstBox').classList.remove('hide');$('gstFetchMsg').textContent='Free page opened. Select and copy the details shown there, come back, paste in the box below ("Paste GST details") and tap Read and fill.'};
+  $('btnGstGov').onclick=()=>{const g=($('cGst').value||'').trim();try{navigator.clipboard&&g&&navigator.clipboard.writeText(g)}catch(e){}window.open('https://services.gst.gov.in/services/searchtp','_blank','noopener');$('gstFetchMsg').textContent='Official GST portal opened'+(g?' (GSTIN copied, just paste it there)':'')+'. Copy the result text and paste it in the box below.'};
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
     if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x},true);ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}
