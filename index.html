@@ -1013,7 +1013,33 @@ async function saveQuoteCore(){
 }
 function bump(){const m=String(Q.no).match(/(\d+)$/);if(m&&String(Q.no).startsWith(CFG.set.noPrefix)){const n=parseInt(m[1],10);if(n>=CFG.set.nextNo){CFG.set.nextNo=n+1;try{localStorage.setItem('ghq_next',String(n+1))}catch(e){}}}}
 function persistCfg(){}
-function costLock(){const b=$('costBox');if(!b)return;b.innerHTML='<p class="note" style="margin:0 0 10px">The cost is hidden. Tap the button only when the customer is not looking at your screen.</p><button class="btn pri" id="costShow">Show cost breakup</button>';$('costShow').onclick=costShow}
+async function costHash(p){const t='ghq-cost|'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return'x'+h}}
+function costPw(){try{return localStorage.getItem('ghq_cpw')||''}catch(e){return''}}
+let costFail=0,costWait=0;
+function costLock(){const b=$('costBox');if(!b)return;
+  const has=!!costPw();
+  b.innerHTML=has?
+   '<p class="note" style="margin:0 0 10px">The cost is hidden. Enter your password to see it.</p><div class="row" style="align-items:flex-end;gap:8px"><label style="max-width:240px">Password<input id="costPw" type="password" autocomplete="off"></label><button class="btn pri" id="costShow">Show cost breakup</button></div><p class="note" id="costMsg" style="color:var(--bad)"></p>':
+   '<p class="note" style="margin:0 0 10px">First set a password for the cost breakup. Only you will know it. It is saved on this device only, so set it on each phone or computer you use.</p><div class="fields"><label>New password (min 4 characters)<input id="costPw" type="password" autocomplete="new-password"></label><label>Type it again<input id="costPw2" type="password" autocomplete="new-password"></label></div><div class="row" style="margin-top:8px"><button class="btn pri" id="costShow">Set password and show</button></div><p class="note" id="costMsg" style="color:var(--bad)"></p>';
+  const go=async()=>{
+    const m=$('costMsg'),v=$('costPw').value;
+    if(!has){
+      if(v.length<4){m.textContent='Password must be at least 4 characters.';return}
+      if(v!==$('costPw2').value){m.textContent='The two passwords are not the same.';return}
+      try{localStorage.setItem('ghq_cpw',await costHash(v))}catch(e){m.textContent='Could not save the password on this device.';return}
+      costShow();return}
+    if(Date.now()<costWait){m.textContent='Too many wrong tries. Wait '+Math.ceil((costWait-Date.now())/1000)+' seconds.';return}
+    if(await costHash(v)===costPw()){costFail=0;costShow()}
+    else{costFail++;if(costFail>=5){costFail=0;costWait=Date.now()+30000;m.textContent='Too many wrong tries. Wait 30 seconds.'}else m.textContent='Wrong password.';$('costPw').value='';$('costPw').focus()}
+  };
+  $('costShow').onclick=go;$('costPw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  if(!$('pCost').classList.contains('hide')){try{$('costPw').focus()}catch(e){}}
+}
+async function costChange(){
+  const o=prompt('Enter the NEW password (min 4 characters):');if(o==null)return;
+  if(o.length<4){toast('Password must be at least 4 characters');return}
+  try{localStorage.setItem('ghq_cpw',await costHash(o));toast('Cost password changed')}catch(e){toast('Could not save the password')}
+}
 function costShow(){
   const b=$('costBox');const T=totals();const S=CFG.set;let tc=0,ts=0,rows='',nCost=0;
   const nf=v=>inr0(v);
@@ -1038,7 +1064,7 @@ function costShow(){
   const mg=ts-tc;
   const hoseSell=Q.items.reduce((a,it)=>a+(it.kind==='hose'&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0),0);
   const hm=hoseSell-tc;
-  b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
+  b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><button class="btn sm" id="costChg" style="margin-left:6px">Change password</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
    (rows?'<div class="scroll"><table><tr><th>No</th><th>Item</th><th>Qty</th><th>Hose</th><th>PTFE liner</th><th>Ends</th><th>Labour</th><th>Your cost</th><th>Sell rate</th><th>Margin Rs</th><th>%</th></tr>'+rows+'</table></div>':'<p class="note">No items yet.</p>')+
    '<dl style="display:grid;grid-template-columns:1fr auto;gap:5px 18px;max-width:420px;margin:14px 0 0">'+
    '<dt>Total cost of SS hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(tc)+'</dd>'+
@@ -1048,7 +1074,7 @@ function costShow(){
    (T.disc?'<dt>Discount given</dt><dd style="margin:0;text-align:right">- Rs '+nf(T.disc)+'</dd>':'')+
    (T.trans?'<dt>Transportation charged</dt><dd style="margin:0;text-align:right">Rs '+nf(T.trans)+'</dd>':'')+
    '</dl>';
-  $('costHide').onclick=costLock;
+  $('costHide').onclick=costLock;$('costChg').onclick=costChange;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
 const REQ=[['cName','Customer name'],['cType','Client type (Trader / End user)'],['cGstMode','GST type (CGST+SGST / IGST)']];
@@ -1493,7 +1519,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v28-cost';
+const APP_BUILD='v29-costpw';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
