@@ -55,6 +55,7 @@ function cmdOps(line){ /* returns {ops, rest} read from one instruction (without
   if(take(/\b(?:bsp|female\s*thread(?:ed)?)\b/,()=>{ops.bsp=true}))take(/\b(?:ms|mild\s*steel)\b/,()=>{ops.bm='MS'});
   take(/\b(?:one|1)\s*side\b|\bek\s*baju\b/,()=>{ops.ends='one'});
   take(/\b(?:both|banne)\s*(?:side|baju)\b/,()=>{ops.ends='both'});
+  take(/\bms\s*flanges?\b/,()=>{ops.fmat='MS'});
   if(take(/\b316l?\b/,()=>{ops.moc='SS316'}))0;else take(/\b304l?\b/,()=>{ops.moc='SS304'});
   if(!take(/\b(?:double|dwb)\b/,()=>{ops.braid='Double'}))take(/\b(?:single|swb)\b/,()=>{ops.braid='Single'});
   if(!take(/\b(?:plain|unlined|without\s+ptfe|no\s+ptfe)\b/,()=>{ops.lined=false}))take(/\b(?:ptfe|lined|lining)\b/,()=>{ops.lined=true});
@@ -117,6 +118,7 @@ function cmdApply(text){
         else if(isY){const s=hyNormSize(ops.inch);if(HY_SZ.includes(s)){it.hs=s+'"';ch.push('hose size '+s+'"')}}}
       if(ops.series&&isY){const HT=hyTables().HT;const row=HT.find(r=>r[0].includes(ops.series)&&(!it.hs||r[1]===it.hs))||HT.find(r=>r[0].includes(ops.series));if(row){it.ht=row[0];if(!it.hs)it.hs=row[1];ch.push('hose '+row[0])}}
       if(isY&&(ops.series||ops.inch!=null)){hySync(it)}
+      if(ops.fmat&&isH){it.fmat=ops.fmat;ch.push('MS flange')}
       if(ops.moc&&isH){it.moc=ops.moc;ch.push(mocLabel(ops.moc))}
       if(ops.moc&&isU){it.fm=ops.moc;ch.push('fittings '+ops.moc)}
       if(ops.braid&&isH){it.braid=ops.braid;ch.push(ops.braid+' braid')}
