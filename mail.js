@@ -146,7 +146,7 @@ async function gmMake(withDraft){
     if(!priced){gmRes(note+' <b>But no item has a price yet</b> (rate missing). Draft not created. Check the items on the New quotation tab.',true);selTab('new');return}
     // 3) PDF + Gmail draft
     gmRes(note+' Making the PDF...');
-    const bytes=await buildPDF();const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
+    const bytes=await buildPDF();const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,' ').slice(0,30).trim()+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
     lastPdf={bytes,name};
     gmRes(note+' Creating the Gmail draft...');
     const id=await gmDraft(m,from.email,name,new Uint8Array(bytes));

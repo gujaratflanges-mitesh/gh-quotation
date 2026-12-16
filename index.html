@@ -988,7 +988,7 @@ async function emailQuote(fromViewer){
   let w=null;if(!canFile){try{w=window.open('','_blank')}catch(e){}}
   toast('Preparing PDF for email...');
   try{
-    let bytes,name;if(fromViewer&&lastPdf){bytes=lastPdf.bytes;name=lastPdf.name}else{bytes=await buildPDF();name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';lastPdf={bytes,name}}
+    let bytes,name;if(fromViewer&&lastPdf){bytes=lastPdf.bytes;name=lastPdf.name}else{bytes=await buildPDF();name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,' ').slice(0,30).trim()+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';lastPdf={bytes,name}}
     if(canFile){
       try{if(m.to&&navigator.clipboard)await navigator.clipboard.writeText(m.to)}catch(e){}
       const file=new File([new Blob([bytes],{type:'application/pdf'})],name,{type:'application/pdf'});
@@ -1008,7 +1008,7 @@ async function doPdf(dl){
   const b1=$('btnPdf'),b2=$('btnPdf2');[b1,b2].forEach(b=>b.disabled=true);b1.textContent='Preparing PDF...';
   try{
     const bytes=await buildPDF();
-    const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
+    const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,' ').slice(0,30).trim()+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
     if(dl===true)savePdfFile(bytes,name);
     await showPdf(bytes,name);
   }catch(e){toast('Could not make the PDF: '+(e&&e.message||e))}
@@ -1025,7 +1025,7 @@ async function doProforma(){
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
   if(!Q.pfNo)Q.pfNo=String(Q.no).includes('/QT/')?String(Q.no).replace('/QT/','/PI/'):'PI-'+Q.no;if(!Q.pfDate)Q.pfDate=todayISO();fillForm();
   const bs=[$('btnPf'),$('btnPf2')];bs.forEach(b=>b.disabled=true);toast('Preparing Proforma Invoice...');
-  try{const bytes=await buildPF();const name='Proforma_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.pfNo.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';savePdfFile(bytes,name);await showPdf(bytes,name);draftSave()}
+  try{const bytes=await buildPF();const name='Proforma_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,' ').slice(0,30).trim()+'_'+Q.pfNo.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';savePdfFile(bytes,name);await showPdf(bytes,name);draftSave()}
   catch(e){toast('Could not make the Proforma: '+(e&&e.message||e))}
   bs.forEach(b=>b.disabled=false);
 }
@@ -1646,7 +1646,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v33-save';
+const APP_BUILD='v33b-name';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
