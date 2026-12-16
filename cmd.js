@@ -81,13 +81,13 @@ function cmdApply(text){
   lines.forEach(rawLine=>{
     const line=cmdNorm(rawLine);const low=line.toLowerCase();let m;
     /* whole quotation instructions */
-    if((m=line.match(/^\s*(?:customer|party|name|naam)\s*[:=\-]?\s*(.+)$/i))&&!/\b(?:item|size|qty)\b/i.test(line)){Q.name=m[1].trim();fillForm();log.push('Customer name: '+Q.name);return}
+    if((m=rawLine.match(/^\s*(?:customer|party|name|naam)\s*[:=\-]?\s*(.+)$/i))&&!/\b(?:item|size|qty)\b/i.test(line)){Q.name=m[1].trim();fillForm();log.push('Customer name: '+Q.name);return}
     if((m=low.match(/\btransport(?:ation)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.trans=parseFloat(m[1]);fillForm();log.push('Transportation: Rs '+Q.trans);return}
     if((m=low.match(/\bdiscount\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.disc=parseFloat(m[1]);fillForm();log.push('Discount: '+Q.disc+'%');return}
     if(/^\s*igst\b/.test(low)){Q.gstMode='i';fillForm();log.push('GST type: IGST');return}
     if(/^\s*(?:cgst|sgst|cgst\s*\+\s*sgst)\b/.test(low)){Q.gstMode='cs';fillForm();log.push('GST type: CGST + SGST');return}
     if(/^\s*(?:end\s*user|trader)\b/.test(low)){Q.type=/end\s*user/.test(low)?'End User':'Trader';fillForm();log.push('Client type: '+Q.type);return}
-    if((m=line.match(/^\s*(?:add|navo|nava|ek\s*vadhu|vadhavo)\s+(.+)$/i))){const r=parseInquiry(m[1]);if(r.items.length){const blank=!Q.items.length;Q.items=Q.items.concat(r.items);log.push('Added '+r.items.length+' item(s): '+r.items.map(i=>itemSummary(i)).join(' ; '))}else log.push('Could not add: need a size and a length. Example: add 50nb 3m 5 nos');return}
+    if((m=rawLine.match(/^\s*(?:add|navo|nava|ek\s*vadhu|vadhavo)\s+(.+)$/i))){const r=parseInquiry(m[1]);if(r.items.length){const blank=!Q.items.length;Q.items=Q.items.concat(r.items);log.push('Added '+r.items.length+' item(s): '+r.items.map(i=>itemSummary(i)).join(' ; '))}else log.push('Could not add: need a size and a length. Example: add 50nb 3m 5 nos');return}
     const T=cmdTargets(low,Q.items.length);
     if(!Q.items.length){log.push('There are no items yet.');return}
     if(T.bad.length)log.push('No item number '+T.bad.join(', ')+'.');
@@ -129,8 +129,41 @@ function cmdApply(text){
   renderItems();renderSummary();draftSave();
   return log;
 }
+
+/* Optional online AI reader (Google Gemini free tier). The key is typed once on the device ("ai key: ....") and never stored in the repo.
+   The AI only translates the instruction into the plain commands the normal reader already knows; the app then applies them. */
+function cmdAiKey(){let k='';try{k=localStorage.getItem('ghq_aikey')||''}catch(e){}return (k||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.aiKey)||'').trim()}
+function cmdAiOn(){let off='';try{off=localStorage.getItem('ghq_aioff')||''}catch(e){}return !!cmdAiKey()&&!off&&navigator.onLine!==false}
+async function cmdAi(text){
+  const model=(CFG.set&&CFG.set.aiModel)||'gemini-flash-latest';
+  const items=Q.items.map((it,i)=>(i+1)+'. '+itemSummary(it)).join('\n')||'(no items yet)';
+  const prompt='You convert a user\'s instruction (English, Gujarati, Hindi or Hinglish) for a hose quotation app into plain English commands, one per line, and output ONLY those lines.\n'+
+   'Allowed command forms (item numbers are 1-based; use "badha" for all items):\n'+
+   'item N size 50 | item N size 2" | item N length 3 mtr (units mtr, mm, ft, in) | item N qty 5 | item N 316 or 304 | item N double or single | item N ptfe or plain | item N class 150 or 300 | item N bsp both side / bsp one side | item N rate 1200 (rate auto to reset) | item N tag A1,A2 | item N wp 100 | item N spec NAME | item N remove | item N copy | add <inquiry text for a new item> | customer NAME | transport 500 | discount 5 | igst | cgst | trader | end user.\n'+
+   'Replace "item N" with "badha" to change every item. If the user gives no item number and there are several items, use the last item. Never invent values. Do not explain.\n\nCurrent items:\n'+items+'\n\nInstruction:\n'+text;
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cmdAiKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,maxOutputTokens:300}}),signal:ctl.signal})}finally{clearTimeout(to)}
+  if(!r.ok)throw new Error('AI error '+r.status);
+  const j=await r.json();const out=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('').replace(/```[a-z]*/gi,'').trim();
+  if(!out)throw new Error('empty answer');
+  return out.split('\n').map(x=>x.replace(/^\s*[-*\d.]+\s+(?=item|badha|add|customer|transport|discount)/i,'').trim()).filter(Boolean).slice(0,12).join('\n');
+}
 function cmdInit(){
-  $('btnCmd').onclick=()=>{const log=cmdApply($('cmdText').value);$('cmdMsg').innerHTML=log.map(x=>'<div>'+esc(x)+'</div>').join('');if(log.length&&!/^(Type|I did not|There are)/.test(log[0]))$('cmdText').value='';$('btnCmdUndo').classList.toggle('hide',!_cmdSnap)};
+  $('btnCmd').onclick=async()=>{
+    const txt=$('cmdText').value,msg=$('cmdMsg');let log=null,pre='';
+    const mk=txt.match(/^\s*ai\s*key\s*[:=\-]?\s*(\S+)\s*$/i);
+    if(mk){try{localStorage.setItem('ghq_aikey',mk[1])}catch(e){}$('cmdText').value='';msg.textContent='AI key saved on this device. Now instructions are read by AI when internet is on (offline: normal reader).';return}
+    if(/^\s*ai\s*(off|on)\s*$/i.test(txt)){try{localStorage.setItem('ghq_aioff',/off/i.test(txt)?'1':'')}catch(e){}$('cmdText').value='';msg.textContent=/off/i.test(txt)?'AI reading off.':'AI reading on.';return}
+    if(cmdAiOn()&&txt.trim()){
+      msg.textContent='AI is reading your instruction...';$('btnCmd').disabled=true;
+      try{const cmds=await cmdAi(txt);if(cmds){pre='AI understood: '+cmds.split('\n').join(' ; ');log=cmdApply(cmds)}}catch(e){pre='AI not available ('+(e.message||e)+'), used the normal reader.'}
+      $('btnCmd').disabled=false;
+    }
+    if(!log)log=cmdApply(txt);
+    if(pre)log=[pre].concat(log);
+    msg.innerHTML=log.map(x=>'<div>'+esc(x)+'</div>').join('');
+    if(log.length&&!/^(Type|I did not|There are)/.test(log[log.length>1&&pre?1:0]))$('cmdText').value='';
+    $('btnCmdUndo').classList.toggle('hide',!_cmdSnap)};
   $('btnCmdUndo').onclick=()=>{if(!_cmdSnap)return;Q=JSON.parse(_cmdSnap);_cmdSnap=null;fillForm();renderItems();renderSummary();draftSave();$('cmdMsg').textContent='Last instruction undone.';$('btnCmdUndo').classList.add('hide')};
   $('btnCmdHelp').onclick=()=>$('cmdHelp').classList.toggle('hide');
   $('btnColAll').onclick=()=>{const any=Q.items.some(i=>!i.col);Q.items.forEach(i=>{i.col=any});renderItems();$('btnColAll').textContent=any?'Expand all':'Collapse all'};

@@ -182,7 +182,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <textarea id="cmdText" rows="2" placeholder="item 2 size 80 nb, qty 5&#10;badha ma 316 karo&#10;item 3 kadhi nakho"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn pri sm" id="btnCmd">Do it</button><button class="btn sm hide" id="btnCmdUndo">Undo</button><button class="btn sm" id="btnCmdHelp">Examples</button></div>
       <div id="cmdMsg" class="note" style="margin-top:6px"></div>
-      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
+      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>AI (online):</b> type once <i>ai key: YOURKEY</i> (free Google Gemini key from aistudio.google.com); then instructions are read by AI when internet is on, normal reader when offline. <i>ai off</i> / <i>ai on</i> to switch.<br><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
         <b>Items:</b> item 2 size 80 &middot; item 2 qty 5 &middot; item 1 length 2 m (or 600 mm, 3 ft) &middot; item 3 316 karo &middot; badha ma 300# &middot; item 2 double braid &middot; item 1 ptfe &middot; item 4 one side &middot; item 2 tag FH-101 &middot; item 2 rate 1500 (rate auto) &middot; item 3 copy &middot; item 5 kadhi nakho &middot; item 1,2 qty 10 &middot; item 1-3 size 50<br>
         <b>Hydraulic:</b> item 2 R2 &middot; item 2 size 3/4" &middot; item 2 wp 210<br>
         <b>Add:</b> add 50nb 5m double 3 nos<br>
@@ -1266,7 +1266,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v16-cmd';
+const APP_BUILD='v17-ai';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
