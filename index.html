@@ -200,6 +200,21 @@ label.ck{flex-direction:row!important;align-items:center;gap:5px;white-space:now
 span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13px!important;height:13px;min-width:0!important;margin:0;accent-color:#1F3A5F;padding:0;flex:none}
 @media(max-width:700px){#pvName{flex:1 1 100%!important;order:5}#pvHead .btn{padding:6px 9px}#pvClose{order:-2}#pvSave{order:-1;margin-left:auto}}
 </style></head><body>
+<script>
+/* start-up guard: if the app does not start (error or stuck on "Starting..."), show the reason and a Repair button. Repair clears only the app files cache, never saved quotations, parties or settings. */
+(function(){
+  var errs=[];
+  function bar(msg){try{if(document.getElementById('ghRepair'))return;var d=document.createElement('div');d.id='ghRepair';
+    d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00020;color:#fff;padding:12px 14px;font:15px system-ui;display:flex;flex-wrap:wrap;gap:10px;align-items:center';
+    var t=document.createElement('span');t.textContent='App did not start properly. '+msg;t.style.flex='1 1 220px';
+    var b=document.createElement('button');b.textContent='Repair app';b.style.cssText='font:700 15px system-ui;padding:10px 16px;border:0;border-radius:8px;background:#fff;color:#b00020';
+    b.onclick=async function(){b.textContent='Repairing...';try{var r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(function(x){return x.unregister()}))}catch(e){}
+      try{var k=await caches.keys();await Promise.all(k.map(function(x){return caches.delete(x)}))}catch(e){}location.replace(location.pathname+'?r='+Date.now())};
+    d.appendChild(t);d.appendChild(b);document.body.appendChild(d)}catch(e){}}
+  window.addEventListener('error',function(e){if(e&&e.message){errs.push(e.message+(e.lineno?' (line '+e.lineno+')':''))}});
+  setTimeout(function(){var s=document.getElementById('dbState');if(s&&/Starting/.test(s.textContent)){bar(errs.length?'Error: '+errs[0]:'Still starting after 10 seconds.')}},10000);
+})();
+</script>
 
 
 <div class="wrap">
@@ -384,8 +399,8 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 </div>
 <div id="toast" class="toast hide" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
 <script src="hyd.js"></script>
 <script src="cmd.js"></script>
@@ -1783,7 +1798,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v43b-refresh';
+const APP_BUILD='v43c-start';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
