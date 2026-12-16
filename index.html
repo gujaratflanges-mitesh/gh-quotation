@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <textarea id="cmdText" rows="2" placeholder="item 2 size 80 nb, qty 5&#10;badha ma 316 karo&#10;item 3 kadhi nakho"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn pri sm" id="btnCmd">Do it</button><button class="btn sm hide" id="btnCmdUndo">Undo</button><button class="btn sm" id="btnCmdHelp">Examples</button></div>
       <div id="cmdMsg" class="note" style="margin-top:6px"></div>
-      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>AI (online):</b> type once <i>ai key: YOURKEY</i> (free Google Gemini key from aistudio.google.com); then instructions are read by AI when internet is on, normal reader when offline. <i>ai off</i> / <i>ai on</i> to switch.<br><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
+      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>AI (online):</b> type once <i>ai key: YOURKEY</i> (free Google Gemini key from aistudio.google.com); then instructions and the inquiry box are read by AI when internet is on, normal reader when offline. <i>ai off</i> / <i>ai on</i> to switch.<br><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
         <b>Items:</b> item 2 size 80 &middot; item 2 qty 5 &middot; item 1 length 2 m (or 600 mm, 3 ft) &middot; item 3 316 karo &middot; badha ma 300# &middot; item 2 double braid &middot; item 1 ptfe &middot; item 4 one side &middot; item 2 tag FH-101 &middot; item 2 rate 1500 (rate auto) &middot; item 3 copy &middot; item 5 kadhi nakho &middot; item 1,2 qty 10 &middot; item 1-3 size 50<br>
         <b>Hydraulic:</b> item 2 R2 &middot; item 2 size 3/4" &middot; item 2 wp 210<br>
         <b>Add:</b> add 50nb 5m double 3 nos<br>
@@ -1208,7 +1208,8 @@ function parseInquiry(text){
   return{items,bad};
 }
 function runInquiry(replace,fromPhoto){
-  const r=parseInquiry($('inqText').value);if(fromPhoto)r.items.forEach(i=>i.chk=true);
+  const _raw=$('inqText').value,_ai=(typeof _inqAi!=='undefined'&&_inqAi&&_inqAi.src===_raw)?_inqAi.out:null;
+  const r=parseInquiry(_ai||_raw);if(fromPhoto)r.items.forEach(i=>i.chk=true);
   if(r.items.length){
     const blank=!Q.items.length||Q.items.length===1&&Q.items[0].kind==='hose'&&!Q.items[0].tags&&!Q.items[0].spec&&Q.items[0].len===3&&Q.items[0].dn===50&&Q.items[0].qty===1;
     let keep=blank?[]:Q.items;if(replace)keep=keep.filter(i=>i.src!=='inq');
@@ -1217,6 +1218,7 @@ function runInquiry(replace,fromPhoto){
   const chk=r.items.filter(i=>i.chk).length;
   const sum=r.items.map((i,n)=>i.kind==='hyd'?(n+1)+') '+hyDesc(i).join(' ')+', '+i.qty+' nos':(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.ends==='one'?', ONE side flange':'')+(i.lined?', PTFE lined':'')).join('<br>');
   $('inqMsg').innerHTML=(r.items.length?'<b>'+r.items.length+' hose line(s) added below:</b><br>'+sum+'<br>'+(chk?'Marked "Check": compare each with the inquiry. ':''):'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (a size like 50NB or 2" and a length like 5m are needed): '+esc(r.bad.join(' | '))+'</span>':'');
+  if(_ai)$('inqMsg').innerHTML+='<br><small class="muted"><b>AI read the inquiry as:</b><br>'+esc(_ai).replace(/\n/g,'<br>')+'</small>';
   return r;
 }
 async function inquiryFromFiles(files){
@@ -1229,6 +1231,7 @@ async function inquiryFromFiles(files){
   if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}
   const clean=all.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
   $('inqText').value=($('inqText').value?$('inqText').value.trim()+'\n':'')+clean;
+  $('inqMsg').textContent='AI is reading the inquiry...';await inqAiPrep();
   const r=runInquiry(false,true);
   $('inqMsg').innerHTML+=r.items.length?' If something is wrong, correct the text above and press Replace items from text.':' The text read from the file is in the box above. Correct it and press Add items from text.';
 }
@@ -1274,7 +1277,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v18b-items';
+const APP_BUILD='v19-aiinq';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1306,8 +1309,8 @@ async function boot(){
   $('partyListUi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.pu!==undefined){applyParty(allParties()[+b.dataset.pu]);selTab('new');window.scrollTo({top:0})}
     else if(b.dataset.pd){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}parties=parties.filter(p=>p.id!==b.dataset.pd);localStorage.setItem('ghq_parties',JSON.stringify(parties));renderParties()}});
-  $('btnInq').onclick=()=>runInquiry(false);
-  $('btnInqRep').onclick=()=>runInquiry(true);
+  $('btnInq').onclick=async()=>{if(cmdAiOn())$('inqMsg').textContent='AI is reading the inquiry...';await inqAiPrep();runInquiry(false)};
+  $('btnInqRep').onclick=async()=>{if(cmdAiOn())$('inqMsg').textContent='AI is reading the inquiry...';await inqAiPrep();runInquiry(true)};
   $('inqFile').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';inquiryFromFiles(fl)});
   $('inqCam').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';inquiryFromFiles(fl)});
   $('btnInqClear').onclick=()=>{$('inqText').value='';$('inqMsg').textContent=''};

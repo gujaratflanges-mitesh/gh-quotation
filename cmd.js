@@ -134,6 +134,26 @@ function cmdApply(text){
    The AI only translates the instruction into the plain commands the normal reader already knows; the app then applies them. */
 function cmdAiKey(){let k='';try{k=localStorage.getItem('ghq_aikey')||''}catch(e){}return (k||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.aiKey)||'').trim()}
 function cmdAiOn(){let off='';try{off=localStorage.getItem('ghq_aioff')||''}catch(e){}return !!cmdAiKey()&&!off&&navigator.onLine!==false}
+async function geminiAsk(prompt,maxTok){
+  const model=(CFG.set&&CFG.set.aiModel)||'gemini-flash-latest';
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cmdAiKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,maxOutputTokens:maxTok||300}}),signal:ctl.signal})}finally{clearTimeout(to)}
+  if(!r.ok)throw new Error('AI error '+r.status);
+  const j=await r.json();const out=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('').replace(/```[a-z]*/gi,'').trim();
+  if(!out)throw new Error('empty answer');
+  return out;
+}
+let _inqAi=null;
+/* AI pass for the inquiry box: rewrites a messy inquiry (any language, OCR text) into one clean line per item that the normal reader understands */
+async function inqAiPrep(){
+  const src=($('inqText')||{}).value||'';_inqAi=null;
+  if(!src.trim()||!cmdAiOn())return;
+  const prompt='You clean up a customer inquiry for flexible hoses (text may be English, Gujarati, Hindi or Hinglish, or messy OCR text from a photo or PDF) and rewrite it as ONE LINE PER HOSE ITEM. Output only the lines.\n'+
+   'Line format for SS corrugated hose: <size> SS corrugated hose <length> <mtr|mm|ft|inch> <qty> nos, then optional words: SS316 (default SS304), double braid, PTFE lined, class 300 (default 150), "BSP both side" or "BSP one side flange", tags: <tag nos>.\n'+
+   'Line format for hydraulic hose: <size>" <R1|R2|R6|4SP|4SH> hydraulic hose <length> mtr <qty> nos, then optional fitting words such as BSP, JIC, SS304 BSP R2.\n'+
+   'Use the size as the customer wrote it (inch like 2" or 1/2", or DN/NB like 50NB). Keep every number exactly as given and in the unit given. Never invent a size, length or quantity; if the quantity is missing leave it out. Skip lines that are not hose items (address, greetings, terms). If an item is neither, copy it as one plain line. Do not explain.\n\nInquiry:\n'+src.slice(0,6000);
+  try{const out=await geminiAsk(prompt,1200);const lines=out.split('\n').map(x=>x.replace(/^\s*(?:[-*]|\d{1,2}[.)])\s+/,'').trim()).filter(Boolean).slice(0,60);if(lines.length)_inqAi={src,out:lines.join('\n')}}catch(e){_inqAi=null;window._inqAiErr=e.message||String(e)}
+}
 async function cmdAi(text){
   const model=(CFG.set&&CFG.set.aiModel)||'gemini-flash-latest';
   const items=Q.items.map((it,i)=>(i+1)+'. '+itemSummary(it)).join('\n')||'(no items yet)';
@@ -141,11 +161,7 @@ async function cmdAi(text){
    'Allowed command forms (item numbers are 1-based; use "badha" for all items):\n'+
    'item N size 50 | item N size 2" | item N length 3 mtr (units mtr, mm, ft, in) | item N qty 5 | item N 316 or 304 | item N double or single | item N ptfe or plain | item N class 150 or 300 | item N bsp both side / bsp one side | item N rate 1200 (rate auto to reset) | item N tag A1,A2 | item N wp 100 | item N spec NAME | item N remove | item N copy | add <inquiry text for a new item> | customer NAME | transport 500 | discount 5 | igst | cgst | trader | end user.\n'+
    'Replace "item N" with "badha" to change every item. If the user gives no item number and there are several items, use the last item. Never invent values. Do not explain.\n\nCurrent items:\n'+items+'\n\nInstruction:\n'+text;
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
-  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cmdAiKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,maxOutputTokens:300}}),signal:ctl.signal})}finally{clearTimeout(to)}
-  if(!r.ok)throw new Error('AI error '+r.status);
-  const j=await r.json();const out=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('').replace(/```[a-z]*/gi,'').trim();
-  if(!out)throw new Error('empty answer');
+  const out=await geminiAsk(prompt,300);
   return out.split('\n').map(x=>x.replace(/^\s*[-*\d.]+\s+(?=item|badha|add|customer|transport|discount)/i,'').trim()).filter(Boolean).slice(0,12).join('\n');
 }
 function cmdInit(){

@@ -135,7 +135,7 @@ async function gmMake(withDraft){
     Q.email=Q.email||from.email;Q.ref=subj||'';Q.mail={mid:m.id,tid:m.threadId};
     fillForm();
     const r={items:[],bad:[]};  // each source (mail text, every attachment) is read on its own so lines of different files never join
-    for(const s of srcs){const t=s.t.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');if(!t)continue;$('inqText').value=t;const x=runInquiry(false,s.photo);r.items.push(...x.items);r.bad.push(...(x.bad||[]))}
+    for(const s of srcs){const t=s.t.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');if(!t)continue;$('inqText').value=t;await inqAiPrep();const x=runInquiry(false,s.photo);r.items.push(...x.items);r.bad.push(...(x.bad||[]))}
     $('inqText').value=srcs.map(s=>s.t).join('\n\n').trim();
     renderSummary();draftSave();
     const priced=itemLines().filter(x=>x.unit!=null).length;
