@@ -819,7 +819,7 @@ function svgToJpegTiles(svg,wpx){ /* two stacked halves so each canvas stays sma
   return new Promise((res,rej)=>{
     const img=new Image();img.onload=()=>{const H=Math.round(wpx*297/420),h2=Math.round(H/2),out=[];
       for(let t=0;t<2;t++){const c=document.createElement('canvas');c.width=wpx;c.height=h2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,wpx,h2);
-        x.drawImage(img,0,0,img.naturalWidth||wpx,img.naturalHeight||H,0,-t*h2,wpx,H);out.push(c.toDataURL('image/jpeg',.9))}
+        x.drawImage(img,0,-t*h2,wpx,H);out.push(c.toDataURL('image/jpeg',.9))}
       res(out)};
     img.onerror=()=>rej(new Error('Could not draw the drawing'));
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
@@ -1645,7 +1645,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v32-dedit';
+const APP_BUILD='v32b-dedit';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
