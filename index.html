@@ -1162,10 +1162,10 @@ function parseInquiry(text){
     const m=[];rows.forEach(x=>{if(/^\d{1,2}\s*[.)]\s+\S/.test(x)||!m.length)m.push(x);else m[m.length-1]+=' '+x});rows=m.map(x=>x.replace(/^\d{1,2}\s*[.)]\s+/,''));
   }
   { /* a row that only holds a quantity (e.g. "4 NOS") belongs to the row before it */
-    const m=[];const hasSize=x=>/(\d\s*(?:"|''|inch|nb|dn|ft\b|feet|mtrs?\b|meters?\b|metres?\b|mm\b|m\b))/i.test(x);const hasQty=x=>/\d+\s*(?:nos?\b|pcs?\b|pieces?\b|qty)|\bqty\b/i.test(x);
+    const m=[];const hasSize=x=>/(\d\s*(?:"|''|inch|nb|dn|ft\b|feet|mtrs?\b|meters?\b|metres?\b|mm\b|m\b))/i.test(x);const hasQty=x=>/\d+\s*(?:nos?\b|pcs?\b|pics?\b|pieces?\b|qty)|\bqty\b/i.test(x);
     rows.forEach(x=>{if(m.length&&hasQty(x)&&!hasSize(x)&&!hasQty(m[m.length-1]))m[m.length-1]+=' '+x;else m.push(x)});rows=m}
   rows.filter(x=>x.length>2).forEach(raw0=>{
-    const raw=fixOcr(raw0);
+    const raw=fixOcr(raw0).replace(/[×✕✖]/g,' x ').replace(/(?<![\d\/])11\/([248])\b/g,'1 1/$1').replace(/\b(size|sz|dia)\s*[:=\-]?\s*(\d+(?:[ .\-]\d\/\d|\/\d+)?)(?![\d\/"'']|\s*(?:"|''|inch|in\b|nb|dn|mm|\/))/gi,'$1 $2"');
     if(hyIsInquiry(raw)){items.push(hyParse(raw));return}
     let l=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
     let tags='';const tm=l.match(/\btags?\s*(?:nos?\.?)?\s*[:\-]?\s*(.+)$/i);if(tm){tags=tm[1].trim();l=l.slice(0,tm.index).trim()}
@@ -1188,7 +1188,7 @@ function parseInquiry(text){
     else if((mm=l.match(/(\d{3,5})\s*mm\b/i))&&!(DNS.includes(+mm[1])&&!dn)){len=parseFloat(mm[1])/1000;lu='mm';l=l.replace(mm[0],' ')}
     if(!len&&dn&&(mm=l.match(/(\d+(?:\.\d+)?)\s*(?:"|''|inch(?:es)?\b)/i))){len=parseFloat(mm[1])*0.0254;lu='in';l=l.replace(mm[0],' ')}
     if(!dn&&(mm=l.match(/\b(\d{2,3})\s*mm\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
-    if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
+    if((mm=l.match(/(\d+)\s*(?:nos?\b|pcs?\b|pics?\b|pieces?\b|numbers?\b|qty\b)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/\bqty\s*[:=\-]?\s*(\d+)/i))){qty=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/\b[xX]\s*(\d+)\s*$/))){qty=+mm[1];l=l.replace(mm[0],' ')}
     if(!dn||!len||!qty){ /* table row: plain numbers only */
@@ -1277,7 +1277,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v20-biz';
+const APP_BUILD='v21-bspinq';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

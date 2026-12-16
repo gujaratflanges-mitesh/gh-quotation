@@ -115,7 +115,7 @@ function hyInit(){
   });
 }
 /* ---- inquiry text -> hydraulic item ---- */
-const HY_KEYW=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b|\bbsp\b|metric|crimp|parker|maksson|suction|jcb|trolley|grease|thread/i;
+const HY_KEYW=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b|metric|crimp|parker|maksson|suction|jcb|trolley|grease/i;
 const HY_NOT=/ptfe|corrugat|bellow|stub\s*end|weld\s*nipple|swivel|flange|\bss\s?3(?:04|16)/i;
 const HY_SER=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b/i,HY_HARD=/ptfe|corrugat|bellow|stub\s*end|weld\s*nipple|flange/i;
 function hyIsInquiry(t){return HY_KEYW.test(t)&&(!HY_NOT.test(t)||(HY_SER.test(t)&&!HY_HARD.test(t)))}
