@@ -538,7 +538,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||''].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||'',it.cdesc||''].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -552,6 +552,7 @@ function itemLines(){ // rows for quotation
     else if(it.kind==='hyd'){out.push(hyItemLine(it,L.hyd))}
     else if(it.kind==='uhm'){out.push({desc:uhDesc(it),hsn:CFG.set.hsnUhm||'3917',qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else{out.push({desc:[(it.desc||'Item').toUpperCase()],hsn:it.hsn||CFG.set.hsn,qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:it.unit||'nos'})}
+    const cd=String(it.cdesc||'').trim();if(cd&&out.length)out[out.length-1].desc=cd.split(/\n+/).map(x=>x.trim()).filter(Boolean);
   });
   return out;
 }
@@ -579,8 +580,8 @@ function renderItems(){
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':'<span class="chip">Other item</span>')))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
-      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':'<span class="chip">Other item</span>')))+(it.cdesc?'<span class="chip" style="background:#e8500e;color:#fff">Own text</span>':'')+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
+      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+(it.kind!=='other'?'<button class="btn sm" data-a="cdesc" title="Write your own description for the quotation (to match the customer inquiry)">Description</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
       body='<div class="fields">'+
@@ -1165,6 +1166,19 @@ function costShow(){
   $('costHide').onclick=costLock;$('costChg').onclick=costChange;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
+/* ---- own item description for the quotation (to match the customer's inquiry wording) ---- */
+function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):[it.desc||'']}
+function cdOpen(n){
+  const it=Q.items[n];if(!it)return;const old=$('cdEdit');if(old)old.remove();
+  const auto=autoDescOf(it);
+  const m=document.createElement('div');m.id='cdEdit';m.style.cssText='position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+  m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px;border-top:6px solid var(--navy)"><h3 style="margin:0 0 6px">Item '+(n+1)+': own description</h3><p class="note" style="margin:0 0 8px">This text replaces the automatic description in the quotation and proforma. Each new line is a new line in the PDF; the first line is shown in bold. Write it the same way as the customer\'s inquiry. If you change size or length later, update this text too (or press "Back to automatic text").</p><textarea id="cdTxt" rows="8" style="width:100%"></textarea><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn pri" id="cdSave">Save description</button><button class="btn" id="cdAuto">Back to automatic text</button><button class="btn" id="cdCancel">Cancel</button></div></div>';
+  document.body.appendChild(m);const ta=$('cdTxt');ta.value=(it.cdesc||auto.join('\n'));ta.focus();
+  const done=()=>{m.remove();renderItems();renderSummary();draftSave()};
+  $('cdSave').onclick=()=>{const v=ta.value.split(/\n+/).map(x=>x.trim()).filter(Boolean).join('\n');if(!v||v===auto.join('\n'))delete it.cdesc;else it.cdesc=v;done();toast(it.cdesc?'Own description saved':'Using automatic description')};
+  $('cdAuto').onclick=()=>{delete it.cdesc;done();toast('Back to automatic description')};
+  $('cdCancel').onclick=()=>m.remove();
+}
 /* ---- drawing text editor: change, delete or add any text / note in a drawing ---- */
 const DRAWRAW={};const D_RE=/<text\b([^>]*)>([\s\S]*?)<\/text>/g;
 const dWm=a=>/fill-opacity/.test(a); /* watermark texts are never editable */
@@ -1278,6 +1292,7 @@ function bindForm(){
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
+    else if(a==='cdesc'){cdOpen(n);return}
     else if(a==='savemine'){const it=Q.items[n];if(!String(it.desc||'').trim()){toast('Type the item description first');return}
       const nm=String(it.desc).trim();let m=mine.find(x=>x.id===it.mid)||mine.find(x=>x.name.toLowerCase()===nm.toLowerCase());
       if(m){m.name=nm;m.rate=it.rate;m.unit=it.unit;m.hsn=it.hsn;m.ts=Date.now();toast('Updated in my item list')}
@@ -1711,7 +1726,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v35-uh316';
+const APP_BUILD='v36-owntext';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
