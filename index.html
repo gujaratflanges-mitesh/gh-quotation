@@ -125,6 +125,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item>*:not(.hd){margin:0}
   .item .fields,.item.k-hose .fields{flex:1 1 auto;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
   .item.k-hose .fields>label{flex:1 1 0;min-width:64px}
+  .item.k-hose .fields>label.ck{flex:0 0 auto;min-width:0}
   .item.k-hose .fields>label.w2{flex:1.6 1 0;min-width:110px}
   .item.k-hose .fields>label:nth-child(2){flex:1.5 1 0;min-width:104px}
   .item.k-hose .fields>label:nth-child(4){flex:1.2 1 0;min-width:92px}
@@ -195,6 +196,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .saved:last-child{border-bottom:0}
 .tag{font:600 11px var(--f-body);color:var(--ok)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+label.ck{flex-direction:row!important;align-items:center;gap:5px;white-space:nowrap;font-size:12px;cursor:pointer}label.ck input{width:auto!important;min-width:0;margin:0}
 </style></head><body>
 
 
@@ -604,7 +606,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       endUi(it)+
-      '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+(endsOf(it).some(x=>x==='sw'||x==='fx')?'<label>Flange & stub end<select data-f="psup">'+opt(['0','1'],it.psup?'1':'0',v=>v==='1'?'Party supplies (hose + labour only)':'We supply')+'</select></label>':'')+(endsOf(it).some(x=>x==='sw'||x==='fx')&&!it.psup?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
+      '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+(endsOf(it).some(x=>x==='sw'||x==='fx')?'<label class="ck" title="Party gives flange and stub end: only hose + labour is charged"><input type="checkbox" data-f="psup"'+(it.psup?' checked':'')+'> Party flange</label>':'')+(endsOf(it).some(x=>x==='sw'||x==='fx')&&!it.psup?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
       '<label>Rate override (Rs)<input data-f="override" type="number" step="10" min="0" inputmode="decimal" placeholder="auto" value="'+esc(it.override)+'"></label></div>';
@@ -1287,7 +1289,7 @@ function bindForm(){
     if(f==='usz'||f==='ue1'||f==='ue2'||f==='ufm'){it[{usz:'sz',ue1:'e1',ue2:'e2',ufm:'fm'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
     if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
-    if(f==='psup'){it.psup=e.target.value==='1';delete it.chk;renderItems();renderSummary();draftSave();return}
+    if(f==='psup'){it.psup=!!e.target.checked;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
@@ -1730,7 +1732,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v38-partyfl';
+const APP_BUILD='v38b-partyfl';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
