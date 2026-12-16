@@ -205,6 +205,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <button role="tab" id="tabSaved" aria-selected="false" data-tab="saved">Saved</button>
   <button role="tab" id="tabParties" aria-selected="false" data-tab="parties">Parties</button>
   <button role="tab" id="tabMail" aria-selected="false" data-tab="mail">Gmail</button>
+  <button role="tab" id="tabCost" aria-selected="false" data-tab="cost">&#128274; Cost</button>
   <button role="tab" id="tabRates" aria-selected="false" data-tab="rates">Rates and settings</button>
 </nav>
 
@@ -336,6 +337,8 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <section id="pSaved" class="hide"><div class="panel"><h2>Saved quotations</h2>
   <div class="row" style="margin-bottom:10px"><button class="btn sm" id="btnExp">Export all data (file)</button><label class="btn sm" style="cursor:pointer;display:inline-block;flex-direction:row">Import data (file)<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label><span class="note">Moves saved quotations and parties between phone and computer without Google sign-in. Import merges, nothing is overwritten.</span></div>
   <div id="savedList"></div></div></section>
+
+<section id="pCost" class="hide"><div class="panel"><h2>&#128274; Cost breakup (private)</h2><div id="costBox"></div></div></section>
 
 <section id="pRates" class="hide">
   <div class="panel"><h2>Rates version</h2><div id="verInfo"></div></div>
@@ -584,7 +587,7 @@ function updCalc(n){
   if(it.kind==='hose'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
-    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto, rounded to 10')+'</span><span class="small">Your cost Rs '+inr0(c.cost)+' per hose</span>'}
+    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto, rounded to 10')+'</span>'}
   }else if(it.kind==='hyd'){
     hyCalcHtml(it,card,el);
   }else{
@@ -605,7 +608,7 @@ function renderSummary(){
   $('sumTot').textContent='Rs '+inr(T.total);
   $('barTot').textContent='Rs '+inr0(T.total);
   const margin=T.sub-T.cost;
-  $('sumNote').innerHTML=T.miss?'<span style="color:var(--warn);font-weight:600">'+T.miss+' item(s) without a rate are left out of the total.</span>':'Your margin on SS hoses: Rs '+inr0(T.sub-T.hyd-T.cost)+' (not shown to the customer).';
+  $('sumNote').innerHTML=T.miss?'<span style="color:var(--warn);font-weight:600">'+T.miss+' item(s) without a rate are left out of the total.</span>':'';
   renderPreview(T);
 }
 
@@ -1010,6 +1013,44 @@ async function saveQuoteCore(){
 }
 function bump(){const m=String(Q.no).match(/(\d+)$/);if(m&&String(Q.no).startsWith(CFG.set.noPrefix)){const n=parseInt(m[1],10);if(n>=CFG.set.nextNo){CFG.set.nextNo=n+1;try{localStorage.setItem('ghq_next',String(n+1))}catch(e){}}}}
 function persistCfg(){}
+function costLock(){const b=$('costBox');if(!b)return;b.innerHTML='<p class="note" style="margin:0 0 10px">The cost is hidden. Tap the button only when the customer is not looking at your screen.</p><button class="btn pri" id="costShow">Show cost breakup</button>';$('costShow').onclick=costShow}
+function costShow(){
+  const b=$('costBox');const T=totals();const S=CFG.set;let tc=0,ts=0,rows='',nCost=0;
+  const nf=v=>inr0(v);
+  Q.items.forEach((it,n)=>{
+    const L=lineInfo(it),q=num(it.qty);
+    if(it.kind==='hose'){
+      const c=L.c;const ds=(typeof descLines==='function'?descLines(it)[0]:'Hose')||'Hose';
+      if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
+      const p=c.parts,cost=c.cost,sell=L.unit,mg=(sell-cost)*q;tc+=cost*q;ts+=sell*q;nCost++;
+      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td class="r">'+q+'</td><td class="r">'+nf(p.hose)+'</td><td class="r">'+nf(p.liner)+'</td><td class="r">'+nf(p.ends)+'</td><td class="r">'+nf(p.lab)+'</td><td class="r"><b>'+nf(cost)+'</b></td><td class="r">'+nf(sell)+'</td><td class="r">'+nf(mg)+'</td><td class="r">'+(sell>0?Math.round((sell-cost)/sell*100):0)+'%</td></tr>';
+    }else if(it.kind==='hyd'){
+      const d=(typeof hyDesc==='function'?hyDesc(it)[0]:'Hydraulic')||'Hydraulic';
+      if(L.unit==null){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+'</td><td colspan="9" style="color:var(--warn)">Check this item</td></tr>';return}
+      let hosePart='-',endPart='-';
+      try{const c=hyCalc(it);if(!c.manual){const H=hy();hosePart=nf((c.perM||0)*(it.hose?(it.len||0):0));endPart=nf((H.fit[it.a]||0)+(H.fit[it.b]||0))}}catch(e){}
+      const qq=L.hyd&&L.hyd.qtyShown!=null?L.hyd.qtyShown:q;ts+=L.amt;
+      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+' <span class="note">(hydraulic: list less '+esc(String(hy().disc))+'%)</span></td><td class="r">'+qq+'</td><td class="r">'+hosePart+'</td><td class="r">-</td><td class="r">'+endPart+'</td><td class="r">-</td><td class="r">-</td><td class="r">'+nf(L.unit)+'</td><td class="r">-</td><td class="r">-</td></tr>';
+    }else{
+      ts+=L.amt;rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc((it.desc||'Item'))+'</td><td class="r">'+num(it.qty)+'</td><td colspan="5" class="note">own rate, no cost basis</td><td class="r">'+nf(L.unit||0)+'</td><td class="r">-</td><td class="r">-</td></tr>';
+    }
+  });
+  const mg=ts-tc;
+  const hoseSell=Q.items.reduce((a,it)=>a+(it.kind==='hose'&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0),0);
+  const hm=hoseSell-tc;
+  b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
+   (rows?'<div class="scroll"><table><tr><th>No</th><th>Item</th><th>Qty</th><th>Hose</th><th>PTFE liner</th><th>Ends</th><th>Labour</th><th>Your cost</th><th>Sell rate</th><th>Margin Rs</th><th>%</th></tr>'+rows+'</table></div>':'<p class="note">No items yet.</p>')+
+   '<dl style="display:grid;grid-template-columns:1fr auto;gap:5px 18px;max-width:420px;margin:14px 0 0">'+
+   '<dt>Total cost of SS hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(tc)+'</dd>'+
+   '<dt>Sale of SS hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(hoseSell)+'</dd>'+
+   '<dt><b>Margin on SS hoses</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(hm)+'</b>'+(hoseSell>0?' ('+Math.round(hm/hoseSell*100)+'%)':'')+'</dd>'+
+   '<dt>Total sale (all items, before discount)</dt><dd style="margin:0;text-align:right">Rs '+nf(T.sub)+'</dd>'+
+   (T.disc?'<dt>Discount given</dt><dd style="margin:0;text-align:right">- Rs '+nf(T.disc)+'</dd>':'')+
+   (T.trans?'<dt>Transportation charged</dt><dd style="margin:0;text-align:right">Rs '+nf(T.trans)+'</dd>':'')+
+   '</dl>';
+  $('costHide').onclick=costLock;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
 const REQ=[['cName','Customer name'],['cType','Client type (Trader / End user)'],['cGstMode','GST type (CGST+SGST / IGST)']];
 function reqCheck(){
   document.querySelectorAll('label.req-bad').forEach(e=>e.classList.remove('req-bad'));
@@ -1411,8 +1452,8 @@ async function inquiryFromFiles(files){
 }
 
 /* ---------- tabs ---------- */
-function selTab(t){['new','saved','parties','mail','rates'].forEach(k=>{$('p'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);const b=document.querySelector('[data-tab="'+k+'"]');b.setAttribute('aria-selected',String(k===t))});$('bar')}
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{selTab(b.dataset.tab);if(b.dataset.tab==='rates')renderRates()});
+function selTab(t){if(t!=='cost')costLock();['new','saved','parties','mail','rates','cost'].forEach(k=>{$('p'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);const b=document.querySelector('[data-tab="'+k+'"]');b.setAttribute('aria-selected',String(k===t))});$('bar')}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{selTab(b.dataset.tab);if(b.dataset.tab==='rates')renderRates();if(b.dataset.tab==='cost')costLock()});
 
 /* ---------- boot ---------- */
 let RV={version:0,updated:''};
@@ -1452,7 +1493,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v27-req';
+const APP_BUILD='v28-cost';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
