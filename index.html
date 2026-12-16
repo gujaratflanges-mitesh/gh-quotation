@@ -745,7 +745,7 @@ function quoteDoc(k){
   const hasH=Q.items.some(i=>i.kind==='hose');
   const notes=[];if(hasH){const ks=new Set();Q.items.filter(i=>i.kind==='hose').forEach(i=>endsOf(i).forEach(x=>ks.add(x)));const anyFl=ks.has('sw')||ks.has('fx');
     const only=(...a)=>[...ks].every(x=>a.includes(x));
-    const endsTxt=only('sw')?'both side swivel flanges with long stub ends (Sch 10)':(only('sw','fx')?'swivel flange with long stub end (Sch 10) and fixed flange as described':[ks.has('sw')?'swivel flange with long stub end (Sch 10)':'',ks.has('fx')?'fixed flange':'',ks.has('bsp')?'BSP female threaded nut with weld nipple':'',ks.has('oth')?'other end connection':''].filter(Boolean).join(', ')+' as described');
+    const endsTxt=only('sw')?'both side swivel flanges with long stub ends (Sch 10)':(only('sw','fx')?'swivel flange with long stub end (Sch 10) and fixed flange as described':[ks.has('sw')?'swivel flange with long stub end (Sch 10)':'',ks.has('fx')?'fixed flange':'',ks.has('bsp')?'BSP female swivel nut with weld nipple':'',ks.has('oth')?'other end connection':''].filter(Boolean).join(', ')+' as described');
     notes.push('Price includes corrugated hose, braid, '+endsTxt+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
     notes.push((anyFl?'Flanges: ASME B16.5 Class '+cls.join(' / ')+' RF. ':'')+'Lengths are overall assembly length (OAL)'+(ks.has('sw')?', face to face of stub ends.':'.'))}
   if(Q.terms)notes.push(Q.terms);notes.push('Payment strictly as per terms.');

@@ -117,7 +117,8 @@ function hyInit(){
 /* ---- inquiry text -> hydraulic item ---- */
 const HY_KEYW=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b|\bbsp\b|metric|crimp|parker|maksson|suction|jcb|trolley|grease|thread/i;
 const HY_NOT=/ptfe|corrugat|bellow|stub\s*end|weld\s*nipple|swivel|flange|\bss\s?3(?:04|16)/i;
-function hyIsInquiry(t){return HY_KEYW.test(t)&&!HY_NOT.test(t)}
+const HY_SER=/hydraulic|\bR\s?[1-6]\b|\b4\s?(?:SP|SH)\b/i,HY_HARD=/ptfe|corrugat|bellow|stub\s*end|weld\s*nipple|flange/i;
+function hyIsInquiry(t){return HY_KEYW.test(t)&&(!HY_NOT.test(t)||(HY_SER.test(t)&&!HY_HARD.test(t)))}
 function hyNormSize(s){s=String(s).trim().replace(/\s*[-–]\s*/g,'.').replace(/^(\d+)\s+(\d+\/\d+)$/,'$1.$2').replace(/^1(\d)\/(\d)$/,'1.$1/$2');return s}
 function hyParse(raw){
   const h=hy();let l=raw.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
@@ -165,7 +166,8 @@ function hyParse(raw){
     if(fm)fsz=fm[1].replace(/\s/g,'').replace(/X/g,'x');
     const hsn=(out.hs||'').replace('"','');
     if(!fsz&&hsn&&thread==='BSP')fsz=hsn+'x'+hsn;
-    const key=s=>(thread+(nut?' Nut Crimp':'')+' '+ser+' '+fsz+' '+s);
+    const ss=thread==='BSP'&&/\bss\s?-?304\b|stainless/i.test(l)&&ser==='R2';
+    const key=s=>((ss?'SS304 BSP Female':thread+(nut?' Nut Crimp':''))+' '+ser+' '+fsz+' '+s);
     if(fsz&&key(sa) in h.fit){out.a=key(sa)}
     if(fsz&&key(sb) in h.fit){out.b=key(sb)}
     out.same=!!out.a&&out.a===out.b;
