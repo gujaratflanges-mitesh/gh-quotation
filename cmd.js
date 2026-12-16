@@ -157,6 +157,23 @@ async function geminiAsk(prompt,maxTok){
   if(!out)throw new Error('empty answer');
   return out;
 }
+async function imgToB64(f,maxPx){
+  const url=URL.createObjectURL(f);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=url});
+    const k=Math.min(1,maxPx/Math.max(img.naturalWidth,img.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.85).split(',')[1]}
+  finally{URL.revokeObjectURL(url)}
+}
+async function geminiCardRead(f){
+  const model=(CFG.set&&CFG.set.aiModel)||'gemini-flash-latest';
+  const b64=await imgToB64(f,1800);
+  const prompt='This photo is a business visiting card or a GST registration certificate (it may be rotated or upside down). Read all printed text carefully. Return ONLY one JSON object with keys: company (business name exactly as printed, in normal capitalisation), person (contact person name or ""), phones (array of phone/mobile numbers as printed), emails (array), website, address (full postal address as ONE line), gstin (15 character GSTIN exactly as printed, else ""). Use "" or [] when something is not printed. Do not guess or invent anything.';
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),30000);
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cmdAiKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:900,responseMimeType:'application/json'}}),signal:ctl.signal})}finally{clearTimeout(to)}
+  if(!r.ok)throw new Error('AI error '+r.status);
+  const j=await r.json();const out=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('').replace(/```[a-z]*/gi,'').trim();
+  const o=JSON.parse(out);if(!o||typeof o!=='object')throw new Error('bad answer');return o;
+}
 let _inqAi=null;
 /* AI pass for the inquiry box: rewrites a messy inquiry (any language, OCR text) into one clean line per item that the normal reader understands */
 async function inqAiPrep(){

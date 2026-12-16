@@ -1784,7 +1784,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v41b-gstfree';
+const APP_BUILD='v42-aicard';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1813,6 +1813,18 @@ async function boot(){
   $('btnGstGov').onclick=()=>{const g=($('cGst').value||'').trim();try{navigator.clipboard&&g&&navigator.clipboard.writeText(g)}catch(e){}window.open('https://services.gst.gov.in/services/searchtp','_blank','noopener');$('gstFetchMsg').textContent='Official GST portal opened'+(g?' (GSTIN copied, just paste it there)':'')+'. Copy the result text and paste it in the box below.'};
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
+    if(f&&(f.type||'').startsWith('image/')&&typeof cmdAiOn==='function'&&cmdAiOn()&&typeof geminiCardRead==='function'){
+      try{m.textContent='AI is reading the photo...';const o=await geminiCardRead(f);
+        const g=String(o.gstin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const gok=g.length===15&&gstValid(g);
+        const mine=(CFG.co.contact.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)||[''])[0].slice(0,2)||'24';
+        const em=(Array.isArray(o.emails)?o.emails:[]).map(x=>String(x).trim()).filter(x=>/@/.test(x));
+        const ph=(Array.isArray(o.phones)?o.phones:[]).map(x=>String(x).trim()).filter(Boolean);
+        const r={name:String(o.company||'').trim(),addr:String(o.address||'').trim(),gst:g.length===15?g:'',email:em[0]||'',phone:ph[0]||'',gstMode:gok?(g.slice(0,2)===mine?'cs':'i'):''};
+        if(r.name||r.gst){applyGstRead(r,m);
+          m.textContent+=' (read by AI)'+(o.person?' Contact person: '+o.person+'.':'')+(ph.length?' Phones: '+ph.join(', ')+'.':'')+(em.length>1?' Other emails: '+em.slice(1).join(', ')+'.':'')+(g.length===15&&!gok?' Note: the GSTIN read looks wrong (check digit), please check it.':'');
+          return}
+      }catch(e){m.textContent='AI could not read it ('+(e.message||'error')+'), using the normal reader...'}
+    }
     if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x},true);ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}
     if(f&&t.includes('@@SPARSE@@')){try{$('gstText').value=t.split('@@SPARSE@@')[0].trim()}catch(e){}}
     applyGstRead(parseGstText(t),m);gstChips(t)};
