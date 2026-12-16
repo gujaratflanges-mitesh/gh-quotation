@@ -235,6 +235,8 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
     <div class="row" style="margin-top:12px">
       <button class="btn sm" id="btnSaveParty">Save this party</button>
       <button class="btn sm" id="btnGstOpen">Fill from GST certificate or text</button>
+      <button class="btn sm" id="btnGstFetch" title="Type the GSTIN above, then tap: checks it and fetches name and address online">Fetch party from GSTIN (online)</button>
+      <span class="note" id="gstFetchMsg" style="flex:1 1 100%"></span>
     </div>
     <div id="gstBox" class="hide" style="margin-top:12px">
       <div id="gstChips"></div>
@@ -1511,6 +1513,45 @@ function applyGstRead(o,msgEl){
   fillForm();renderSummary();draftSave();
   msgEl.textContent='Filled: '+[o.name&&'name',o.addr&&'address',o.gst&&'GSTIN',o.email&&'email',o.gstMode&&('GST type '+(o.gstMode==='cs'?'CGST+SGST':'IGST'))].filter(Boolean).join(', ')+'.'+((o.phone||o.email)?' Also on the card: '+[o.phone&&('mobile '+o.phone),o.email].filter(Boolean).join(', ')+'.':'')+' Check the name and address, then press Save this party.';
 }
+
+/* ---------- GSTIN: offline check + online fetch ---------- */
+function gstValid(g){
+  if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return false;
+  const C='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';let sum=0;
+  for(let i=0;i<14;i++){const p=C.indexOf(g[i])*(i%2?2:1);sum+=Math.floor(p/36)+p%36}
+  return C[(36-sum%36)%36]===g[14];
+}
+function gstKey(){let k='';try{k=localStorage.getItem('ghq_gstkey')||''}catch(e){}return k.trim()}
+function gstAddrOf(d){
+  const p=d&&d.pradr;if(!p)return '';
+  if(typeof p.adr==='string'&&p.adr.trim())return p.adr.trim();
+  const a=p.addr||p;const parts=[a.flno,a.bno,a.bnm,a.st,a.loc,a.locality,a.city,a.dst,a.stcd,a.pncd].filter(x=>x&&String(x).trim());
+  return parts.join(', ');
+}
+async function gstFetch(){
+  const msg=$('gstFetchMsg');const g=($('cGst').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(g.length!==15){msg.textContent='Type the full 15 character GSTIN first.';return}
+  if(!gstValid(g)){msg.textContent='This GSTIN looks wrong (check digit does not match). Please check the number.';msg.style.color='#B03A2E';return}
+  msg.style.color='';
+  const st=STATE[g.slice(0,2)]||'',pan=g.slice(2,12);
+  const mine=(CFG.co.contact.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/)||[''])[0].slice(0,2)||'24';
+  Q.gst=g;Q.gstMode=g.slice(0,2)===mine?'cs':'i';fillForm();renderSummary();draftSave();
+  const base='GSTIN is valid. State: '+st+', PAN: '+pan+', GST type set to '+(Q.gstMode==='cs'?'CGST+SGST':'IGST')+'. ';
+  const key=gstKey();
+  if(!key){msg.textContent=base+'For name and address online, type  gst key: YOUR_KEY  in the instruction box once (free key from appyflow.in).';return}
+  if(!navigator.onLine){msg.textContent=base+'Internet is off, name and address need internet.';return}
+  msg.textContent=base+'Fetching name and address...';
+  try{
+    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),15000);
+    const r=await fetch('https://appyflow.in/api/verifyGST?gstNo='+encodeURIComponent(g)+'&key_secret='+encodeURIComponent(key),{signal:ac.signal});clearTimeout(to);
+    const j=await r.json();
+    if(j.error||!(j.taxpayerInfo||j.data)){msg.textContent=base+'Online lookup said: '+(j.message||'no details found')+'.';return}
+    const d=j.taxpayerInfo||j.data;const nm=d.tradeNam||d.lgnm||'';const ad=gstAddrOf(d);
+    if(!nm&&!ad){msg.textContent=base+'Lookup gave no name or address.';return}
+    if(nm)Q.name=nm;if(ad)Q.addr=ad;fillForm();renderSummary();draftSave();
+    msg.textContent=base+'Filled: '+[nm&&'name ('+nm+')',ad&&'address'].filter(Boolean).join(', ')+(d.lgnm&&d.tradeNam&&d.lgnm!==d.tradeNam?'. Legal name: '+d.lgnm:'')+(d.sts?'. Status: '+d.sts:'')+'. Please check once.';
+  }catch(e){msg.textContent=base+'Could not reach the lookup (internet or key problem). Name and address not fetched.'}
+}
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
 async function pdfText(buf){
   if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
@@ -1741,7 +1782,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v40-tables';
+const APP_BUILD='v41-gstfetch';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1765,6 +1806,7 @@ async function boot(){
     if(b.dataset.chip==='clr'){Q.name='';box._first=true;fillForm();draftSave();return}
     let x=box._lines[+b.dataset.chip];x=x.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
     Q.name=box._first?x:((Q.name||'')+' '+x).trim();box._first=false;fillForm();draftSave()});
+  $('btnGstFetch').onclick=gstFetch;
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
     if(f){try{m.textContent='Reading file...';t=await fileToText(f,x=>{m.textContent=x},true);ocrProgress(null);if(ocrWorker){try{ocrWorker.terminate()}catch(e){}ocrWorker=null}}catch(e){m.textContent='Could not read the file. '+(e.message||'')+' Copy the text and paste it above.';return}}

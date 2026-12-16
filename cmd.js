@@ -194,6 +194,8 @@ function cmdInit(){
       $('inqText').value=txt;await inqAiPrep();const rr=runInquiry(false);
       msg.innerHTML='<div><b>Read as an inquiry:</b> '+rr.items.length+' item(s) added.</div>'+(rr.bad&&rr.bad.length?'<div>Could not read '+rr.bad.length+' line(s).</div>':'');
       if(rr.items.length)$('cmdText').value='';$('btnCmdUndo').classList.toggle('hide',!_cmdSnap);return}
+    const mg=txt.match(/^\s*gst\s*key\s*[:=\-]?\s*(\S+)\s*$/i);
+    if(mg){try{localStorage.setItem('ghq_gstkey',mg[1])}catch(e){}$('cmdText').value='';msg.textContent='GST lookup key saved on this device. Now use "Fetch party from GSTIN".';return}
     const mk=txt.match(/^\s*ai\s*key\s*[:=\-]?\s*(\S+)\s*$/i);
     if(mk){try{localStorage.setItem('ghq_aikey',mk[1])}catch(e){}$('cmdText').value='';msg.textContent='AI key saved on this device. Now instructions are read by AI when internet is on (offline: normal reader).';return}
     if(/^\s*ai\s*(off|on)\s*$/i.test(txt)){try{localStorage.setItem('ghq_aioff',/off/i.test(txt)?'1':'')}catch(e){}$('cmdText').value='';msg.textContent=/off/i.test(txt)?'AI reading off.':'AI reading on.';return}
