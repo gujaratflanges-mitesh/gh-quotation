@@ -368,7 +368,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--navy);color:var(--navy-ink)">
     <button class="btn sm" id="pvClose">Close</button><b id="pvName" style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
     <button class="btn sm" id="pvZo" title="Zoom out">&minus;</button><span id="pvZl" style="font-size:12px;min-width:38px;text-align:center">100%</span><button class="btn sm" id="pvZi" title="Zoom in (sharp)">+</button><button class="btn sm" id="pvZf" title="Fit to screen">Fit</button>
-    <button class="btn sm" id="pvMail">Email</button><button class="btn sm" id="pvShare">Share</button><button class="btn sm" id="pvSave">Save</button>
+    <button class="btn sm" id="pvMail">Email</button><button class="btn sm" id="pvShare">Share</button><button class="btn sm" id="pvDl" title="Download this PDF file to this device">Download</button><button class="btn pri sm" id="pvSave" title="Save this quotation inside the app">Save</button>
   </div>
   <div id="pvBody" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"></div>
 </div>
@@ -1260,7 +1260,8 @@ function bindForm(){
   pvInit();
   $('pvClose').onclick=()=>{$('pdfView').classList.add('hide');document.body.style.overflow='';$('pvBody').innerHTML=''};
   $('pvShare').onclick=async()=>{if(!lastPdf)return;const r=await shareNow(lastPdf.bytes,lastPdf.name);toast(r==='cancel'?'Cancelled':r==='shared'?'Shared':'PDF saved to downloads')};
-  $('pvSave').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF saved to downloads')};
+  $('pvDl').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF downloaded to this device')};
+  $('pvSave').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};
   $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=()=>doPdf();$('btnPdf2').onclick=()=>doPdf();$('btnSave').onclick=saveQuote;$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=newQuote;
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
@@ -1645,7 +1646,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v32b-dedit';
+const APP_BUILD='v33-save';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
