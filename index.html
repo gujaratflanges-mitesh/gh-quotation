@@ -197,7 +197,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .tag{font:600 11px var(--f-body);color:var(--ok)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 label.ck{flex-direction:row!important;align-items:center;gap:5px;white-space:nowrap;font-size:12px;cursor:pointer}label.ck input{width:auto!important;min-width:0;margin:0}
-label:has(>input.ckf){position:relative}input.ckf{position:absolute;right:2px;top:-2px;width:14px!important;height:14px;min-width:0!important;margin:0;accent-color:#1F3A5F;padding:0}
+span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13px!important;height:13px;min-width:0!important;margin:0;accent-color:#1F3A5F;padding:0;flex:none}
 </style></head><body>
 
 
@@ -587,8 +587,8 @@ const END_OPTS=[['sw','Swivel flange + stub end'],['fx','Fixed flange'],['bsp','
 function ckEnd(it,k,E){const t=E[k-1];return (t==='sw'||t==='fx')?'<input type="checkbox" class="ckf" data-f="p'+k+'" '+(isPf(it,k)?'':'checked')+' title="Tick = our flange and stub end. Untick = party gives flange and stub end (only hose + labour charged)">':''}
 function endUi(it){
   const E=endsOf(it);
-  let h='<label>End 1'+ckEnd(it,1,E)+'<select data-f="e1"'+(isPf(it,1)&&(E[0]==='sw'||E[0]==='fx')?' disabled':'')+'>'+opt(END_OPTS.map(o=>o[0]),E[0],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>'+
-   '<label>End 2'+ckEnd(it,2,E)+'<select data-f="e2"'+(isPf(it,2)&&(E[1]==='sw'||E[1]==='fx')?' disabled':'')+'>'+opt(END_OPTS.map(o=>o[0]),E[1],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>';
+  let h='<label><span class="cap">End 1'+ckEnd(it,1,E)+'</span>'+'<select data-f="e1"'+(isPf(it,1)&&(E[0]==='sw'||E[0]==='fx')?' disabled':'')+'>'+opt(END_OPTS.map(o=>o[0]),E[0],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>'+
+   '<label><span class="cap">End 2'+ckEnd(it,2,E)+'</span>'+'<select data-f="e2"'+(isPf(it,2)&&(E[1]==='sw'||E[1]==='fx')?' disabled':'')+'>'+opt(END_OPTS.map(o=>o[0]),E[1],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>';
   if(E.includes('bsp'))h+='<label>BSP set material<select data-f="bm">'+opt(['SS304','MS','SS316'],it.bm||'SS304',bmLabel)+'</select></label>';
   if(E.includes('fx'))h+='<label>Fixed flange rate (Rs/pc)<input data-f="ffr" type="number" step="1" min="0" inputmode="decimal" placeholder="same as swivel" value="'+esc(it.ffr||'')+'"></label>';
   if(E.includes('oth'))h+='<label>Other connection (name)<input data-f="xt" value="'+esc(it.xt||'')+'" placeholder="e.g. Camlock, Union"></label><label>Other connection rate (Rs per end)<input data-f="xr" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.xr||'')+'"></label>';
@@ -1737,7 +1737,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v39-partyend';
+const APP_BUILD='v39b-partyend';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
