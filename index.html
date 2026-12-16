@@ -533,11 +533,11 @@ function drawingSVG(g,idx,total){
   let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111">';
   s+='<defs><pattern id="brd" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="#444" stroke-width=".22"/><line x1="0" y1="1.1" x2="2.2" y2="1.1" stroke="#444" stroke-width=".22"/></pattern>'+
      '<pattern id="hat2" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="1.8" stroke="#555" stroke-width=".2"/></pattern><pattern id="hat" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.8" stroke="#555" stroke-width=".2"/></pattern></defs>';
-  s+='<rect width="420" height="297" fill="#fff"/>'+Rc(5,5,410,287,'none',.8);
+  s+='<rect width="420" height="297" fill="#fff"/>'+Rc(5,5,410,287,'none',1.4,'#1F3A5F')+Rc(7,7,406,283,'none',.35,'#2E86C1')+'<rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   // heading
   const title=(lined?'SS CORRUGATED FLEXIBLE HOSE WITH PTFE LINING':'SS CORRUGATED FLEXIBLE HOSE');
-  s+=T(15,18,title,3.6,'start',700)+T(15,24,((E1==='sw'&&E2==='sw')?'WITH STUB END (SCH 10) AND SWIVEL FLANGES - '+ml+' - CLASS '+cls:(E1==='sw'&&E2==='fx')?'STUB END, SWIVEL AND FIXED FLANGE - '+ml+' - CLASS '+cls:(E1===E2?'BOTH SIDE ':'')+(E1===E2?[E1]:[E1,E2]).map(t=>({sw:E1===E2?'SWIVEL FLANGE + STUB END':'SWIVEL FLANGE',fx:'FIXED FLANGE',bsp:'BSP FEMALE SWIVEL NUT ('+bmN+')',oth:'OTHER CONNECTION'}[t])).join(' / ')+(hasFl?' - CLASS '+cls:'')),3,'start');
-  s+=Rc(130,10,140,20,'none',.5)+T(200,24,'PRELIMINARY DRAWING',9,'middle');
+  s+=T(15,18,title,3.6,'start',700,'#1F3A5F')+T(15,24,((E1==='sw'&&E2==='sw')?'WITH STUB END (SCH 10) AND SWIVEL FLANGES - '+ml+' - CLASS '+cls:(E1==='sw'&&E2==='fx')?'STUB END, SWIVEL AND FIXED FLANGE - '+ml+' - CLASS '+cls:(E1===E2?'BOTH SIDE ':'')+(E1===E2?[E1]:[E1,E2]).map(t=>({sw:E1===E2?'SWIVEL FLANGE + STUB END':'SWIVEL FLANGE',fx:'FIXED FLANGE',bsp:'BSP FEMALE SWIVEL NUT ('+bmN+')',oth:'OTHER CONNECTION'}[t])).join(' / ')+(hasFl?' - CLASS '+cls:'')),3,'start');
+  s+=Rc(130,10,140,20,'none',.7,'#B03A2E')+T(200,24,'PRELIMINARY DRAWING',9,'middle');
   if((E1==='bsp'||E2==='bsp')&&IMG.bsp)s+=Rc(276,8,131,40,'none',.4)+'<image href="'+IMG.bsp+'" x="277" y="9" width="129" height="34.7" preserveAspectRatio="xMidYMid meet"/>'+T(341.5,46.5,'REF. PHOTO - BSP FEMALE SWIVEL NUT END (INDICATIVE)',1.9,'middle');
   else s+=Rc(355,8,52,44,'none',.4)+'<image href="'+(lined?IMG.ptfe:IMG.corr)+'" x="356" y="9" width="50" height="40" preserveAspectRatio="xMidYMid slice"/>'+T(381,50.5,'REF. PHOTO (INDICATIVE)',1.9,'middle');
   // assembly
@@ -637,7 +637,7 @@ function drawingSVG(g,idx,total){
   let cw=[11,12,17,14,15,20,12,18,17].concat(lined?[16]:[],[17]);
   let body=sizes.map(dn=>{const f=F[dn]||['-','-','-','-','-','-'];const fx=v=>typeof v==='number'?fl(v):'-';const r=[dn,ASME.NPS[dn],fx(f[0]),fx(f[1]),fx(f[2]),f[3]==='-'?'-':f[3]+' x '+fl(f[4]),f[5],fx(ASME.LAP[dn]),fx(ASME.PIPEOD[dn])];if(lined)r.push(fl(CFG.rates.linerThk[ix(dn)]));r.push(qtyBy[dn]);return r});
   const table=(x,y,cw,hd,body,rh,fs,hh,align)=>{let o='';const tw=cw.reduce((a,b)=>a+b,0);let yy=y;
-    o+=Rc(x,yy,tw,hh,'#eef1f6',.3);let xx=x;hd.forEach((h,i)=>{const ls=String(h).split('\n');ls.forEach((l,k)=>o+=T(xx+(align&&align[i]==='l'?1.2:cw[i]/2),yy+hh/2+0.8+(k-(ls.length-1)/2)*(fs+.6),l,fs,align&&align[i]==='l'?'start':'middle',700));xx+=cw[i]});yy+=hh;
+    o+=Rc(x,yy,tw,hh,'#d6e6f5',.3);let xx=x;hd.forEach((h,i)=>{const ls=String(h).split('\n');ls.forEach((l,k)=>o+=T(xx+(align&&align[i]==='l'?1.2:cw[i]/2),yy+hh/2+0.8+(k-(ls.length-1)/2)*(fs+.6),l,fs,align&&align[i]==='l'?'start':'middle',700));xx+=cw[i]});yy+=hh;
     body.forEach(r=>{o+=Rc(x,yy,tw,rh,'none',.25);xx=x;r.forEach((c,i)=>{o+=T(xx+(align&&align[i]==='l'?1.2:cw[i]/2),yy+rh/2+fs*.35,String(c),fs,align&&align[i]==='l'?'start':'middle');xx+=cw[i]});yy+=rh});
     xx=x;cw.forEach(w=>{o+=Ln(xx,y,xx,yy,.25);xx+=w});o+=Ln(x+tw,y,x+tw,yy,.25);return{o,end:yy}};
   if(!hasFl){hd=['DN','NPS','BSP THREAD','SET MATL','PIPE OD','HOSES (Nos)'];cw=[14,16,34,26,22,24];body=sizes.map(dn=>[dn,ASME.NPS[dn],nOf('bsp')?'G '+ASME.NPS[dn].replace('"','')+' BSP (F)':'AS PER PARTY',nOf('bsp')?bmN:'-',fl(ASME.PIPEOD[dn]||0),qtyBy[dn]])}
@@ -688,10 +688,18 @@ function drawingSVG(g,idx,total){
   [['DRAWING NO','FH-'+Q.no.replace(/[^0-9A-Z]/gi,'').slice(-6)+'-D'+idx,0,48],['REV','R0',48,14],['SCALE','NTS',62,18],['SHEET',idx+' OF '+total,80,30]].forEach(c=>{s+=Ln(tb.x+c[2],y,tb.x+c[2],y+hh,.25)+T(tb.x+c[2]+1,y+2.4,c[0],1.6)+T(tb.x+c[2]+1,y+hh-1.6,c[1],2.4)});
   y+=hh;s+=Ln(tb.x,y,tb.x+tb.w,y,.3);
   [['DRAWN / DATE',(co.drawn?co.drawn+'  ':'')+fmtDate(Q.date),0,42],['CHECKED',co.checked,42,38],['APPROVED','',80,30]].forEach(c=>{s+=Ln(tb.x+c[2],y,tb.x+c[2],y+hh,.25)+T(tb.x+c[2]+1,y+2.4,c[0],1.6)+T(tb.x+c[2]+1,y+hh-1.6,c[1],2.3)});
-  return s+'</svg>';
+  return s+wmSVG()+'</svg>';
 }
 
 /* ---------- PDF ---------- */
+function wmSVG(){
+  let em='gujaratflanges@gmail.com';try{const m=String(CFG.co.contactShort||'').match(/[\w.+-]+@[\w.-]+/);if(m)em=m[0].toLowerCase();}catch(e){}
+  const nm='GUJARAT HOSE & PIPE FITTINGS CO.';let o='<g transform="rotate(-28 210 148.5)" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle" pointer-events="none">';
+  let r=0;for(let y=-120;y<=420;y+=26,r++){for(let x=-220+(r%2?120:0);x<=640;x+=240){
+    o+='<text x="'+x+'" y="'+y+'" font-size="7.2" fill="#1F3A5F" fill-opacity=".085">'+nm.replace('&','&amp;')+'</text><text x="'+x+'" y="'+(y+7)+'" font-size="5.2" fill="#B03A2E" fill-opacity=".10">'+em+' | CONFIDENTIAL</text>';}}
+  o+='<text x="210" y="148.5" font-size="15" fill="#1F3A5F" fill-opacity=".05" text-anchor="middle">CONFIDENTIAL - PROPERTY OF GUJARAT HOSE &amp; PIPE FITTINGS CO.</text></g>';
+  return o;
+}
 function svgToJpeg(svg,wpx){
   return new Promise((res,rej)=>{
     const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=wpx;c.height=Math.round(wpx*297/420);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.92))};
@@ -1258,7 +1266,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v12-bsp';
+const APP_BUILD='v15-wm';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

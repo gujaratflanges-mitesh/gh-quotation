@@ -208,13 +208,13 @@ const hyRow=r=>[r.n,r.x.desc||r.x.hose.replace(/ (WRAP|SMOOTH)/,''),fmtLen(r.x),
 function hyDrawingSVG(g,idx,total){
   const[k,rows]=g;const{S,L,T}=hyGeo(...k.split('|'),rows);const co=CFG.co;
   const tx=(x,y,s,sz,anc,wt)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'"'+(anc?' text-anchor="'+anc+'"':'')+(wt?' font-weight="'+wt+'"':'')+'>'+esc(s)+'</text>';
-  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" fill="none" stroke="#111" stroke-width=".7"/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
-  s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#111" stroke-width=".4"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
+  s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#B03A2E" stroke-width=".6"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
   s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+p[1]+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+a[4]+'" stroke-width="1"/>').join('')+T.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
   /* data sheet table */
   const cw=[12,88,22,60,60,16,22];let y=160;const x0=15;
-  const trow=(cells,bold,fill)=>{let x=x0;const h=9;s+=fill?'<rect x="'+x0+'" y="'+y+'" width="'+cw.reduce((a,b)=>a+b,0)+'" height="'+h+'" fill="#eef1f5"/>':'';cells.forEach((c,i)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+cw[i]+'" height="'+h+'" fill="none" stroke="#111" stroke-width=".25"/>'+tx(x+1.5,y+5.8,String(c).length>(i===1?48:i>2&&i<5?40:16)?String(c).slice(0,(i===1?47:i>2&&i<5?39:15))+'..':c,2.6,0,bold?700:0);x+=cw[i]});y+=h};
+  const trow=(cells,bold,fill)=>{let x=x0;const h=9;s+=fill?'<rect x="'+x0+'" y="'+y+'" width="'+cw.reduce((a,b)=>a+b,0)+'" height="'+h+'" fill="#d6e6f5"/>':'';cells.forEach((c,i)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+cw[i]+'" height="'+h+'" fill="none" stroke="#111" stroke-width=".25"/>'+tx(x+1.5,y+5.8,String(c).length>(i===1?48:i>2&&i<5?40:16)?String(c).slice(0,(i===1?47:i>2&&i<5?39:15))+'..':c,2.6,0,bold?700:0);x+=cw[i]});y+=h};
   trow(HY_COLS,true,true);rows.slice(0,14).forEach(r=>trow(hyRow(r)));
   if(rows.length>14)s+=tx(x0,y+5,'... '+(rows.length-14)+' more item(s), see quotation',2.6);
   s+=tx(x0,y+(rows.length>14?10:5),'WP (bar) = MAX. WORKING PRESSURE AS PER MANUFACTURER CATALOGUE (INDO-MAKSSON / PARKER). REFER CATALOGUE FOR DERATING.',2.0);
@@ -225,7 +225,7 @@ function hyDrawingSVG(g,idx,total){
     tx(bx+1.5,by+26.5,'QUOTATION NO : '+Q.no,2.2)+'<line x1="'+bx+'" y1="'+(by+29)+'" x2="'+(bx+bw)+'" y2="'+(by+29)+'" stroke="#111" stroke-width=".3"/>'+
     tx(bx+1.5,by+33.5,'TITLE: HYDRAULIC HOSE ASSEMBLY - SHEET '+idx+' OF '+total,2.2)+'<line x1="'+bx+'" y1="'+(by+36)+'" x2="'+(bx+bw)+'" y2="'+(by+36)+'" stroke="#111" stroke-width=".3"/>'+
     tx(bx+1.5,by+40,'DRAWN / DATE: '+fmtDate(Q.date),2.0)+tx(bx+1.5,by+44,'CHECKED: '+(co.checked||''),2.0)+tx(bx+60,by+40,'SCALE: NTS',2.0);
-  return s+'</svg>';
+  return s+wmSVG()+'</svg>';
 }
 function hyDxf(){
   const o=['0','SECTION','2','ENTITIES'];let y=0;
