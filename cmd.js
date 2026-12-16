@@ -4,6 +4,7 @@ function itemSummary(it){
   if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | '+(typeof it.cls==='string'?'Table '+it.cls:'#'+it.cls)+(endsS(it).join('')!=='swsw'?' | '+endsS(it).join('+'):'')+' | '+it.qty+' nos';
   if(it.kind==='hyd')return hyDesc(it).join(' ')+' | '+it.qty+' nos';
   if(it.kind==='uhm')return 'UHMWPE hose '+(UH_LBL[it.sz]||'?')+' x '+fmtLen(it)+' | '+uhE(it.e1,it.fm)+(it.e1===it.e2?' both side':' + '+uhE(it.e2,it.fm))+' | '+it.qty+' nos';
+  if(it.kind==='fl')return flDesc(it).slice(0,2).join(' | ')+' | '+it.qty+' nos';
   return (it.desc||'Item')+' | '+it.qty+' '+(it.unit||'nos');
 }
 const CMD_LEN={m:1,mtr:1,mtrs:1,meter:1,meters:1,metre:1,metres:1,mt:1,mm:.001,ft:.3048,feet:.3048,foot:.3048,inch:.0254,in:.0254};

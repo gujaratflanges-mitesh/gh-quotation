@@ -298,6 +298,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
       <button class="btn pri" id="addHose">+ Add SS hose</button>
       <button class="btn" id="addHyd">+ Add hydraulic hose</button>
       <button class="btn" id="addUhm">+ Add UHMWPE food grade hose</button>
+      <button class="btn" id="addFl">+ Add flange</button>
       <button class="btn" id="addOther">+ Add other item (coupling, fitting)</button>
       <select id="addMine" class="btn" style="max-width:260px"></select>
     </div>
@@ -402,6 +403,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
+<script src="flcalc.js"></script>
 <script src="hyd.js"></script>
 <script src="cmd.js"></script>
 <script src="mail.js"></script>
@@ -453,6 +455,7 @@ function luOf(it){return LUF[it.lu]?it.lu:'mm'}
 function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
 function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
 function blankUhm(){return{kind:'uhm',fm:'SS304',sz:'1',lu:'m',len:3,qty:1,e1:'sms',e2:'sms',override:'',tags:''}}
+function blankFl(){return{kind:'fl',std:'a150',dn:50,mat:'SS304',thk:'',blind:false,qty:1,override:'',tags:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
 function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',email:'',ref:'',type:'',inc:0,trans:0,disc:0,gstMode:'',terms:'',items:[],auto:true}}
 let Q=blankQ();
@@ -485,13 +488,15 @@ function calcHose(it){
   let flange=0,stub=0,ends=0;
   if(nFl){
     const fm=flMoc(it),sm=stMoc(it);
-    if(fm==='MS'){
-      if(isTbl(it))flange=pick('flt'+it.cls,'MS flange Table '+it.cls+' rate');
-      else if(it.cls===300)miss.push('MS flange #300 rate');else flange=pick('fl150_ms','MS flange #150 rate');
-    }else{
-      const fl300=it.cls===300?R[fm==='SS316'?'fl300_316':'fl300_304'][i]:null;
-      flange=(fl300!=null&&fl300!==''&&num(fl300)>0)?num(fl300):pick(fm==='SS316'?'fl150_316':'fl150_304','flange rate');
-    }
+    const lv=k=>{const v=R[k]&&R[k][i];return(v==null||v===''||!isFinite(v)||num(v)<=0)?null:num(v)};
+    let listV=null,lbl='flange rate';
+    if(fm==='MS'){if(isTbl(it)){listV=lv('flt'+it.cls);lbl='MS flange Table '+it.cls+' rate'}else if(it.cls===300){lbl='MS flange #300 rate'}else{listV=lv('fl150_ms');lbl='MS flange #150 rate'}}
+    else{const k3=it.cls===300?(fm==='SS316'?'fl300_316':'fl300_304'):null;listV=(k3&&lv(k3)!=null)?lv(k3):lv(fm==='SS316'?'fl150_316':'fl150_304')}
+    const pV=plateFl(it.dn,it.cls,fm);
+    const mode=(typeof FLC!=='undefined')?FLC.hoseMode():'list';
+    let fv=mode==='plate'?(pV!=null?pV:listV):(listV!=null?listV:pV);
+    if(fv==null){miss.push(lbl);fv=0}
+    flange=fv;
     stub=pick(sm==='SS316'?'stub316':'stub304','stub end rate');
   }
   let lab=0,liner=0;
@@ -512,6 +517,26 @@ function calcHose(it){
   const auto=Math.round(sell/10)*10;
   return{cost,sell,unit:ov>0?ov:auto,auto,miss,over:ov>0,ok:miss.length===0||ov>0,parts:{hose,liner,flange,stub,lab,ends}};
 }
+function plateFl(dn,cls,fm){ /* flange cost per piece from plate rate (Flange Rate calculator), standard thickness; null if not possible */
+  if(typeof FLC==='undefined'||!FLC.ready())return null;const st=FLC.stdOfCls(cls);if(!st)return null;const i=FLC.rowIdx(st,dn);if(i<0)return null;
+  const c=FLC.cost(st,i,fm);return c.ok?Math.round(c.cost*100)/100:null}
+function calcFl(it){ /* plate flange item: cost from plate rate, then the same margin as SS hoses */
+  const S=CFG.set,miss=[];let cost=0,c=null;
+  if(typeof FLC==='undefined')miss.push('flange calculator file');
+  else{const i=FLC.rowIdx(it.std,it.dn);if(i<0)miss.push('size');else{c=FLC.cost(it.std,i,it.mat,{thk:it.thk,blind:it.blind});if(!c.ok)miss.push(it.mat+' plate rate (Cost tab)');else cost=c.cost}
+    if(!FLC.ready()&&!miss.length)miss.push('plate rates (set them in the Cost tab)')}
+  const m=(Q.type==='End User'?S.endUser:S.trader)/100;
+  const sell=cost/(1-m)*(1+num(Q.inc)/100);const ov=num(it.override),auto=Math.round(sell/10)*10;
+  return{cost,sell,unit:ov>0?ov:auto,auto,miss,over:ov>0,ok:miss.length===0||ov>0,parts:{hose:0,liner:0,flange:cost,stub:0,lab:0,ends:cost},w:c&&c.gw,d:c&&c.d}
+}
+function flHsn(){let h='';try{h=typeof FLC!=='undefined'&&FLC.get().hsnFl}catch(e){}return h||CFG.set.hsnFl||'7307'}
+function flDesc(it){
+  const F=typeof FLC!=='undefined'?FLC:null;const i=F?F.rowIdx(it.std,it.dn):-1;const d=i>=0?F.dims(it.std,i,it.thk,it.blind):null;
+  const m=it.mat==='MS'?'MS':mocLabel(it.mat);
+  const L=[m+(it.blind?' BLIND':'')+' PLATE FLANGE'];
+  L.push('Size: '+(d?d.inch:'')+' (DN '+it.dn+'), '+(F?F.STDTXT[it.std]:'')+(d?', Thk '+fl(d.t)+' mm':''));
+  if(it.tags)L.push('Tag Nos: '+it.tags);return L;
+}
 function calcUhm(it){ /* UHMWPE food grade hose: hose rate x length + one fitting per end, then the same margin as SS hoses */
   const R=uhm(),S=CFG.set,i=R.sizes.indexOf(String(it.sz)),miss=[];
   if(i<0)miss.push('size');if(!(it.len>0))miss.push('length');
@@ -530,6 +555,7 @@ function uhDesc(it){
 }
 function lineInfo(it){
   if(it.kind==='uhm'){const c=calcUhm(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
+  if(it.kind==='fl'){const c=calcFl(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
   if(it.kind==='hose'){const c=calcHose(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*it.qty:0,c}}
   if(it.kind==='hyd'){const L=hyLine(it);return{unit:L.unit,amt:L.amt,c:null,hyd:L}}
   const u=num(it.rate);return{unit:u>0?u:null,amt:u>0?u*num(it.qty):0,c:null}
@@ -589,6 +615,7 @@ function itemLines(){ // rows for quotation
     if(it.kind==='hose'){out.push({desc:descLines(it),hsn:CFG.set.hsn,qty:it.qty,unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else if(it.kind==='hyd'){out.push(hyItemLine(it,L.hyd))}
     else if(it.kind==='uhm'){out.push({desc:uhDesc(it),hsn:CFG.set.hsnUhm||'3917',qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
+    else if(it.kind==='fl'){out.push({desc:flDesc(it),hsn:flHsn(),qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else{out.push({desc:[(it.desc||'Item').toUpperCase()],hsn:it.hsn||CFG.set.hsn,qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:it.unit||'nos'})}
     const cd=String(it.cdesc||'').trim();if(cd&&out.length)out[out.length-1].desc=cd.split(/\n+/).map(x=>x.trim()).filter(Boolean);
   });
@@ -619,7 +646,7 @@ function renderItems(){
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':'<span class="chip">Other item</span>')))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':(it.kind==='fl'?'<span class="chip">Plate flange</span>':'<span class="chip">Other item</span>'))))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
       '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
@@ -649,6 +676,17 @@ function renderItems(){
       '<label>End 2<select data-f="ue2">'+opt(['sms','fl'],it.e2,v=>UH_END[v])+'</select></label>'+
       '<label>Rate override (Rs, optional)<input data-f="override" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.override||'')+'"></label>'+
       '<label class="wide">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags||'')+'"></label></div>';
+    }else if(it.kind==='fl'){
+      const F=typeof FLC!=='undefined'?FLC:null;const rows=F&&F.D[it.std]?F.D[it.std].rows:[];const ri=F?F.rowIdx(it.std,it.dn):-1;const tStd=ri>=0?rows[ri].t:'';
+      body='<div class="fields">'+
+      '<label>Standard<select data-f="fstd">'+(F?opt(Object.keys(F.D),it.std,k=>F.D[k].name):'')+'</select></label>'+
+      '<label>Size<select data-f="fdn">'+rows.map(r=>'<option value="'+r.dn+'"'+(r.dn===+it.dn?' selected':'')+'>'+esc(r.inch+' (DN '+r.dn+')')+'</option>').join('')+'</select></label>'+
+      '<label>Material<select data-f="fmt">'+opt(['SS304','SS316','MS'],it.mat,v=>v==='MS'?'MS':mocLabel(v))+'</select></label>'+
+      '<label>Thickness (mm)<input data-f="fthk" type="number" step="any" min="0" inputmode="decimal" placeholder="'+esc(tStd?'std '+tStd:'')+'" value="'+esc(it.thk||'')+'"></label>'+
+      '<label class="ck"><span>Blind</span><input data-f="fbl" type="checkbox"'+(it.blind?' checked':'')+' style="width:20px;height:20px"></label>'+
+      '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
+      '<label>Rate override (Rs, optional)<input data-f="override" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.override||'')+'"></label>'+
+      '<label class="wide">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags||'')+'"></label></div>';
     }else{
  body='<div class="fields">'+(mine.length?'<label class="wide">Pick from my item list<select data-f="pickmine"><option value="">-- choose --</option>'+mine.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label>':'')+'<label class="wide">Description<input data-f="desc" value="'+esc(it.desc)+'" placeholder="e.g. Dry break coupling 2 inch SS304"></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
@@ -664,7 +702,7 @@ function renderItems(){
 }
 function updCalc(n){
   const it=Q.items[n];const el=$('calc'+n);if(!el)return;const L=lineInfo(it);const card=el.parentElement;
-  if(it.kind==='hose'||it.kind==='uhm'){
+  if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
     else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
@@ -1174,6 +1212,11 @@ function costShow(){
       if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
       const p=c.parts,cost=c.cost,sell=L.unit,mg=(sell-cost)*q;tc+=cost*q;ts+=sell*q;nCost++;
       rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td class="r">'+q+'</td><td class="r">'+nf(p.hose)+'</td><td class="r">-</td><td class="r">'+nf(p.ends)+'</td><td class="r">-</td><td class="r"><b>'+nf(cost)+'</b></td><td class="r">'+nf(sell)+'</td><td class="r">'+nf(mg)+'</td><td class="r">'+(sell>0?Math.round((sell-cost)/sell*100):0)+'%</td></tr>';
+    }else if(it.kind==='fl'){
+      const c=L.c,dl=flDesc(it),ds=dl[0]+' '+String(dl[1]||'').replace(/^Size: /,'');
+      if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
+      const cost=c.cost,sell=L.unit,mg=(sell-cost)*q;tc+=cost*q;ts+=sell*q;nCost++;
+      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+(c.w?' <span class="note">('+c.w.toFixed(2)+' kg plate)</span>':'')+'</td><td class="r">'+q+'</td><td class="r">-</td><td class="r">-</td><td class="r">'+nf(cost)+'</td><td class="r">-</td><td class="r"><b>'+nf(cost)+'</b></td><td class="r">'+nf(sell)+'</td><td class="r">'+nf(mg)+'</td><td class="r">'+(sell>0?Math.round((sell-cost)/sell*100):0)+'%</td></tr>';
     }else if(it.kind==='hyd'){
       const d=(typeof hyDesc==='function'?hyDesc(it)[0]:'Hydraulic')||'Hydraulic';
       if(L.unit==null){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+'</td><td colspan="9" style="color:var(--warn)">Check this item</td></tr>';return}
@@ -1188,26 +1231,51 @@ function costShow(){
     }
   });
   const mg=ts-tc;
-  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0),0);
+  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm'||it.kind==='fl')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0),0);
   const hm=hoseSell-tc;
   b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><button class="btn sm" id="costChg" style="margin-left:6px">Change password</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
    (rows?'<div class="scroll"><table><tr><th>No</th><th>Item</th><th>Qty</th><th>Hose</th><th>PTFE liner</th><th>Ends</th><th>Labour</th><th>Your cost</th><th>Sell rate</th><th>Margin Rs</th><th>%</th></tr>'+rows+'</table></div>':'<p class="note">No items yet.</p>')+
    '<dl style="display:grid;grid-template-columns:1fr auto;gap:5px 18px;max-width:420px;margin:14px 0 0">'+
-   '<dt>Total cost of hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(tc)+'</dd>'+
-   '<dt>Sale of hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(hoseSell)+'</dd>'+
-   '<dt><b>Margin on hoses</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(hm)+'</b>'+(hoseSell>0?' ('+Math.round(hm/hoseSell*100)+'%)':'')+'</dd>'+
+   '<dt>Total cost of hoses and flanges</dt><dd style="margin:0;text-align:right">Rs '+nf(tc)+'</dd>'+
+   '<dt>Sale of hoses and flanges</dt><dd style="margin:0;text-align:right">Rs '+nf(hoseSell)+'</dd>'+
+   '<dt><b>Margin on hoses and flanges</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(hm)+'</b>'+(hoseSell>0?' ('+Math.round(hm/hoseSell*100)+'%)':'')+'</dd>'+
    (oS?'<dt><b>Margin on my items</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(oS-oC)+'</b> ('+Math.round((oS-oC)/oS*100)+'%)</dd>':'')+
    '<dt>Total sale (all items, before discount)</dt><dd style="margin:0;text-align:right">Rs '+nf(T.sub)+'</dd>'+
    (T.disc?'<dt>Discount given</dt><dd style="margin:0;text-align:right">- Rs '+nf(T.disc)+'</dd>':'')+
    (T.trans?'<dt>Transportation charged</dt><dd style="margin:0;text-align:right">Rs '+nf(T.trans)+'</dd>':'')+
    '</dl>';
+  b.insertAdjacentHTML('beforeend',plateHtml());plateBind();
   b.insertAdjacentHTML('beforeend','<h3 style="margin:22px 0 6px;font-size:15px">My item list (items outside the price list)</h3><p class="note" style="margin:0 0 8px">Add your own items once, then pick them from the dropdown next to "Add other item". Your cost stays private here.</p><div id="mineBox"></div>');
   mineRender();
   $('costHide').onclick=costLock;$('costChg').onclick=costChange;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
+/* ---- flange plate rates (same as the Flange Rate app on this device): used by "+ Add flange" items and hose flanges ---- */
+function plateHtml(){
+  if(typeof FLC==='undefined')return '<p class="note">Flange calculator file did not load. Reload the app.</p>';
+  const S=FLC.get(),rd=FLC.ready(),M=[['ss304','SS304'],['ss316','SS316'],['ms','MS']],v=x=>x==null?'':esc(x);
+  return '<h3 style="margin:22px 0 6px;font-size:15px">Flange plate rates (Rs per kg)</h3><p class="note" style="margin:0 0 8px">Same rates as the Flange Rate app on this device. Used for "+ Add flange" items'+(FLC.hoseMode()==='plate'?' and for the flanges of SS hoses':'')+'. Flange cost = plate weight x plate rate - scrap kg x scrap rate + labour; then your Trader / End user margin.'+(rd?'':' <b style="color:var(--warn)">Not set on this device yet: type your plate rates and press Save.</b>')+'</p>'+
+  '<div class="scroll"><table style="max-width:520px"><tr><th></th>'+M.map(m=>'<th>'+m[1]+'</th>').join('')+'</tr>'+
+  '<tr><td>Plate Rs/kg</td>'+M.map(m=>'<td><input type="number" step="any" min="0" inputmode="decimal" id="pr_'+m[0]+'" value="'+v(rd?S.r[m[0]]:'')+'" placeholder="'+v(S.r[m[0]])+'"></td>').join('')+'</tr>'+
+  '<tr><td>Scrap Rs/kg</td>'+M.map(m=>'<td><input type="number" step="any" min="0" inputmode="decimal" id="ps_'+m[0]+'" value="'+v(S.sr[m[0]])+'" placeholder="0"></td>').join('')+'</tr></table></div>'+
+  '<div class="fields" style="margin-top:8px">'+
+  '<label>Weight charged on<select id="pBasis">'+opt(['sq','ci','fi'],S.basis,x=>({sq:'Square plate (OD x OD)',ci:'Circle blank (OD)',fi:'Finished flange weight'}[x]))+'</select></label>'+
+  '<label>Cutting allowance / side (mm)<input id="pAllow" type="number" step="any" min="0" value="'+v(S.allow)+'"></label>'+
+  '<label>Labour Rs per kg<input id="pLabKg" type="number" step="any" min="0" value="'+v(S.labKg)+'"></label>'+
+  '<label>Labour Rs per piece<input id="pLabPc" type="number" step="any" min="0" value="'+v(S.labPc)+'"></label>'+
+  '<label class="wide">SS hose flange rate from<select id="pHose">'+opt(['plate','list'],FLC.hoseMode(),x=>x==='plate'?'Plate rate (calculator); price list only where plate not possible':'Price list (Rates tab); plate rate only where list rate is missing')+'</select></label>'+
+  '<label>HSN for flange items<input id="pHsn" value="'+v(flHsn())+'"></label></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn pri sm" id="pSave">Save plate rates</button><span class="note" id="pMsg" style="margin-left:8px"></span></div>';
+}
+function plateBind(){
+  if(!$('pSave'))return;
+  $('pSave').onclick=()=>{const r={},sr={};['ss304','ss316','ms'].forEach(k=>{r[k]=$('pr_'+k).value===''?FLC.get().r[k]:$('pr_'+k).value;sr[k]=$('ps_'+k).value});
+    FLC.put({r,sr,basis:$('pBasis').value,allow:$('pAllow').value,labKg:$('pLabKg').value,labPc:$('pLabPc').value});FLC.setHoseMode($('pHose').value);
+    FLC.put({hsnFl:$('pHsn').value.trim()||'7307'});
+    Q.items.forEach((_,n)=>updCalc(n));renderSummary();_sy('syAuto');$('pMsg').textContent='Saved. Rates updated.';costShow()};
+}
 /* ---- own item description for the quotation (to match the customer's inquiry wording) ---- */
-function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):[it.desc||'']}
+function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):it.kind==='fl'?flDesc(it):[it.desc||'']}
 /* ---- drawing text editor: change, delete or add any text / note in a drawing ---- */
 const DRAWRAW={};const D_RE=/<text\b([^>]*)>([\s\S]*?)<\/text>/g;
 const dWm=a=>/fill-opacity/.test(a); /* watermark texts are never editable */
@@ -1308,9 +1376,14 @@ function bindForm(){
   _sy('hyInit');_sy('cmdInit');_sy('mailInit');
   $('addMine').onchange=()=>{const m=mine.find(x=>x.id===$('addMine').value);if(!m)return;Q.items.push(mineToItem(m));renderItems();renderSummary();draftSave();fillMine()};
   $('addUhm').onclick=()=>{Q.items.push(blankUhm());renderItems();renderSummary();draftSave()};
+  $('addFl').onclick=()=>{const l=Q.items.filter(i=>i.kind==='fl').slice(-1)[0];const f=blankFl();if(l){f.std=l.std;f.mat=l.mat}Q.items.push(f);renderItems();renderSummary();draftSave()};
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
+    if(['fstd','fdn','fmt','fthk','fbl'].includes(f)){
+      if(f==='fstd'){it.std=e.target.value;if(typeof FLC!=='undefined'&&FLC.rowIdx(it.std,it.dn)<0){const r=FLC.D[it.std].rows;it.dn=(r.find(x=>x.dn>=it.dn)||r[r.length-1]).dn}if(it.std[0]==='t')it.mat='MS';renderItems()}
+      else if(f==='fdn'){it.dn=+e.target.value;renderItems()}else if(f==='fmt')it.mat=e.target.value;else if(f==='fthk')it.thk=e.target.value;else if(f==='fbl')it.blind=e.target.checked;
+      delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='usz'||f==='ue1'||f==='ue2'||f==='ufm'){it[{usz:'sz',ue1:'e1',ue2:'e2',ufm:'fm'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
     if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
@@ -1798,7 +1871,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v43c-start';
+const APP_BUILD='v44-flange';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
