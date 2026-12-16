@@ -7,6 +7,33 @@ function itemSummary(it){
 }
 const CMD_LEN={m:1,mtr:1,mtrs:1,meter:1,meters:1,metre:1,metres:1,mt:1,mm:.001,ft:.3048,feet:.3048,foot:.3048,inch:.0254,in:.0254};
 function cmdUnit(u){u=(u||'').toLowerCase();if(/^(m|mt|mtr|mtrs|meters?|metres?)$/.test(u))return'm';if(u==='mm')return'mm';if(/^(ft|feet|foot)$/.test(u))return'ft';if(/^(in|inch|inches)$/.test(u))return'in';return''}
+
+/* language normaliser: Gujarati / Hindi script, Hinglish spellings and ordinals -> the plain words the reader below knows */
+const CMD_SCRIPT=[['પહેલી','pehli'],['પહેલું','pehli'],['પહેલા','pehli'],['પેલી','pehli'],['बीજી','bija'],['બીજી','bija'],['બીજું','bija'],['બીજા','bija'],['ત્રીજી','trija'],['ત્રીજું','trija'],['ત્રીજા','trija'],['ચોથી','chotho'],['ચોથું','chotho'],['પાંચમી','pachmi'],['पहली','pehli'],['पहला','pehli'],['दूसरी','dusri'],['दूसरा','dusra'],['तीसरी','tisri'],['तीसरा','tisra'],['चौथी','chothi'],['चौथा','chautha'],['કાઢી નાખો','kadhi nakho'],['કાઢી નાખ','kadhi nakho'],['હટાવો','kadhi nakho'],['हटाओ','kadhi nakho'],['हटा दो','kadhi nakho'],['निकाल दो','kadhi nakho'],['બંને બાજુ','banne baju'],['બન્ને બાજુ','banne baju'],['બંને તરફ','banne baju'],['दोनों तरफ','banne baju'],['दोनों साइड','banne baju'],['એક બાજુ','ek baju'],['એક તરફ','ek baju'],['एक तरफ','ek baju'],['एक साइड','ek baju'],['લંબાઈ','lambai'],['લંબાઇ','lambai'],['लंबाई','lambai'],['નંગ','nang'],['नग','nang'],['સાઇઝ','size'],['સાઈઝ','size'],['साइज','size'],['साईज','size'],['બધા','badha'],['બધી','badha'],['બધું','badha'],['सब','badha'],['सभी','badha'],['ડબલ','double'],['डबल','double'],['સિંગલ','single'],['सिंगल','single'],['ફૂટ','ft'],['फुट','ft'],['फीट','ft'],['મીટર','mtr'],['मीटर','mtr'],['મિલિમીટર','mm'],['મીમી','mm'],['रेट','rate'],['રેટ','rate'],['ભાવ','rate'],['भाव','rate'],['दाम','rate'],['કિંમત','rate'],['કિમત','rate'],['छेल्ली','chhelli'],['છેલ્લી','chhelli'],['છેલ્લું','chhelli'],['छेला','chhelli'],['आखिरी','chhelli'],['આઇટમ','item'],['આઈટમ','item'],['आइटम','item'],['ટ્રાન્સપોર્ટ','transport'],['ભાડું','transport'],['ट्रांसपोर्ट','transport'],['ડિસ્કાઉન્ટ','discount'],['ડિસ્કાઉંટ','discount'],['છૂટ','discount'],['डिस्काउंट','discount'],['छूट','discount'],['ઉમેરો','add'],['ઉમેર','add'],['जोड़ो','add'],['जोड़','add'],['નવું','navo'],['નવો','navo'],['नया','navo'],['કોપી','copy'],['कॉपी','copy'],['માં','ma'],['નું','nu'],['ની','ni'],['ના','na'],['में','ma'],['का','nu'],['की','ni'],['ટેગ','tag'],['टैग','tag'],['બ્રેડિંગ','braid'],['ब्रेडिंग','braid'],['જાળી','braid'],['ક્લાસ','class'],['क्लास','class'],['ફ્લેંજ','flange'],['ફ્લેન્જ','flange']];
+const CMD_ORD={'pehla':1,'pehli':1,'pahela':1,'pahelu':1,'pehelu':1,'first':1,'1st':1,'pela':1,'pelu':1,'pelli':1,'bijo':2,'biji':2,'bija':2,'bijum':2,'beej':2,'dusra':2,'dusri':2,'second':2,'2nd':2,'trijo':3,'trija':3,'triji':3,'tisra':3,'tisri':3,'third':3,'3rd':3,'chotho':4,'chothi':4,'chautha':4,'chauthi':4,'fourth':4,'4th':4,'panchmo':5,'panchmi':5,'pachmi':5,'fifth':5,'5th':5};
+function cmdNorm(line){
+  let cut=line.search(/\b(?:tags?|desc|description|naam)\b\s*[:=\-]/i);let head=cut>=0?line.slice(0,cut):line,tail=cut>=0?line.slice(cut):'';
+  const dg='૦૧૨૩૪૫૬૭૮૯',dv='०१२३४५६७८९';
+  head=head.replace(/[૦-૯०-९]/g,c=>String(dg.includes(c)?dg.indexOf(c):dv.indexOf(c)));
+  CMD_SCRIPT.forEach(([a,b])=>{head=head.split(a).join(' '+b+' ')});
+  head=head.replace(/[઀-૿ऀ-ॿ]+/g,' ');
+  let l=' '+head.toLowerCase()+' ';
+  /* spelling variants */
+  l=l.replace(/\b(?:fut|phut|foot|feet|feeto|fit|futt)\b/g,'ft').replace(/\b(?:mitar|meetar|metar|mtrs|mtr\.?|meters?|metres?)\b/g,'mtr').replace(/\b(?:milimeter|millimeter|millimeters|milimetre)\b/g,'mm')
+   .replace(/\b(?:nag|nang|nango|numbers?|pieces?|piece|pc|adad)\b/g,'nos').replace(/\b(?:sab|sabhi|sagla|saghla|bdha|badhi|badhu|badhaa)\b/g,'badha')
+   .replace(/\b(?:dabal|dubble|doubl|dbl)\b/g,'double').replace(/\b(?:sing[ae]l|sinle)\b/g,'single').replace(/\b(?:braiding|braids)\b/g,'braid')
+   .replace(/\b(?:lambai|lambaai|lambo|lambi|lambu|lamba|lenght|lenth|length)\b/g,'length').replace(/\b(?:saiz|saaiz|sise|sijh|mapa|map)\b/g,'size')
+   .replace(/\b(?:kimat|kimmat|kimt|kimmt|bhaav|bhav|dam|daam|price|rate)\b/g,'rate').replace(/\b(?:bhadu|bhada|bhadun|freight|cartage|transportation)\b/g,'transport').replace(/\b(?:chhut|chut|chhoot|disc|discnt)\b/g,'discount')
+   .replace(/\b(?:dono|donon|dono\s*taraf|dono\s*side|be|bane|banne|banney|bey)\s+(?:taraf|side|baju|bau|bazu|tarf)\b/g,'both side').replace(/\b(?:ek|ak|1)\s+(?:taraf|baju|bazu|bau|tarf)\b/g,'ek baju')
+   .replace(/\b(?:kadhi\s*nakh\w*|kadhi\s*nako|kadhi\s*do|kadh\s*do|kadho|hatao|hata\s*do|hatado|hatavo|hataavo|rem|rmv|cancel|bad\s*kar\w*)\b/g,'remove').replace(/\b(?:nakal|replica)\b/g,'copy').replace(/\b(?:chhelli|chelli|chhello|chello|chhella|aakhri|akhri|akhiri|last)\b/g,'last')
+   .replace(/\b(?:aitam|itam|aaitam|itm)\b/g,'item').replace(/\b(?:vadhavo|vadharo|umero)\b/g,'add');
+  const OK=Object.keys(CMD_ORD).join('|');
+  l=l.replace(/\b(\d+)\s*(?:st|nd|rd|th)\s+item\b/g,'item $1').replace(/\bitem\s+(?:no\.?|number|nang)\s*(\d+)/g,'item $1');
+  l=l.replace(new RegExp('\\bitem\\s+('+OK+')\\b','g'),(m,w)=>'item '+CMD_ORD[w]).replace(new RegExp('\\b('+OK+')\\b(?:\\s+item\\b)?','g'),(m,w)=>'item '+CMD_ORD[w]);
+  l=l.replace(/\b(\d+)\s+item\b/g,'item $1');
+  return l.replace(/\s+/g,' ').trim()+(tail?' '+tail:'');
+}
+const CMD_FILL=new Set('kar karo kari karje karvu do dyo dijiye apo aapo api rakho rakhjo muko mukjo mukho change badlo badal badlavo set please plz to ne ni nu ma na no ke thi je che chhe hai hy hoy joie joiye aa a e ek ma size item nos the and of for is in on at it hu tame mare mane'.split(' '));
 function cmdOps(line){ /* returns {ops, rest} read from one instruction (without the item target) */
   const o=line,l=line.toLowerCase().replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
   const ops={};let r=' '+l+' ',m;
@@ -31,6 +58,7 @@ function cmdOps(line){ /* returns {ops, rest} read from one instruction (without
   if(!take(/\b(?:double|dwb)\b/,()=>{ops.braid='Double'}))take(/\b(?:single|swb)\b/,()=>{ops.braid='Single'});
   if(!take(/\b(?:plain|unlined|without\s+ptfe|no\s+ptfe)\b/,()=>{ops.lined=false}))take(/\b(?:ptfe|lined|lining)\b/,()=>{ops.lined=true});
   take(/\b(r1|r2|r5|r6|r4|4sp|4sh)\b/,mm=>{ops.series=mm[1].toUpperCase().replace(/^4S[PH]$/,'4SP/4SH')});
+  if(!Object.keys(ops).length&&(m=r.match(/^\s*(?:\w+\s+)?(\d+)\s*(?:nos)?\s*$/))&&!/\b(?:rate|size|length|tag)\b/.test(r))ops.qty=+m[1];
   return{ops,rest:r};
 }
 function cmdTargets(l,n){ /* returns {idx:[...], rest, note} */
@@ -50,8 +78,8 @@ function cmdApply(text){
   if(!lines.length)return['Type an instruction first.'];
   _cmdSnap=JSON.stringify(Q);
   const removeIdx=new Set();
-  lines.forEach(line=>{
-    const low=line.toLowerCase();let m;
+  lines.forEach(rawLine=>{
+    const line=cmdNorm(rawLine);const low=line.toLowerCase();let m;
     /* whole quotation instructions */
     if((m=line.match(/^\s*(?:customer|party|name|naam)\s*[:=\-]?\s*(.+)$/i))&&!/\b(?:item|size|qty)\b/i.test(line)){Q.name=m[1].trim();fillForm();log.push('Customer name: '+Q.name);return}
     if((m=low.match(/\btransport(?:ation)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.trans=parseFloat(m[1]);fillForm();log.push('Transportation: Rs '+Q.trans);return}
@@ -68,8 +96,10 @@ function cmdApply(text){
     if(/\b(?:remove|delete|del|kadhi\s*nakh\w*|kadho|hatavo|hataavo)\b/.test(T.rest)){T.idx.forEach(i=>removeIdx.add(i));log.push('Removed item '+T.idx.map(i=>i+1).join(', '));return}
     if(/\b(?:copy|duplicate|dup|nakal)\b/.test(T.rest)){T.idx.slice().reverse().forEach(i=>Q.items.splice(i+1,0,clone(Q.items[i])));log.push('Copied item '+T.idx.map(i=>i+1).join(', '));return}
     /* attributes: use the original text for tags/description */
-    const {ops}=cmdOps(line.replace(/\b(?:badha|bdha|saghla|sagla|all|every)\b/i,' ').replace(/\b(?:item|items|sr|no\.?|number)\s*\d+(?:\s*(?:,|and|&|ane|to|-)\s*\d+)*/i,' ').replace(/^\s*\d+\s*(?:ma|nu|ni|na|no)\b/i,' '));
-    if(!Object.keys(ops).length){log.push('I did not understand: "'+line+'"');return}
+    const {ops,rest:_rest}=cmdOps(line.replace(/\b(?:badha|bdha|saghla|sagla|all|every)\b/i,' ').replace(/\b(?:item|items|sr|no\.?|number)\s*\d+(?:\s*(?:,|and|&|ane|to|-)\s*\d+)*/i,' ').replace(/^\s*\d+\s*(?:ma|nu|ni|na|no)\b/i,' '));
+    if(!Object.keys(ops).length){log.push('I did not understand: "'+rawLine.trim()+'" - try e.g. "item 2 size 50 length 3 mtr qty 5" (Gujarati/Hindi words also work).');return}
+    const _ign=(_rest||'').split(/[^a-z]+/).filter(w=>w.length>2&&!CMD_FILL.has(w)&&!/^(?:badha|item|last|remove|copy|both|side|baju|mtr|ft|mm|inch|inches|braid|ptfe|lined|bsp|nos|length)$/.test(w));
+    if(_ign.length)log.push('Note: could not use the word(s): '+_ign.join(', '));
     T.idx.forEach(i=>{const it=Q.items[i];if(!it)return;const ch=[];
       const isH=it.kind==='hose',isY=it.kind==='hyd',isO=it.kind==='other';
       if(ops.qty!=null){it.qty=ops.qty;ch.push('qty '+ops.qty)}
