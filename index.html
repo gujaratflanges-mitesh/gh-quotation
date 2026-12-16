@@ -554,14 +554,19 @@ function drawingSVG(g,idx,total){
     const ty=sg>0?E1:E2;const plain=ty==='fx';const thr=ty==='bsp'||ty==='oth';
     if(ty!=='bsp')s+=R(0,(plain||thr)?40:50,yc-14.5,yc+14.5,'#fff',.35);            // stub barrel (or fixed-flange neck)
     if(plain){s+=R(0,12,yc-32,yc+32,'#fff',.45);s+=Ln(X(0),yc-24,X(12),yc-24,.2,'#c00','2 1')+Ln(X(0),yc+24,X(12),yc+24,.2,'#c00','2 1')}
-    if(ty==='bsp'){ /* sectional detail: female swivel nut (hatched) + weld nipple with seat nose, shoulder and neck */
-      const Hh=(d1,d2,y1,y2)=>R(d1,d2,y1,y2,'url(#hat)',.4);
-      s+=Hh(0,17,yc-19,yc-11)+Hh(0,17,yc+11,yc+19)+Hh(17,24,yc-19,yc-9)+Hh(17,24,yc+9,yc+19);
-      s+=Ln(X(0.8),yc-9.7,X(17),yc-9.7,.2)+Ln(X(0.8),yc+9.7,X(17),yc+9.7,.2);
-      s+=Ln(X(5),yc-19,X(5),yc-11,.15)+Ln(X(5),yc+11,X(5),yc+19,.15);
-      const nip=[[3,-6.2],[12,-8.2],[12,-10.5],[17,-10.5],[17,-8.5],[40,-8.5],[40,8.5],[17,8.5],[17,10.5],[12,10.5],[12,8.2],[3,6.2]];
-      s+='<polygon points="'+nip.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1])).join(' ')+'" fill="#fff" stroke="#111" stroke-width=".4"/>';
-      s+=Ln(X(3),yc-5,X(40),yc-5,.2)+Ln(X(3),yc+5,X(40),yc+5,.2)+Ln(X(12),yc-8.2,X(12),yc+8.2,.2);
+    if(ty==='bsp'){ /* half-section: nut cut (hatched) on the upper half, plain outline on the lower half; nipple shown whole */
+      const NL=30,PL=19; /* nut length, nut half-height (across corners) */
+      s+=R(0,NL,yc-PL,yc+PL,'#fff',.45);
+      const cut=[[0,-PL],[NL,-PL],[NL,-9],[20,-9],[20,-11],[0,-11]];
+      s+='<polygon points="'+cut.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1])).join(' ')+'" fill="url(#hat)" stroke="#111" stroke-width=".4"/>';
+      s+=Ln(X(1),yc-9.6,X(20),yc-9.6,.18);                                  /* thread minor dia (cut half) */
+      s+=Ln(X(0),yc+11,X(20),yc+11,.2,'#111','1.2 .8')+Ln(X(20),yc+9,X(NL),yc+9,.2,'#111','1.2 .8'); /* hidden bore (plain half) */
+      s+=Ln(X(20),yc+9,X(20),yc+11,.2,'#111','1.2 .8')+Ln(X(1),yc+9.6,X(20),yc+9.6,.15,'#111','1.2 .8');
+      s+=Ln(X(4),yc+PL,X(4),yc+12,.18)+Ln(X(NL-4),yc+PL,X(NL-4),yc+12,.18);   /* hex chamfer edges */
+      const nip=[[3,-5.4],[13,-7.4],[13,-10.4],[20,-10.4],[20,-8.4],[40,-8.4],[40,8.4],[20,8.4],[20,10.4],[13,10.4],[13,7.4],[3,5.4]];
+      s+='<polygon points="'+nip.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1])).join(' ')+'" fill="#fff" stroke="#111" stroke-width=".45"/>';
+      s+=Ln(X(3),yc-4.4,X(40),yc-4.4,.18,'#111','1.2 .8')+Ln(X(3),yc+4.4,X(40),yc+4.4,.18,'#111','1.2 .8');
+      s+=Ln(X(13),yc-7.4,X(13),yc+7.4,.2);
     }
     if(ty==='sw'){
     s+=R(0,5,yc-18,yc+18,'#fff',.35);                 // collar
@@ -570,7 +575,7 @@ function drawingSVG(g,idx,total){
     s+=R(40,66,yc-17.5,yc+17.5,'url(#hat)',.35);      // end fitting sleeve
     s+=R(40,66,yc-17.5,yc+17.5,'none',.35);
     const wy=ty==='bsp'?8.5:14.5;
-    s+='<polygon points="'+X(40)+','+(yc-wy)+' '+X(40)+','+(yc-17.5)+' '+X(37.5)+','+(yc-wy)+'" fill="#b8860b"/><polygon points="'+X(40)+','+(yc+wy)+' '+X(40)+','+(yc+17.5)+' '+X(37.5)+','+(yc+wy)+'" fill="#b8860b"/>';
+    s+='<polygon points="'+X(40)+','+(yc-wy)+' '+X(40)+','+(yc-(ty==='bsp'?12.5:17.5))+' '+(ty==='bsp'?X(36):X(37.5))+','+(yc-wy)+'" fill="#b8860b"/><polygon points="'+X(40)+','+(yc+wy)+' '+X(40)+','+(yc+(ty==='bsp'?12.5:17.5))+' '+(ty==='bsp'?X(36):X(37.5))+','+(yc+wy)+'" fill="#b8860b"/>';
     if(ty==='sw'){s+=Ln(X(0),yc-12,X(50),yc-12,.2);s+=Ln(X(0),yc+12,X(50),yc+12,.2)}
   });
   if(lined){ // liner inside bore + dashed through hose
