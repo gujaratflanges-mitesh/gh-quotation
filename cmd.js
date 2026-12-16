@@ -3,6 +3,7 @@ let _cmdSnap=null;
 function itemSummary(it){
   if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | #'+it.cls+(endsS(it).join('')!=='swsw'?' | '+endsS(it).join('+'):'')+' | '+it.qty+' nos';
   if(it.kind==='hyd')return hyDesc(it).join(' ')+' | '+it.qty+' nos';
+  if(it.kind==='uhm')return 'UHMWPE hose '+(UH_LBL[it.sz]||'?')+' x '+fmtLen(it)+' | '+UH_END[it.e1]+(it.e1===it.e2?' both side':' + '+UH_END[it.e2])+' | '+it.qty+' nos';
   return (it.desc||'Item')+' | '+it.qty+' '+(it.unit||'nos');
 }
 const CMD_LEN={m:1,mtr:1,mtrs:1,meter:1,meters:1,metre:1,metres:1,mt:1,mm:.001,ft:.3048,feet:.3048,foot:.3048,inch:.0254,in:.0254};
@@ -108,9 +109,9 @@ function cmdApply(text){
     const _ign=(_rest||'').split(/[^a-z]+/).filter(w=>w.length>2&&!CMD_FILL.has(w)&&!/^(?:badha|item|last|remove|copy|both|side|baju|mtr|ft|mm|inch|inches|braid|ptfe|lined|bsp|nos|length)$/.test(w));
     if(_ign.length)log.push('Note: could not use the word(s): '+_ign.join(', '));
     T.idx.forEach(i=>{const it=Q.items[i];if(!it)return;const ch=[];
-      const isH=it.kind==='hose',isY=it.kind==='hyd',isO=it.kind==='other';
+      const isH=it.kind==='hose',isY=it.kind==='hyd',isO=it.kind==='other',isU=it.kind==='uhm';
       if(ops.qty!=null){it.qty=ops.qty;ch.push('qty '+ops.qty)}
-      if(ops.len!=null&&(isH||isY)){const u=ops.lu||luOf(it);it.lu=u;it.len=ops.len*LUF[u];ch.push('length '+fmtLen(it))}
+      if(ops.len!=null&&(isH||isY||isU)){const u=ops.lu||luOf(it);it.lu=u;it.len=ops.len*LUF[u];ch.push('length '+fmtLen(it))}
       if(ops.dn!=null&&isH){if(DNS.includes(ops.dn)){it.dn=ops.dn;ch.push('size DN'+ops.dn)}else ch.push('size '+ops.dn+' is not in the list')}
       if(ops.inch!=null){if(isH){const d=INCH_DN[ops.inch];if(d){it.dn=d;ch.push('size DN'+d+' ('+ops.inch+'")')}else ch.push('size '+ops.inch+'" not available')}
         else if(isY){const s=hyNormSize(ops.inch);if(HY_SZ.includes(s)){it.hs=s+'"';ch.push('hose size '+s+'"')}}}

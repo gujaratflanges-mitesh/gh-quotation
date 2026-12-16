@@ -1,5 +1,5 @@
 {
- "version": 19,
+ "version": 20,
  "updated": "16 Dec 2026",
  "rates": {
   "hose304": [
@@ -196,7 +196,8 @@
   "nextNo": 120,
   "hsn": "8307",
   "hsnHyd": "4009",
-  "gClientId": "1034911800961-prttipkekm6cklc8l67jrrttjmabudph.apps.googleusercontent.com"
+  "gClientId": "1034911800961-prttipkekm6cklc8l67jrrttjmabudph.apps.googleusercontent.com",
+  "hsnUhm": "3917"
  },
  "co": {
   "name": "GUJARAT HOSE & PIPE FITTINGS CO.",
@@ -688,5 +689,36 @@
     16
    ]
   }
+ },
+ "uhm": {
+  "sizes": [
+   "1",
+   "1.5",
+   "2",
+   "2.5",
+   "3"
+  ],
+  "hose": [
+   700,
+   900,
+   1290,
+   1660,
+   1800
+  ],
+  "sms": [
+   560,
+   860,
+   1590,
+   2450,
+   4000
+  ],
+  "fl150": [
+   620,
+   1100,
+   1885,
+   3000,
+   5500
+  ],
+  "margin": true
  }
 }
