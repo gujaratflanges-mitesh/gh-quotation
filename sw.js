@@ -1,5 +1,5 @@
 // Bump VERSION when sw.js itself changes. Pages and rates.json update by themselves when online.
-const VERSION='gh-quote-v23';
+const VERSION='gh-quote-v24';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js','hyd.js','cmd.js','mail.js','sync.js'];
 const LIBHOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
@@ -10,16 +10,12 @@ self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 async function networkFirst(req,ms){
+  /* try the newest file; if the net is slow use the saved copy, but never give up when there is no saved copy (slow mobile net) */
   const c=await caches.open(VERSION);
-  try{
-    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
-    const r=await fetch(req,{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
-    if(r&&r.ok){c.put(req,r.clone())}
-    return r;
-  }catch(err){
-    const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;
-    throw err;
-  }
+  const net=fetch(req,{cache:'no-store'}).then(r=>{if(r&&r.ok)c.put(req,r.clone()).catch(()=>{});return r});
+  const hit=await c.match(req,{ignoreSearch:true});
+  if(!hit)return net;
+  return Promise.race([net.catch(()=>hit),new Promise(res=>setTimeout(()=>res(hit),ms))]);
 }
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET')return;
@@ -34,5 +30,5 @@ self.addEventListener('fetch',e=>{
   if(url.pathname.endsWith('rates.json')){
     e.respondWith(networkFirst(new Request('rates.json'),6000));return;
   }
-  e.respondWith(networkFirst(req,4000).catch(()=>caches.match('index.html')));
+  e.respondWith(networkFirst(req,4000).catch(async()=>(await caches.match('index.html'))||Response.error()));
 });

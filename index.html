@@ -1770,9 +1770,11 @@ $('btnSync').onclick=()=>{if(!_sy('syTap',1))toast('Sync file did not load. Pres
 $('btnRefresh').onclick=async()=>{
   if(Q&&Q.items&&Q.items.length&&!confirm('Refresh the app? The quotation you are making now is not saved. Press Cancel and tap "Save quotation" first if you need it.'))return;
   /* hard refresh: drop the old app files cache and the old service worker (your saved parties, quotations and settings are NOT touched), then load the newest version */
-  try{const regs=navigator.serviceWorker&&await navigator.serviceWorker.getRegistrations();if(regs)await Promise.all(regs.map(r=>r.unregister().catch(()=>{})))}catch(e){}
-  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
-  location.reload()};
+  try{toast('Refreshing...')}catch(e){}
+  const lim=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
+  try{const regs=navigator.serviceWorker&&await lim(navigator.serviceWorker.getRegistrations(),2500);if(regs)await lim(Promise.all(regs.map(r=>r.unregister().catch(()=>{}))),2500)}catch(e){}
+  try{if(window.caches){const ks=await lim(caches.keys(),2500);if(ks)await lim(Promise.all(ks.map(k=>caches.delete(k))),2500)}}catch(e){}
+  location.replace(location.pathname+'?r='+Date.now())};
 $('btnInstall').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('btnInstall').classList.add('hide')}};
 function regSW(){
   if(!('serviceWorker' in navigator))return;
@@ -1781,7 +1783,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v43-save';
+const APP_BUILD='v43b-refresh';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
