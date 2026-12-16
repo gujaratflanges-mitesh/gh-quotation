@@ -289,7 +289,7 @@ const DEF_RATES={
   liner:[null,null,null,null,681.096774,881.419355,1173,1505.58,1928.104839,2554.112903,3500.080645,7189.8],
   linerLab:[null,null,null,null,600,650,700,800,1000,1500,2000,3000], linerThk:[null,null,null,null,3.5,3.5,3.5,3.5,3.5,3.5,3.8,5.5]
 };
-const DEF_WP={"dn":[8,10,15,20,25,32,40,50,65,80,100,150],"single":[98.1,88.3,78.5,62.8,49.0,39.2,29.4,27.5,23.5,17.7,15.7,9.8],"double":[156.9,141.2,125.5,100.0,78.5,62.8,47.1,43.1,37.3,27.5,25.5,15.7],"factor":0.8,"step":5,"fullFrom":50}; /* catalogue max working pressure (bar, Essem Works catalogue 2026, 20 C); drawing shows factor x catalogue rounded down to step */
+const DEF_WP={"dn":[8,10,15,20,25,32,40,50,65,80,100,150],"single":[98.1,88.3,78.5,62.8,49.0,39.2,29.4,27.5,23.5,17.7,15.7,9.8],"double":[156.9,141.2,125.5,100.0,78.5,62.8,47.1,43.1,37.3,27.5,25.5,15.7],"factor":0.8,"step":5,"fixed":{"dn":[40,50,65,80,100,150],"single":[30,25,22,17,15,10],"double":[48,40,35,27,24,16]}}; /* catalogue max working pressure (bar, Essem Works catalogue 2026, 20 C); drawing shows factor x catalogue rounded down to step */
 const DEF_BSP={dn:[8,10,15,20,25,32,40,50],ss304:[60,70,80,120,160,350,450,700],ms:[20,25,35,50,60,75,100,200],ss316:[90,100,120,170,230,490,630,980]};
 const DEF_SET={trader:20,endUser:30,flare:0.2,hoseLabourOnPtfe:true,roundTo10:true,gstPct:18,noPrefix:'GH/QT/2627/',nextNo:120,hsn:'8307'};
 const DEF_CO={name:'GUJARAT HOSE & PIPE FITTINGS CO.',office:'Office: E-101, Ganesh Gold Apartment, Nr. Chenpur Railway Crossing, Gota, Ahmedabad - 382481',
@@ -325,7 +325,7 @@ let db=null, saved=[];
 /* ---------- pricing ---------- */
 const ix=dn=>DNS.indexOf(dn);
 const END_RANK={sw:0,fx:1,bsp:2,oth:3};
-function wpBar(dn,braid){const W=CFG.wp,i=W.dn.indexOf(dn);if(i<0)return null;const v=(braid==='Double'?W.double:W.single)[i];if(!(v>0))return null;if(W.fullFrom&&dn>=W.fullFrom)return Math.round(v*10)/10; /* above 1-1/2": catalogue value as published */const st=W.step||5;return Math.max(st,Math.floor(v*(W.factor||.8)/st+1e-9)*st)}
+function wpBar(dn,braid){const W=CFG.wp,i=W.dn.indexOf(dn);if(i<0)return null;const v=(braid==='Double'?W.double:W.single)[i];if(!(v>0))return null;const F=W.fixed,fi=F?F.dn.indexOf(dn):-1;if(fi>=0)return(braid==='Double'?F.double:F.single)[fi]; /* values given by the owner for 1-1/2" and above */const st=W.step||5;return Math.max(st,Math.floor(v*(W.factor||.8)/st+1e-9)*st)}
 function endsOf(it){if(it.e1||it.e2)return[it.e1||'sw',it.e2||'sw'];return it.ends==='one'?['sw','fx']:['sw','sw']}
 function endsS(it){return endsOf(it).slice().sort((x,y)=>END_RANK[x]-END_RANK[y])}
 const bmLabel=m=>m==='MS'?'MS':mocLabel(m||'SS304');
