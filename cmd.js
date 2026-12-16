@@ -119,7 +119,7 @@ function cmdApply(text){
         else if(isY){const s=hyNormSize(ops.inch);if(HY_SZ.includes(s)){it.hs=s+'"';ch.push('hose size '+s+'"')}}}
       if(ops.series&&isY){const HT=hyTables().HT;const row=HT.find(r=>r[0].includes(ops.series)&&(!it.hs||r[1]===it.hs))||HT.find(r=>r[0].includes(ops.series));if(row){it.ht=row[0];if(!it.hs)it.hs=row[1];ch.push('hose '+row[0])}}
       if(isY&&(ops.series||ops.inch!=null)){hySync(it)}
-      if(ops.psup&&isH){it.psup=true;ch.push('party flange')}
+      if(ops.psup&&isH){it.p1=it.p2=true;delete it.psup;ch.push('party flange')}
       if(ops.fmat&&isH){it.fmat=ops.fmat;ch.push('MS flange')}
       if(ops.moc&&isH){it.moc=ops.moc;ch.push(mocLabel(ops.moc))}
       if(ops.moc&&isU){it.fm=ops.moc;ch.push('fittings '+ops.moc)}
