@@ -123,14 +123,16 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item .hd .seg button{padding:3px 6px;font-size:11px}
   .item .hd .btn{padding:3px 8px;font-size:11px}
   .item>*:not(.hd){margin:0}
-  .item .fields,.item.k-hose .fields{flex:1 1 auto;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
+  .item{flex-wrap:wrap}
+  .item>.cdw{order:9!important;flex:0 0 100%!important;border-left:0}
+  .item .fields,.item.k-hose .fields{flex:1 1 0;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
   .item.k-hose .fields>label{flex:1 1 0;min-width:64px}
   .item.k-hose .fields>label.w2{flex:1.6 1 0;min-width:110px}
   .item.k-hose .fields>label:nth-child(2){flex:1.5 1 0;min-width:104px}
   .item.k-hose .fields>label:nth-child(4){flex:1.2 1 0;min-width:92px}
   .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:2 1 0;min-width:128px}
   .item .fields{align-items:center}
-  .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc){flex:1 1 auto;min-width:0}
+  .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc):not(.cdw){flex:1 1 0;min-width:0}
   .item.k-hyd .fields,.item.k-other .fields,.item.k-uhm .fields{flex-wrap:wrap}
   .item .calc{flex:0 0 180px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:8px 12px;border-top:0;border-left:1px dashed var(--line);background:var(--soft)}
   .item.col .sumline{padding:12px;flex:1}
@@ -180,6 +182,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--navy);color:var(--navy-ink);padding:9px 15px;border-radius:8px;font-weight:600;z-index:30;max-width:90vw;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .hide{display:none!important}
 .rq{color:#d32f2f;font-weight:800}
+.cdw{padding:8px 10px;border-top:1px dashed var(--line);background:var(--soft);display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.cdw label{flex:1 1 260px}.cdw textarea{min-height:38px;resize:vertical}.cdw .cdb{display:flex;gap:6px}
+.item>.cdw{margin:0}
 label.req-bad{background:#ffebee;outline:2px solid #d32f2f;border-radius:8px;padding:5px;animation:rqs .4s}
 label.req-bad input,label.req-bad select{border-color:#d32f2f!important;background:#fff}
 @keyframes rqs{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -580,8 +585,8 @@ function renderItems(){
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':'<span class="chip">Other item</span>')))+(it.cdesc?'<span class="chip" style="background:#e8500e;color:#fff">Own text</span>':'')+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
-      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+(it.kind!=='other'?'<button class="btn sm" data-a="cdesc" title="Write your own description for the quotation (to match the customer inquiry)">Description</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':'<span class="chip">Other item</span>')))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
+      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
       body='<div class="fields">'+
@@ -618,7 +623,7 @@ function renderItems(){
       '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
     }
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+'<div class="calc" id="calc'+n+'"></div></div>';
+    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+((it.kind!=='other'&&!it.col)?'<div class="cdw"><label>Own description for the quotation (optional) <span class="muted">- empty = automatic text; each new line = new line in PDF, first line bold</span><textarea data-f="cdesc" rows="2" placeholder="Type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea></label><div class="cdb"><button class="btn sm" data-a="autotxt" title="Fill the box with the automatic text so you can edit it">Copy auto text</button><button class="btn sm" data-a="clrtxt">Clear</button></div></div>':'')+'<div class="calc" id="calc'+n+'"></div></div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
 }
@@ -1168,17 +1173,6 @@ function costShow(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
 /* ---- own item description for the quotation (to match the customer's inquiry wording) ---- */
 function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):[it.desc||'']}
-function cdOpen(n){
-  const it=Q.items[n];if(!it)return;const old=$('cdEdit');if(old)old.remove();
-  const auto=autoDescOf(it);
-  const m=document.createElement('div');m.id='cdEdit';m.style.cssText='position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
-  m.innerHTML='<div style="background:var(--panel);color:var(--ink);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px;border-top:6px solid var(--navy)"><h3 style="margin:0 0 6px">Item '+(n+1)+': own description</h3><p class="note" style="margin:0 0 8px">This text replaces the automatic description in the quotation and proforma. Each new line is a new line in the PDF; the first line is shown in bold. Write it the same way as the customer\'s inquiry. If you change size or length later, update this text too (or press "Back to automatic text").</p><textarea id="cdTxt" rows="8" style="width:100%"></textarea><div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn pri" id="cdSave">Save description</button><button class="btn" id="cdAuto">Back to automatic text</button><button class="btn" id="cdCancel">Cancel</button></div></div>';
-  document.body.appendChild(m);const ta=$('cdTxt');ta.value=(it.cdesc||auto.join('\n'));ta.focus();
-  const done=()=>{m.remove();renderItems();renderSummary();draftSave()};
-  $('cdSave').onclick=()=>{const v=ta.value.split(/\n+/).map(x=>x.trim()).filter(Boolean).join('\n');if(!v||v===auto.join('\n'))delete it.cdesc;else it.cdesc=v;done();toast(it.cdesc?'Own description saved':'Using automatic description')};
-  $('cdAuto').onclick=()=>{delete it.cdesc;done();toast('Back to automatic description')};
-  $('cdCancel').onclick=()=>m.remove();
-}
 /* ---- drawing text editor: change, delete or add any text / note in a drawing ---- */
 const DRAWRAW={};const D_RE=/<text\b([^>]*)>([\s\S]*?)<\/text>/g;
 const dWm=a=>/fill-opacity/.test(a); /* watermark texts are never editable */
@@ -1292,7 +1286,8 @@ function bindForm(){
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
-    else if(a==='cdesc'){cdOpen(n);return}
+    else if(a==='autotxt'){Q.items[n].cdesc=autoDescOf(Q.items[n]).join('\n')}
+    else if(a==='clrtxt'){delete Q.items[n].cdesc}
     else if(a==='savemine'){const it=Q.items[n];if(!String(it.desc||'').trim()){toast('Type the item description first');return}
       const nm=String(it.desc).trim();let m=mine.find(x=>x.id===it.mid)||mine.find(x=>x.name.toLowerCase()===nm.toLowerCase());
       if(m){m.name=nm;m.rate=it.rate;m.unit=it.unit;m.hsn=it.hsn;m.ts=Date.now();toast('Updated in my item list')}
@@ -1726,7 +1721,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v36-owntext';
+const APP_BUILD='v36b-owntext';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
