@@ -22,7 +22,8 @@ function syMerge(remote){
     return [...m.values()].filter(r=>!(del[r.id]&&del[r.id]>=syTs(r)))};
   const s=mergeList(saved,remote&&remote.saved).sort((x,y)=>syTs(y)-syTs(x));
   const p=mergeList(parties,remote&&remote.parties);
-  return{saved:s,parties:p,del};
+  const mi=mergeList(typeof mine!=='undefined'?mine:[],remote&&remote.mine);
+  return{saved:s,parties:p,mine:mi,del};
 }
 async function syApi(url,opt){
   const r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:'Bearer '+SY.tok},(opt&&opt.headers)||{})}));
@@ -39,10 +40,10 @@ async function syRun(){
     const id=lj.files&&lj.files[0]&&lj.files[0].id;let remote=null;
     if(id){try{remote=await (await syApi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json()}catch(e){if(/permission|ended/.test(e.message))throw e;remote=null}}
     const m=syMerge(remote);
-    saved=m.saved;parties=m.parties;
+    saved=m.saved;parties=m.parties;if(typeof mine!=='undefined'){mine=m.mine;try{localStorage.setItem('ghq_mine',JSON.stringify(mine));if(typeof fillMine==='function')fillMine()}catch(e){}}
     try{localStorage.setItem('ghq_saved',JSON.stringify(saved));localStorage.setItem('ghq_parties',JSON.stringify(parties));localStorage.setItem('ghq_del',JSON.stringify(m.del))}catch(e){}
     renderSaved();renderParties();
-    const body=JSON.stringify({v:1,ts:Date.now(),saved:m.saved,parties:m.parties,del:m.del});
+    const body=JSON.stringify({v:1,ts:Date.now(),saved:m.saved,parties:m.parties,mine:m.mine,del:m.del});
     if(id)await syApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
     else{const bd='ghqb'+Date.now();const mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:'ghq_sync.json',parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
       await syApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})}
@@ -68,7 +69,7 @@ function syBoot(){
 
 /* ---- manual backup: export / import all saved quotations and parties as one file (no Google needed) ---- */
 function syExport(){
-  const data=JSON.stringify({v:1,app:'gh-quotation',ts:Date.now(),saved:saved,parties:parties,del:syLs('ghq_del',{})});
+  const data=JSON.stringify({v:1,app:'gh-quotation',ts:Date.now(),saved:saved,parties:parties,mine:(typeof mine!=='undefined'?mine:[]),del:syLs('ghq_del',{})});
   const d=new Date();const nm='GH_Quotation_Data_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
   toast('Data file downloaded: '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));
@@ -76,8 +77,8 @@ function syExport(){
 async function syImport(file){
   try{
     const j=JSON.parse(await file.text());if(!j||!(Array.isArray(j.saved)||Array.isArray(j.parties)))throw new Error('This is not a quotation data file.');
-    const m=syMerge({saved:j.saved||[],parties:j.parties||[],del:j.del||{}});
-    saved=m.saved;parties=m.parties;
+    const m=syMerge({saved:j.saved||[],parties:j.parties||[],mine:j.mine||[],del:j.del||{}});
+    saved=m.saved;parties=m.parties;if(typeof mine!=='undefined'){mine=m.mine;try{localStorage.setItem('ghq_mine',JSON.stringify(mine));if(typeof fillMine==='function')fillMine()}catch(e){}}
     try{localStorage.setItem('ghq_saved',JSON.stringify(saved));localStorage.setItem('ghq_parties',JSON.stringify(parties));localStorage.setItem('ghq_del',JSON.stringify(m.del))}catch(e){}
     renderSaved();renderParties();toast('Imported. Now '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));syAuto();
   }catch(e){toast('Could not import: '+(e&&e.message||e))}

@@ -275,6 +275,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <button class="btn pri" id="addHose">+ Add SS hose</button>
       <button class="btn" id="addHyd">+ Add hydraulic hose</button>
       <button class="btn" id="addOther">+ Add other item (coupling, fitting)</button>
+      <select id="addMine" class="btn" style="max-width:260px"></select>
     </div>
     <div class="ittot" id="itemTotals">
       <div class="ittot-ctl">
@@ -553,7 +554,7 @@ function renderItems(){
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
       '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':'<span class="chip">Other item</span>'))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
-      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
+      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
       body='<div class="fields">'+
@@ -571,7 +572,7 @@ function renderItems(){
     }else if(it.kind==='hyd'){
       body=hyBody(it);
     }else{
-      body='<div class="fields"><label class="wide">Description<input data-f="desc" value="'+esc(it.desc)+'" placeholder="e.g. Dry break coupling 2 inch SS304"></label>'+
+ body='<div class="fields">'+(mine.length?'<label class="wide">Pick from my item list<select data-f="pickmine"><option value="">-- choose --</option>'+mine.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('')+'</select></label>':'')+'<label class="wide">Description<input data-f="desc" value="'+esc(it.desc)+'" placeholder="e.g. Dry break coupling 2 inch SS304"></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       '<label>Unit<input data-f="unit" value="'+esc(it.unit)+'"></label>'+
       '<label>Rate per unit (Rs)<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label>'+
@@ -1040,8 +1041,17 @@ async function costChange(){
   if(o.length<4){toast('Password must be at least 4 characters');return}
   try{localStorage.setItem('ghq_cpw',await costHash(o));toast('Cost password changed')}catch(e){toast('Could not save the password')}
 }
+function mineRender(){
+  const b=$('mineBox');if(!b)return;
+  b.innerHTML=(mine.length?'<div class="scroll"><table><tr><th>Item name</th><th>HSN</th><th>Unit</th><th>Sell rate Rs</th><th>Your cost Rs</th><th></th></tr>'+mine.map((m,i)=>'<tr data-mi="'+i+'"><td><input data-mk="name" value="'+esc(m.name)+'"></td><td><input data-mk="hsn" value="'+esc(m.hsn)+'" style="width:80px"></td><td><input data-mk="unit" value="'+esc(m.unit)+'" style="width:60px"></td><td><input data-mk="rate" type="number" min="0" step="any" value="'+esc(m.rate)+'" style="width:100px"></td><td><input data-mk="cost" type="number" min="0" step="any" value="'+esc(m.cost)+'" style="width:100px"></td><td><button class="btn sm del" data-md="'+i+'">Delete</button></td></tr>').join('')+'</table></div>':'<p class="note">No items yet.</p>')+'<div class="row" style="margin-top:8px"><button class="btn sm" id="mineAdd">+ New item</button></div>';
+  $('mineAdd').onclick=()=>{mine.push({id:'M'+Date.now(),ts:Date.now(),name:'New item',rate:'',unit:'nos',hsn:'',cost:''});mineSave();mineRender()};
+  b.oninput=e=>{const k=e.target.dataset.mk;if(!k)return;const m=mine[+e.target.closest('tr').dataset.mi];m[k]=e.target.value;m.ts=Date.now();try{localStorage.setItem('ghq_mine',JSON.stringify(mine))}catch(x){}fillMine()};
+  b.onchange=e=>{if(e.target.dataset.mk)mineSave()};
+  b.onclick=e=>{const d=e.target.closest('[data-md]');if(!d)return;if(d.dataset.armed!=='1'){d.dataset.armed='1';d.textContent='Tap again to delete';setTimeout(()=>{d.dataset.armed='';d.textContent='Delete'},3000);return}
+    const m=mine[+d.dataset.md];mine.splice(+d.dataset.md,1);_sy('syTomb',m.id);mineSave();mineRender()};
+}
 function costShow(){
-  const b=$('costBox');const T=totals();const S=CFG.set;let tc=0,ts=0,rows='',nCost=0;
+  const b=$('costBox');const T=totals();const S=CFG.set;let tc=0,ts=0,rows='',nCost=0,oS=0,oC=0;
   const nf=v=>inr0(v);
   Q.items.forEach((it,n)=>{
     const L=lineInfo(it),q=num(it.qty);
@@ -1058,7 +1068,9 @@ function costShow(){
       const qq=L.hyd&&L.hyd.qtyShown!=null?L.hyd.qtyShown:q;ts+=L.amt;
       rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+' <span class="note">(hydraulic: list less '+esc(String(hy().disc))+'%)</span></td><td class="r">'+qq+'</td><td class="r">'+hosePart+'</td><td class="r">-</td><td class="r">'+endPart+'</td><td class="r">-</td><td class="r">-</td><td class="r">'+nf(L.unit)+'</td><td class="r">-</td><td class="r">-</td></tr>';
     }else{
-      ts+=L.amt;rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc((it.desc||'Item'))+'</td><td class="r">'+num(it.qty)+'</td><td colspan="5" class="note">own rate, no cost basis</td><td class="r">'+nf(L.unit||0)+'</td><td class="r">-</td><td class="r">-</td></tr>';
+      const mm=mine.find(x=>x.id===it.mid),oc=mm&&num(mm.cost)>0?num(mm.cost):0;ts+=L.amt;
+      if(oc&&L.unit){oS+=L.amt;oC+=oc*num(it.qty);rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc((it.desc||'Item'))+'</td><td class="r">'+num(it.qty)+'</td><td colspan="3" class="note">my item</td><td class="r">-</td><td class="r"><b>'+nf(oc)+'</b></td><td class="r">'+nf(L.unit)+'</td><td class="r">'+nf((L.unit-oc)*num(it.qty))+'</td><td class="r">'+Math.round((L.unit-oc)/L.unit*100)+'%</td></tr>'}
+      else rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc((it.desc||'Item'))+'</td><td class="r">'+num(it.qty)+'</td><td colspan="5" class="note">'+(mm?'no cost added in my item list':'own rate, no cost basis')+'</td><td class="r">'+nf(L.unit||0)+'</td><td class="r">-</td><td class="r">-</td></tr>';
     }
   });
   const mg=ts-tc;
@@ -1070,10 +1082,13 @@ function costShow(){
    '<dt>Total cost of SS hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(tc)+'</dd>'+
    '<dt>Sale of SS hoses</dt><dd style="margin:0;text-align:right">Rs '+nf(hoseSell)+'</dd>'+
    '<dt><b>Margin on SS hoses</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(hm)+'</b>'+(hoseSell>0?' ('+Math.round(hm/hoseSell*100)+'%)':'')+'</dd>'+
+   (oS?'<dt><b>Margin on my items</b></dt><dd style="margin:0;text-align:right"><b>Rs '+nf(oS-oC)+'</b> ('+Math.round((oS-oC)/oS*100)+'%)</dd>':'')+
    '<dt>Total sale (all items, before discount)</dt><dd style="margin:0;text-align:right">Rs '+nf(T.sub)+'</dd>'+
    (T.disc?'<dt>Discount given</dt><dd style="margin:0;text-align:right">- Rs '+nf(T.disc)+'</dd>':'')+
    (T.trans?'<dt>Transportation charged</dt><dd style="margin:0;text-align:right">Rs '+nf(T.trans)+'</dd>':'')+
    '</dl>';
+  b.insertAdjacentHTML('beforeend','<h3 style="margin:22px 0 6px;font-size:15px">My item list (items outside the price list)</h3><p class="note" style="margin:0 0 8px">Add your own items once, then pick them from the dropdown next to "Add other item". Your cost stays private here.</p><div id="mineBox"></div>');
+  mineRender();
   $('costHide').onclick=costLock;$('costChg').onclick=costChange;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
@@ -1108,9 +1123,11 @@ function bindForm(){
   $('addHyd').onclick=()=>{const h=blankHyd();Q.items.push(h);hySync(h);renderItems();renderSummary();draftSave()};
   $('btnHydDxf').onclick=hyDxf;
   _sy('hyInit');_sy('cmdInit');_sy('mailInit');
+  $('addMine').onchange=()=>{const m=mine.find(x=>x.id===$('addMine').value);if(!m)return;Q.items.push(mineToItem(m));renderItems();renderSummary();draftSave();fillMine()};
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
+    if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
@@ -1119,6 +1136,11 @@ function bindForm(){
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
+    else if(a==='savemine'){const it=Q.items[n];if(!String(it.desc||'').trim()){toast('Type the item description first');return}
+      const nm=String(it.desc).trim();let m=mine.find(x=>x.id===it.mid)||mine.find(x=>x.name.toLowerCase()===nm.toLowerCase());
+      if(m){m.name=nm;m.rate=it.rate;m.unit=it.unit;m.hsn=it.hsn;m.ts=Date.now();toast('Updated in my item list')}
+      else{m={id:'M'+Date.now(),ts:Date.now(),name:nm,rate:it.rate,unit:it.unit||'nos',hsn:it.hsn||'',cost:''};mine.push(m);toast('Saved in my item list. Add your cost in the Cost tab.')}
+      it.mid=m.id;mineSave();return}
     else if(a==='del'){Q.items.splice(n,1)}
     else if(a==='dup'){Q.items.splice(n+1,0,clone(Q.items[n]))}
     else if(a==='col'){Q.items[n].col=!Q.items[n].col}
@@ -1175,6 +1197,11 @@ function lockRates(){document.querySelectorAll('#pRates input:not(#hySearch),#pR
 
 /* ---------- parties ---------- */
 let parties=[], sharedParties=[];
+let mine=[];
+function loadMine(){try{mine=JSON.parse(localStorage.getItem('ghq_mine')||'[]')}catch(e){mine=[]}}
+function mineSave(){try{localStorage.setItem('ghq_mine',JSON.stringify(mine))}catch(e){}_sy('syAuto');fillMine()}
+function fillMine(){const s=$('addMine');if(!s)return;s.innerHTML='<option value="">+ Add from my item list'+(mine.length?'':' (empty)')+'</option>'+mine.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+(m.rate?' - Rs '+esc(m.rate):'')+'</option>').join('')}
+function mineToItem(m){return{kind:'other',desc:m.name,qty:1,rate:m.rate||'',hsn:m.hsn||'',unit:m.unit||'nos',mid:m.id}}
 function loadParties(){try{parties=JSON.parse(localStorage.getItem('ghq_parties')||'[]')}catch(e){parties=[]}}
 function allParties(){return sharedParties.map(p=>Object.assign({shared:true},p)).concat(parties)}
 function renderParties(){
@@ -1519,7 +1546,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v29-costpw';
+const APP_BUILD='v30-mine';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1532,7 +1559,7 @@ async function boot(){
   bindForm();bindRates();fillForm();renderItems();renderSummary();renderRates();showVer(navigator.onLine);
   try{saved=JSON.parse(localStorage.getItem('ghq_saved')||'[]');renderSaved()}catch(e){}
   loadRates();regSW();
-  loadParties();renderParties();_sy('syBoot');
+  loadParties();loadMine();fillMine();renderParties();_sy('syBoot');
   fetch('parties.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)){sharedParties=j;renderParties()}}).catch(()=>{});
   $('btnSaveParty').onclick=saveParty;
   $('cName').addEventListener('focus',showPartyDd);$('cName').addEventListener('input',showPartyDd);
