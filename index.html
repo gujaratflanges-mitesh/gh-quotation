@@ -671,6 +671,7 @@ function drawingSVG(g,idx,total){
   // notes
   const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','OAL IS MEASURED FACE TO FACE OF STUB END SEALING FACES.'];
   if(lined)notes.push('PTFE LINER RUNS THROUGH STUB END AND IS FLARED (HEATED, FORMED, COOLED) OVER SEALING FACE AT BOTH ENDS.');
+  notes.push('WORKING PRESSURE AS PER HOSE SCHEDULE, AT 20 DEG C, WITH WELDED END FITTINGS (MANUFACTURER CATALOGUE).');
   notes.push('WHIP PROTECTION TO BE PROVIDED WITH EVERY HOSE.','METAL TAG WITH SIZE AND TAG NO. ON EACH HOSE.');
   s+=titleT(303,sy-2.5,'NOTES');let ny=sy+2;
   notes.forEach((n,i)=>{const w=[];let cur='';(i+1+'. '+n).split(' ').forEach(wd=>{if((cur+' '+wd).length>54){w.push(cur);cur='   '+wd}else cur=(cur?cur+' ':'')+wd});w.push(cur);w.forEach(l=>{s+=T(303,ny,l,2.0);ny+=2.9})});
