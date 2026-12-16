@@ -26,7 +26,7 @@ function cmdNorm(line){
    .replace(/\b(?:kimat|kimmat|kimt|kimmt|bhaav|bhav|dam|daam|price|rate)\b/g,'rate').replace(/\b(?:bhadu|bhada|bhadun|freight|cartage|transportation)\b/g,'transport').replace(/\b(?:chhut|chut|chhoot|disc|discnt)\b/g,'discount')
    .replace(/\b(?:dono|donon|dono\s*taraf|dono\s*side|be|bane|banne|banney|bey)\s+(?:taraf|side|baju|bau|bazu|tarf)\b/g,'both side').replace(/\b(?:ek|ak|1)\s+(?:taraf|baju|bazu|bau|tarf)\b/g,'ek baju')
    .replace(/\b(?:kadhi\s*nakh\w*|kadhi\s*nako|kadhi\s*do|kadh\s*do|kadho|hatao|hata\s*do|hatado|hatavo|hataavo|rem|rmv|cancel|bad\s*kar\w*)\b/g,'remove').replace(/\b(?:nakal|replica)\b/g,'copy').replace(/\b(?:chhelli|chelli|chhello|chello|chhella|aakhri|akhri|akhiri|last)\b/g,'last')
-   .replace(/\b(?:aitam|itam|aaitam|itm)\b/g,'item').replace(/\b(?:vadhavo|vadharo|umero)\b/g,'add');
+   .replace(/\b(?:aitam|itam|aaitam|itm)\b/g,'item').replace(/\b(?:vadhavo|umero)\b/g,'add');
   const OK=Object.keys(CMD_ORD).join('|');
   l=l.replace(/\b(\d+)\s*(?:st|nd|rd|th)\s+item\b/g,'item $1').replace(/\bitem\s+(?:no\.?|number|nang)\s*(\d+)/g,'item $1');
   l=l.replace(new RegExp('\\bitem\\s+('+OK+')\\b','g'),(m,w)=>'item '+CMD_ORD[w]).replace(new RegExp('\\b('+OK+')\\b(?:\\s+item\\b)?','g'),(m,w)=>'item '+CMD_ORD[w]);
@@ -74,7 +74,7 @@ function cmdTargets(l,n){ /* returns {idx:[...], rest, note} */
   return{idx:idx.filter(i=>i>=0&&i<n),rest:r,note,bad:idx.filter(i=>!(i>=0&&i<n)).map(i=>i+1)};
 }
 function cmdApply(text){
-  const log=[],lines=text.split(/\n|;|,(?=\s*(?:transport|discount|igst|cgst|sgst|trader|end user|customer|party)\b)/i).map(x=>x.trim()).filter(Boolean);
+  const log=[],lines=text.split(/\n|;|,(?=\s*(?:(?:transport|discount|igst|cgst|sgst|trader|end user|customer|party|e-?mail|address|gst(?:in)?\s*(?:no|number)|terms|payment|delivery|validity|ref(?:erence)?)\b|rate\s*\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%\s*(?:rate|vadhar|increase)))/i).map(x=>x.trim()).filter(Boolean);
   if(!lines.length)return['Type an instruction first.'];
   _cmdSnap=JSON.stringify(Q);
   const removeIdx=new Set();
@@ -82,6 +82,13 @@ function cmdApply(text){
     const line=cmdNorm(rawLine);const low=line.toLowerCase();let m;
     /* whole quotation instructions */
     if((m=rawLine.match(/^\s*(?:customer|party|name|naam)\s*[:=\-]?\s*(.+)$/i))&&!/\b(?:item|size|qty)\b/i.test(line)){Q.name=m[1].trim();fillForm();log.push('Customer name: '+Q.name);return}
+    if((m=low.match(/\btransport\s*(?:free|nathi|nil|zero|0)\b/))){Q.trans=0;fillForm();log.push('Transportation: none');return}
+    if((m=rawLine.match(/^\s*(?:e-?mail|mail|email\s*id)\s*[:=\-]?\s*([\w.+-]+@[\w.-]+\.[a-z]{2,})/i))){Q.email=m[1].toLowerCase();fillForm();log.push('Customer email: '+Q.email);return}
+    if((m=rawLine.match(/^\s*(?:address|addr|pata|સરનામું)\s*[:=\-]?\s*(.+)$/i))){Q.addr=m[1].trim();fillForm();log.push('Customer address set');return}
+    if((m=rawLine.match(/^\s*gst(?:in)?\s*(?:no\.?|number)?\s*[:=\-]?\s*([0-9A-Za-z]{15})\s*$/i))){Q.gst=m[1].toUpperCase();fillForm();log.push('Customer GSTIN: '+Q.gst);return}
+    if((m=rawLine.match(/^\s*(?:ref(?:erence)?|inquiry\s*ref|subject)\s*[:=\-]?\s*(.+)$/i))){Q.ref=m[1].trim();fillForm();log.push('Reference: '+Q.ref);return}
+    if((m=rawLine.match(/^\s*(?:terms|payment(?:\s*terms?)?|delivery|validity)\s*[:=\-]\s*(.+)$/i))){Q.terms=(Q.terms?Q.terms+'\n':'')+rawLine.trim();fillForm();log.push('Added to terms: '+rawLine.trim());return}
+    if(((m=low.match(/\b(?:rate\s*(?:increase|inc|vadhar\w*|up)|increase|vadhar\w*|inc)\s*(?:rate)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)\s*%?/))||(m=low.match(/(\d+(?:\.\d+)?)\s*%\s*(?:rate\s*)?(?:vadhar\w*|increase|inc|extra)/)))&&!/\bitem\b|\bbadha\b/.test(low)){Q.inc=parseFloat(m[1]);fillForm();log.push('Rate increase: '+Q.inc+'%');return}
     if((m=low.match(/\btransport(?:ation)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.trans=parseFloat(m[1]);fillForm();log.push('Transportation: Rs '+Q.trans);return}
     if((m=low.match(/\bdiscount\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.disc=parseFloat(m[1]);fillForm();log.push('Discount: '+Q.disc+'%');return}
     if(/^\s*igst\b/.test(low)){Q.gstMode='i';fillForm();log.push('GST type: IGST');return}

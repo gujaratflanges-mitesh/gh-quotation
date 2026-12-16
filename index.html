@@ -168,7 +168,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="panel">
     <h2>Inquiry to quotation</h2>
     <p class="note" style="margin:0 0 8px">Type or paste the inquiry, one hose per line. Example: <i>50NB 5m double braid 3 nos PTFE lined tag FH-101, FH-102</i></p>
-    <label>Inquiry text<textarea id="inqText" rows="5" placeholder="2 inch 3 mtr single braid 5 nos&#10;3&quot; 6m double braid 2 nos SS316 #300&#10;80 NB 5 m PTFE lined 4 nos"></textarea></label>
+    <label>Inquiry text<textarea id="inqText" rows="5" placeholder="Paste or type the customer inquiry in any language, one hose per line:&#10;2 inch 3 mtr single braid 5 nos&#10;3&quot; 6m double braid 2 nos SS316 #300&#10;80 NB 5 m PTFE lined 4 nos&#10;1/2&quot; R2 hydraulic 2 mtr 6 nos BSP"></textarea></label>
     <div class="row" style="margin-top:8px"><button class="btn pri sm" id="btnInq">Add items from text</button><button class="btn sm" id="btnInqRep">Replace items from text</button><button class="btn sm" id="btnInqClear">Clear</button></div>
     <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
       <b style="font-size:13px">Read an inquiry from a photo or PDF</b>
@@ -187,10 +187,10 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     <div style="margin-bottom:12px;padding:10px;border:1px dashed var(--line);border-radius:10px">
       <b style="font-size:13px">Instruction box</b>
       <p class="note" style="margin:3px 0 6px">Type what to change, the items change at once. Works offline. Example: <i>item 2 size 80, qty 5</i></p>
-      <textarea id="cmdText" rows="2" placeholder="item 2 size 80 nb, qty 5&#10;badha ma 316 karo&#10;item 3 kadhi nakho"></textarea>
+      <textarea id="cmdText" rows="2" placeholder="Tell me what to change, in any language, e.g.&#10;item 2 size 80 nb, qty 5&#10;badha ma 316 karo&#10;bija item ma length 5 fut&#10;transport 500, discount 5, rate 10% vadharo&#10;customer Shah Traders, email shah@gmail.com"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn pri sm" id="btnCmd">Do it</button><button class="btn sm hide" id="btnCmdUndo">Undo</button><button class="btn sm" id="btnCmdHelp">Examples</button></div>
       <div id="cmdMsg" class="note" style="margin-top:6px"></div>
-      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>AI (online):</b> type once <i>ai key: YOURKEY</i> (free Google Gemini key from aistudio.google.com); then instructions and the inquiry box are read by AI when internet is on, normal reader when offline. <i>ai off</i> / <i>ai on</i> to switch.<br><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
+      <div id="cmdHelp" class="note hide" style="margin-top:6px;line-height:1.6"><b>AI (online):</b> type once <i>ai key: YOURKEY</i> (free Google Gemini key from aistudio.google.com); then instructions and the inquiry box are read by AI when internet is on, normal reader when offline. <i>ai off</i> / <i>ai on</i> to switch.<br><b>Whole quotation:</b> <i>customer NAME</i>, <i>email x@y.com</i>, <i>address: ...</i>, <i>gst no 24...</i>, <i>transport 500</i> / <i>transport free</i>, <i>discount 5</i>, <i>rate 10% vadharo</i>, <i>payment terms: 50% advance</i>, <i>delivery: 2 weeks</i>. Use commas to give several at once.<br><b>Language:</b> English, Gujarati (ગુજરાતી), Hindi and Hinglish all work, e.g. <i>બીજી આઇટમ ની સાઇઝ 80 કરો</i>, <i>pehli item ma lambai 5 fut</i>, <i>badha ma 316 kari do</i>, <i>trija item kadhi nakho</i>.<br>
         <b>Items:</b> item 2 size 80 &middot; item 2 qty 5 &middot; item 1 length 2 m (or 600 mm, 3 ft) &middot; item 3 316 karo &middot; badha ma 300# &middot; item 2 double braid &middot; item 1 ptfe &middot; item 4 one side &middot; item 2 tag FH-101 &middot; item 2 rate 1500 (rate auto) &middot; item 3 copy &middot; item 5 kadhi nakho &middot; item 1,2 qty 10 &middot; item 1-3 size 50<br>
         <b>Hydraulic:</b> item 2 R2 &middot; item 2 size 3/4" &middot; item 2 wp 210<br>
         <b>Add:</b> add 50nb 5m double 3 nos<br>
@@ -1181,7 +1181,7 @@ function parseInquiry(text){
     const ends=/\b(?:one|1|single)\s*(?:side|end|sided)\b|\b1\s*s(?:ide)?\s*f\/?e\b|\bone\s*side\b/i.test(l)?'one':'both';
     l=l.replace(/\b(?:one|1|single)\s*(?:side|end|sided)\b/gi,' ').replace(/\bboth\s*(?:side|sides|end|ends)\b/gi,' ');
     let dn=0,len=0,qty=0,mm,chk=false,lu='m';
-    if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
+    if((mm=l.match(/\b(\d{2,3})\s*(?:nb|dn|n\.b\.?)\b/i)||l.match(/\b(?:dn|nb|n\.b\.?)\s*[-:]?\s*(\d{2,3})\b/i))&&DNS.includes(+mm[1])){dn=+mm[1];l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+\/\d+|\d+(?:[.]\d+)?(?:[- ]\d\/\d)?)\s*(?:"|''|inch(?:es)?|in\b)/i))&&INCH_DN[mm[1].replace(/\s+/,' ')]){dn=INCH_DN[mm[1].replace(/\s+/,' ')];l=l.replace(mm[0],' ')}
     if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:ft\b|feet\b|foot\b)/i))){len=parseFloat(mm[1])*0.3048;lu='ft';l=l.replace(mm[0],' ')}
     else if((mm=l.match(/(\d+(?:\.\d+)?)\s*(?:m\b|mtrs?\b|meters?\b|metres?\b)/i))){len=parseFloat(mm[1]);lu='m';l=l.replace(mm[0],' ')}
@@ -1277,7 +1277,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v19-aiinq';
+const APP_BUILD='v20-biz';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
