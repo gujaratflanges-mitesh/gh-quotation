@@ -5,7 +5,8 @@ const GM={tok:null,exp:0,msgs:[],cur:null,tc:null,next:null,page:0,tokens:[null]
 const GM_DEF='in:inbox -category:promotions -category:social -category:updates -category:forums';
 const GM_SCOPE='https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose';
 const GM_API='https://gmail.googleapis.com/gmail/v1/users/me/';
-function gmCid(){let v='';try{v=localStorage.getItem('ghq_gcid')||''}catch(e){}return (v||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.gClientId)||'').trim()}
+const GM_CID_DEF='1034911800961-prttipkekm6cklc8l67jrrttjmabudph.apps.googleusercontent.com'; /* public client id (not a secret): built in so sign-in never depends on the rates file loading */
+function gmCid(){let v='';try{v=localStorage.getItem('ghq_gcid')||''}catch(e){}return (v||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.gClientId)||GM_CID_DEF).trim()}
 function gmLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
   const e=document.createElement('script');e.src='https://accounts.google.com/gsi/client';e.async=true;e.onload=()=>res();e.onerror=()=>rej(new Error('Google sign-in could not load. Please connect to the internet.'));document.head.appendChild(e)})}
 /* must be called straight from a tap (no await before it) so the Google popup is not blocked */
