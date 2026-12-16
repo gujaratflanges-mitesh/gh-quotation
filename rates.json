@@ -1,5 +1,5 @@
 {
- "version": 22,
+ "version": 23,
  "updated": "16 Dec 2026",
  "rates": {
   "hose304": [
@@ -197,6 +197,62 @@
    320,
    440,
    550
+  ],
+  "fltD": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "fltE": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   100,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "fltF": [
+   null,
+   null,
+   null,
+   null,
+   110,
+   null,
+   170,
+   220,
+   null,
+   null,
+   null,
+   null
+  ],
+  "fltH": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
   ]
  },
  "set": {

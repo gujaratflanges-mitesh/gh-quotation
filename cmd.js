@@ -1,7 +1,7 @@
 /* Instruction box: type a short instruction (English / Gujarati mix) and the app changes the items. Works offline, no AI service. */
 let _cmdSnap=null;
 function itemSummary(it){
-  if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | #'+it.cls+(endsS(it).join('')!=='swsw'?' | '+endsS(it).join('+'):'')+' | '+it.qty+' nos';
+  if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | '+(typeof it.cls==='string'?'Table '+it.cls:'#'+it.cls)+(endsS(it).join('')!=='swsw'?' | '+endsS(it).join('+'):'')+' | '+it.qty+' nos';
   if(it.kind==='hyd')return hyDesc(it).join(' ')+' | '+it.qty+' nos';
   if(it.kind==='uhm')return 'UHMWPE hose '+(UH_LBL[it.sz]||'?')+' x '+fmtLen(it)+' | '+uhE(it.e1,it.fm)+(it.e1===it.e2?' both side':' + '+uhE(it.e2,it.fm))+' | '+it.qty+' nos';
   return (it.desc||'Item')+' | '+it.qty+' '+(it.unit||'nos');
@@ -51,6 +51,7 @@ function cmdOps(line){ /* returns {ops, rest} read from one instruction (without
   if(!take(/\b(?:size|dn)\s*[:=\-]?\s*(\d{2,3})\b/,mm=>{ops.dn=+mm[1]}))
     if(!take(/\b(\d{2,3})\s*(?:nb|dn)\b/,mm=>{ops.dn=+mm[1]}))
       take(/\b(?:size\s*)?(\d+(?:\.\d+\/\d+|[ -]\d\/\d|\/\d+|\.\d+)?)\s*(?:"|''|inch(?:es)?\b)/,mm=>{ops.inch=mm[1].replace(/\s+/,' ')});
+  take(/\btable\s*-?\s*([defh])\b/,mm=>{ops.cls=mm[1].toUpperCase()});
   take(/(?:#|\bclass|\bcl\.?)\s*(150|300)\b|\b(150|300)\s*#/,mm=>{ops.cls=+(mm[1]||mm[2])});
   if(take(/\b(?:bsp|female\s*thread(?:ed)?)\b/,()=>{ops.bsp=true}))take(/\b(?:ms|mild\s*steel)\b/,()=>{ops.bm='MS'});
   take(/\b(?:one|1)\s*side\b|\bek\s*baju\b/,()=>{ops.ends='one'});
@@ -125,7 +126,7 @@ function cmdApply(text){
       if(ops.moc&&isU){it.fm=ops.moc;ch.push('fittings '+ops.moc)}
       if(ops.braid&&isH){it.braid=ops.braid;ch.push(ops.braid+' braid')}
       if(ops.lined!=null&&isH){it.lined=ops.lined;ch.push(ops.lined?'PTFE lined':'plain hose')}
-      if(ops.cls&&isH){it.cls=ops.cls;ch.push('#'+ops.cls)}
+      if(ops.cls&&isH){it.cls=ops.cls;ch.push(typeof ops.cls==='string'?'Table '+ops.cls:'#'+ops.cls)}
       if(ops.ends&&isH&&!ops.bsp){it.ends=ops.ends;delete it.e1;delete it.e2;ch.push(ops.ends==='one'?'one side swivel + fixed flange':'both side swivel')}
       if(ops.bsp&&isH){const cur=endsOf(it);if(ops.ends==='one'){it.e1='bsp';it.e2=cur[1]==='bsp'?'sw':cur[1]}else{it.e1='bsp';it.e2='bsp'}it.ends='both';if(!it.bm)it.bm='SS304';ch.push(ops.ends==='one'?'one side BSP female':'both side BSP female')}
       if(ops.bm&&isH){it.bm=ops.bm;ch.push('BSP set MS')}

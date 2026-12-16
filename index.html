@@ -397,6 +397,7 @@ const ASME={"NPS": {"8": "1/4\"", "10": "3/8\"", "15": "1/2\"", "20": "3/4\"", "
 const DNS=[8,10,15,20,25,32,40,50,65,80,100,150];
 const DEF_RATES={
   hose304:[null,null,null,null,286,429,528,664,858,1106,1429,null], braid304:[null,null,null,null,118,166,210,287,419,595,691,null], hose316:[null,null,null,null,376,569,700,872,1054,1415,1853,null],
+  fltD:[null,null,null,null,null,null,null,null,null,null,null,null], fltE:[null,null,null,null,null,null,100,null,null,null,null,null], fltF:[null,null,null,null,110,null,170,220,null,null,null,null], fltH:[null,null,null,null,null,null,null,null,null,null,null,null],
   fl150_ms:[null,null,null,null,100,120,140,200,270,320,440,550], fl150_304:[null,null,null,null,320,500,520,750,1300,1350,1850,2800], fl150_316:[null,null,null,null,550,800,850,1300,1950,2500,3500,6300],
   fl300_304:[null,null,null,null,550,null,null,null,null,null,null,null], fl300_316:[null,null,null,null,null,null,null,null,null,null,null,null],
   stub304:[null,null,null,null,50,75,80,130,150,180,280,490], stub316:[null,null,null,null,70,100,110,180,240,280,400,650],
@@ -450,7 +451,9 @@ function endsOf(it){if(it.e1||it.e2)return[it.e1||'sw',it.e2||'sw'];return it.en
 const isPf=(it,k)=>!!(it['p'+k]||(it.psup&&it['p'+k]===undefined));
 function effEnds(it){return endsOf(it).map((t,k)=>(t==='sw'||t==='fx')&&isPf(it,k+1)?'pf':t)}
 function endsS(it){return effEnds(it).sort((x,y)=>END_RANK[x]-END_RANK[y])}
-const flMoc=it=>(it.fmat==='MS'||it.fmat==='SS304'||it.fmat==='SS316')?it.fmat:(it.moc==='SS316'?'SS316':'SS304');
+const isTbl=it=>typeof it.cls==='string'&&/^[DEFH]$/.test(it.cls);
+const clsTxt=c=>/^[DEFH]$/.test(c)?'Table '+c:'Class '+c;
+const flMoc=it=>isTbl(it)?'MS':(it.fmat==='MS'||it.fmat==='SS304'||it.fmat==='SS316')?it.fmat:(it.moc==='SS316'?'SS316':'SS304');
 const stMoc=it=>flMoc(it)==='MS'?'SS304':flMoc(it);
 const flLabel=m=>m==='MS'?'MS':mocLabel(m);
 const bmLabel=m=>m==='MS'?'MS':mocLabel(m||'SS304');
@@ -467,7 +470,8 @@ function calcHose(it){
   if(nFl){
     const fm=flMoc(it),sm=stMoc(it);
     if(fm==='MS'){
-      if(it.cls===300)miss.push('MS flange #300 rate');else flange=pick('fl150_ms','MS flange #150 rate');
+      if(isTbl(it))flange=pick('flt'+it.cls,'MS flange Table '+it.cls+' rate');
+      else if(it.cls===300)miss.push('MS flange #300 rate');else flange=pick('fl150_ms','MS flange #150 rate');
     }else{
       const fl300=it.cls===300?R[fm==='SS316'?'fl300_316':'fl300_304'][i]:null;
       flange=(fl300!=null&&fl300!==''&&num(fl300)>0)?num(fl300):pick(fm==='SS316'?'fl150_316':'fl150_304','flange rate');
@@ -537,7 +541,7 @@ function words(n){
 
 /* ---------- item text ---------- */
 function endText(it,ml){
-  const E=endsS(it);const isF=x=>x==='sw'||x==='fx';const fm=flMoc(it),cl=' (Class '+it.cls+', '+(fm==='MS'?'MS Flange, SS 304 Stub End':(it.fmat?flLabel(fm):ml))+')';
+  const E=endsS(it);const isF=x=>x==='sw'||x==='fx';const fm=flMoc(it),cl=' ('+clsTxt(it.cls)+', '+(fm==='MS'?'MS Flange, SS 304 Stub End':(it.fmat?flLabel(fm):ml))+')';
   const T1={pf:'Plain Hose End (Flange & Stub End supplied by Party)',sw:'Swivel Flange with Long Stub End',fx:'Fixed Flange',bsp:'BSP Female Swivel Nut with Weld Nipple ('+bmLabel(it.bm)+')',oth:'Other Connection'+(it.xt?': '+it.xt:'')};
   if(E[0]===E[1])return 'Both Side '+T1[E[0]]+(isF(E[0])?cl:'');
   if(isF(E[0])&&isF(E[1]))return 'One Side '+T1[E[0]]+' and One Side '+T1[E[1]]+cl;
@@ -576,7 +580,7 @@ function itemLines(){ // rows for quotation
 }
 function groups(){
   const g={};
-  mergedItems().filter(i=>i.kind==='hose'&&!effEnds(i).includes('pf')&&lineInfo(i).unit!=null).forEach(it=>{
+  mergedItems().filter(i=>i.kind==='hose'&&!effEnds(i).includes('pf')&&!isTbl(i)&&lineInfo(i).unit!=null).forEach(it=>{
     const E=endsS(it);const bm=E.includes('bsp')?(it.bm||'SS304'):'';const k=[it.lined?1:0,it.moc,it.cls,E.join(''),bm,flMoc(it)].join('|');(g[k]=g[k]||{lined:it.lined,moc:it.moc,fm:flMoc(it),cls:it.cls,e1:E[0],e2:E[1],bm,one:E[0]==='sw'&&E[1]==='fx',items:[]}).items.push(it)});
   return Object.values(g);
 }
@@ -611,7 +615,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       endUi(it)+
-      '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
+      '<label>Flange class<select data-f="cls">'+opt([150,300,'D','E','F','H'],it.cls,c=>/^[DEFH]$/.test(c)?'Table '+c:'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
       '<label>Rate override (Rs)<input data-f="override" type="number" step="10" min="0" inputmode="decimal" placeholder="auto" value="'+esc(it.override)+'"></label></div>';
@@ -1298,7 +1302,7 @@ function bindForm(){
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
-    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='cls')v=+v;
+    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
@@ -1348,7 +1352,7 @@ $('savedList').addEventListener('click',async e=>{const b=e.target.closest('butt
     try{if(db&&!b.dataset.d.startsWith('L'))await db.doc('quotes/'+b.dataset.d).delete();else{saved=saved.filter(x=>x.id!==b.dataset.d);localStorage.setItem('ghq_saved',JSON.stringify(saved));_sy('syTomb',b.dataset.d);renderSaved()}}catch(er){toast('Could not delete')}}});
 
 /* ---------- rates tab ---------- */
-const RT=[['hose304','SS304 hose /m'],['braid304','SS304 braid only /m'],['hose316','SS316 hose /m'],['fl150_304','SS304 flange 150#'],['fl150_316','SS316 flange 150#'],['fl150_ms','MS flange 150#'],['fl300_304','SS304 flange 300#'],['fl300_316','SS316 flange 300#'],['stub304','SS304 stub end Sch10'],['stub316','SS316 stub end Sch10'],['labour','Hose labour / hose']];
+const RT=[['hose304','SS304 hose /m'],['braid304','SS304 braid only /m'],['hose316','SS316 hose /m'],['fl150_304','SS304 flange 150#'],['fl150_316','SS316 flange 150#'],['fl150_ms','MS flange 150#'],['fltD','MS flange Table D'],['fltE','MS flange Table E'],['fltF','MS flange Table F'],['fltH','MS flange Table H'],['fl300_304','SS304 flange 300#'],['fl300_316','SS316 flange 300#'],['stub304','SS304 stub end Sch10'],['stub316','SS316 stub end Sch10'],['labour','Hose labour / hose']];
 function renderRates(){
   const R=CFG.rates;setTimeout(lockRates,0);
   try{const U=uhm();$('uhTbl').innerHTML='<tr><th>Size</th><th>Hose /m</th><th>SS304 SMS union</th><th>SS304 flange #150</th><th>SS316 SMS union</th><th>SS316 flange #150</th></tr>'+U.sizes.map((z,i)=>'<tr><td><b>'+UH_LBL[z]+'</b></td><td>'+U.hose[i]+'</td><td>'+U.sms[i]+'</td><td>'+U.fl150[i]+'</td><td>'+(U.sms316?U.sms316[i]:'-')+'</td><td>'+(U.fl150_316?U.fl150_316[i]:'-')+'</td></tr>').join('')}catch(e){}
@@ -1626,7 +1630,7 @@ function parseInquiry(text){
     const tagRe=/\b[A-Z]{1,3}-?[A-Z]{0,3}-?\d{3,6}(?:[\/\-]\d+)?\b/g;
     const tagTok=(l.match(tagRe)||[]).filter(x=>!/^(SS|CS|MS|AISI|IS|DN|NB)-?\d+$/i.test(x));
     const moc=/\b(?:ss|aisi|sus)?\s*-?\s*316/i.test(l)?'SS316':'SS304';
-    const cls=/(#\s*300|300\s*#|class\s*300|300\s*lbs?|cl\.?\s*300|asa\s*300)/i.test(l)?300:150;
+    const tbm=l.match(/\btable\s*-?\s*([defh])\b/i);const cls=tbm?tbm[1].toUpperCase():(/(#\s*300|300\s*#|class\s*300|300\s*lbs?|cl\.?\s*300|asa\s*300)/i.test(l)?300:150);
     const double=/\b(double|dwb|db|2\s*(?:wire\s*)?braid)/i.test(l);
     const lined=/ptfe|lined|lining/i.test(l);
     /* material grade and flange class numbers are not sizes, lengths or quantities */
@@ -1661,7 +1665,7 @@ function parseInquiry(text){
   if(G.length){const g=G.join(' ');items.forEach(i=>{if(i.kind!=='hose')return;
     if(/\b316/.test(g))i.moc='SS316';else if(/\b304/.test(g))i.moc='SS304';
     if(/\bdouble\b/i.test(g))i.braid='Double';if(/ptfe|lined/i.test(g))i.lined=true;
-    const cm=g.match(/(?:#|class\s*)(150|300)|(150|300)\s*#/i);if(cm)i.cls=+(cm[1]||cm[2]);
+    const cm=g.match(/(?:#|class\s*)(150|300)|(150|300)\s*#/i);if(cm)i.cls=+(cm[1]||cm[2]);const tm2=g.match(/\btable\s*-?\s*([defh])\b/i);if(tm2)i.cls=tm2[1].toUpperCase();
     if(/\bbsp\b|female|thread/i.test(g)){i.e1='bsp';i.e2=/one\s*side|1\s*side/i.test(g)?(i.e2&&i.e2!=='bsp'?i.e2:'sw'):'bsp';i.ends='both';i.bm=/\bms\b|mild\s*steel/i.test(g)?'MS':(/316/.test(g)?'SS316':(i.bm||'SS304'))}
   })}
   return{items,bad};
@@ -1737,7 +1741,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v39b-partyend';
+const APP_BUILD='v40-tables';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
