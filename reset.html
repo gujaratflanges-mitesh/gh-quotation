@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Repair Quotation app</title>
+<style>body{font:16px system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#16294d;color:#fff;text-align:center;padding:20px}b{font-size:20px}p{opacity:.85}</style></head>
+<body><div><b id="t">Repairing app files...</b><p id="s">Saved quotations, parties and settings are not touched.</p></div>
+<script>
+(async()=>{
+  const lim=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
+  try{const r=await lim(navigator.serviceWorker.getRegistrations(),3000);if(r)await lim(Promise.all(r.map(x=>x.unregister().catch(()=>{}))),3000)}catch(e){}
+  try{const k=await lim(caches.keys(),3000);if(k)await lim(Promise.all(k.map(x=>caches.delete(x))),3000)}catch(e){}
+  document.getElementById('t').textContent='Done. Opening the app...';
+  setTimeout(()=>location.replace('./?r='+Date.now()),800);
+})();
+</script></body></html>
