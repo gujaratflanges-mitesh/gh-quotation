@@ -235,10 +235,6 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
     <div class="row" style="margin-top:12px">
       <button class="btn sm" id="btnSaveParty">Save this party</button>
       <button class="btn sm" id="btnGstOpen">Fill from GST certificate or text</button>
-      <button class="btn sm" id="btnGstFetch" title="Type the GSTIN above, then tap: checks it and fetches name and address online">Fetch party from GSTIN (online)</button>
-      <button class="btn sm" id="btnGstWeb" title="Opens a free GST search page for this GSTIN. Copy the result and paste it in 'Fill from GST certificate or text'">Free GST search (web)</button>
-      <button class="btn sm" id="btnGstGov" title="Official GST portal search (free, needs captcha)">GST portal</button>
-      <span class="note" id="gstFetchMsg" style="flex:1 1 100%"></span>
     </div>
     <div id="gstBox" class="hide" style="margin-top:12px">
       <div id="gstChips"></div>
@@ -1784,7 +1780,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v42-aicard';
+const APP_BUILD='v42b-aicard';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1808,9 +1804,6 @@ async function boot(){
     if(b.dataset.chip==='clr'){Q.name='';box._first=true;fillForm();draftSave();return}
     let x=box._lines[+b.dataset.chip];x=x.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w).join(' ');
     Q.name=box._first?x:((Q.name||'')+' '+x).trim();box._first=false;fillForm();draftSave()});
-  $('btnGstFetch').onclick=gstFetch;
-  $('btnGstWeb').onclick=()=>{const g=($('cGst').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!gstValid(g)){$('gstFetchMsg').textContent='Type a correct 15 character GSTIN first.';return}window.open('https://gst.getbusiness.co.in/index.php?gstin='+g,'_blank','noopener');$('gstBox').classList.remove('hide');$('gstFetchMsg').textContent='Free page opened. Select and copy the details shown there, come back, paste in the box below ("Paste GST details") and tap Read and fill.'};
-  $('btnGstGov').onclick=()=>{const g=($('cGst').value||'').trim();try{navigator.clipboard&&g&&navigator.clipboard.writeText(g)}catch(e){}window.open('https://services.gst.gov.in/services/searchtp','_blank','noopener');$('gstFetchMsg').textContent='Official GST portal opened'+(g?' (GSTIN copied, just paste it there)':'')+'. Copy the result text and paste it in the box below.'};
   $('btnGstOpen').onclick=()=>$('gstBox').classList.toggle('hide');
   $('btnGstRead').onclick=async()=>{const m=$('gstMsg');const f=$('gstFile').files[0];let t=$('gstText').value;
     if(f&&(f.type||'').startsWith('image/')&&typeof cmdAiOn==='function'&&cmdAiOn()&&typeof geminiCardRead==='function'){
