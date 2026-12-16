@@ -88,6 +88,23 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .panel>h2{background:var(--pcbg);margin:-16px -16px 14px -16px;padding:10px 16px;border-radius:4px 8px 0 0;border-bottom:1px solid var(--pc)}
 .advrow{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px;align-items:end;margin-bottom:8px}
 @media(max-width:600px){.advrow{grid-template-columns:1fr 1fr}.advrow label:nth-child(3){grid-column:1/-1}}
+/* collapsible sections, item totals block, drag handle */
+.panel>h2{cursor:pointer;user-select:none}
+.panel>h2::after{content:'\25BE';margin-left:auto;opacity:.55;font-size:14px}
+.panel.collapsed>h2::after{content:'\25B8'}
+.panel.collapsed>*:not(h2){display:none!important}
+.panel.collapsed>h2{margin-bottom:-6px;border-bottom:0}
+.item .grip{cursor:grab;color:#fff;opacity:.8;font-size:18px;line-height:1;padding:0 4px;user-select:none}
+.item.dragging{opacity:.45}
+.item.over-top{box-shadow:0 -5px 0 0 var(--accent)}
+.item.over-bottom{box-shadow:0 5px 0 0 var(--accent)}
+.ittot{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:flex-start;margin-top:16px;padding:14px;border:2px solid var(--navy);border-radius:10px;background:var(--soft)}
+.ittot-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;flex:1 1 360px}
+.ittot-ctl .wide{grid-column:1/-1}
+.ittot-sum{flex:0 0 300px;max-width:100%}
+.ittot-sum dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0 0 8px}
+.ittot-sum dt{color:var(--muted)}.ittot-sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.ittot-sum .tot{font:700 22px var(--f-head);text-align:right;font-variant-numeric:tabular-nums;border-top:2px solid var(--navy);padding-top:8px}
 /* computer: one item = one line, price at the end (like a billing grid) */
 @media(min-width:1000px){
   .wrap{max-width:1760px}
@@ -118,7 +135,16 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item .calc{flex:0 0 180px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:8px 12px;border-top:0;border-left:1px dashed var(--line);background:var(--soft)}
   .item.col .sumline{padding:12px;flex:1}
   .item label{font-size:10px}
+  .item .hd{flex:0 0 190px}
+  .item .calc{flex:0 0 165px}
+  .item .fields,.item.k-hose .fields{overflow:visible;flex-wrap:wrap}
+  .item .hd .btn{padding:3px 7px}
   .item input,.item select{padding:5px 5px;font-size:12px}
+}
+@media(min-width:1250px){
+  .item.k-hose .fields{flex-wrap:nowrap}
+  .item.k-hose .fields>label{min-width:0!important}
+  .item.k-hose .fields input,.item.k-hose .fields select{padding:5px 3px;font-size:11.5px;text-overflow:ellipsis}
 }
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--field);color:var(--muted);font:600 12px var(--f-body);padding:6px 10px;cursor:pointer}
@@ -190,10 +216,6 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <label class="w2">Project / inquiry reference<input id="cRef"></label>
       <label>Client type<select id="cType"><option value="Trader">Trader (20% margin)</option><option value="End User">End user (30% margin)</option></select></label>
       <label>Rate increase %<input id="cInc" type="number" step="0.1" min="0" inputmode="decimal"></label>
-      <label>Transportation, lump sum (Rs)<input id="cTrans" type="number" step="1" min="0" inputmode="decimal"></label>
-      <label>Discount %<input id="cDisc" type="number" step="0.1" min="0" inputmode="decimal"></label>
-      <label>GST type<select id="cGstMode"><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
-      <label class="w2">Payment terms / delivery / validity (optional)<input id="cTerms" placeholder="e.g. 50% advance, balance before dispatch. Delivery 3-4 weeks. Valid 15 days"></label>
     </div>
     <div class="row" style="margin-top:12px">
       <button class="btn sm" id="btnSaveParty">Save this party</button>
@@ -245,6 +267,15 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <button class="btn pri" id="addHose">+ Add SS hose</button>
       <button class="btn" id="addHyd">+ Add hydraulic hose</button>
       <button class="btn" id="addOther">+ Add other item (coupling, fitting)</button>
+    </div>
+    <div class="ittot" id="itemTotals">
+      <div class="ittot-ctl">
+        <label>Transportation, lump sum (Rs)<input id="cTrans" type="number" step="1" min="0" inputmode="decimal"></label>
+        <label>Discount %<input id="cDisc" type="number" step="0.1" min="0" inputmode="decimal"></label>
+        <label>GST type<select id="cGstMode"><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
+        <label class="wide">Payment terms / delivery / validity (optional)<input id="cTerms" placeholder="e.g. 50% advance, balance before dispatch. Delivery 3-4 weeks. Valid 15 days"></label>
+      </div>
+      <div class="ittot-sum"><dl id="itDl"></dl><div class="tot" id="itTot"></div></div>
     </div>
   </div>
 
@@ -510,9 +541,9 @@ function renderItems(){
   const box=$('items');
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
-    const head='<div class="hd"><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
+    const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
       '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':'<span class="chip">Other item</span>'))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
-      '<span style="flex:1"></span><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
+      '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
       body='<div class="fields">'+
@@ -563,6 +594,7 @@ function renderSummary(){
   else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
   $('sumDl').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
+  if($('itDl')){$('itDl').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');$('itTot').textContent='Total  Rs '+inr(T.total)}
   $('sumTot').textContent='Rs '+inr(T.total);
   $('barTot').textContent='Rs '+inr0(T.total);
   const margin=T.sub-T.cost;
@@ -997,7 +1029,19 @@ function bindForm(){
     else if(a==='del'){Q.items.splice(n,1)}
     else if(a==='dup'){Q.items.splice(n+1,0,clone(Q.items[n]))}
     else if(a==='col'){Q.items[n].col=!Q.items[n].col}
+    else if(a==='up'){if(n>0){const t=Q.items[n];Q.items[n]=Q.items[n-1];Q.items[n-1]=t}}
+    else if(a==='down'){if(n<Q.items.length-1){const t=Q.items[n];Q.items[n]=Q.items[n+1];Q.items[n+1]=t}}
     renderItems();renderSummary();draftSave()});
+  /* drag an item by its grip and drop it where it should go */
+  let dragFrom=-1;const clearDrag=()=>box.querySelectorAll('.item').forEach(x=>x.classList.remove('dragging','over-top','over-bottom'));
+  box.addEventListener('dragstart',e=>{const g=e.target.closest&&e.target.closest('.grip');if(!g){return}const card=g.closest('.item');dragFrom=+card.dataset.n;try{e.dataTransfer.setData('text/plain',String(dragFrom));e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(card,24,24)}catch(_){}setTimeout(()=>card.classList.add('dragging'),0)});
+  box.addEventListener('dragover',e=>{if(dragFrom<0)return;e.preventDefault();const c=e.target.closest('.item');box.querySelectorAll('.item').forEach(x=>x.classList.remove('over-top','over-bottom'));if(!c)return;const r=c.getBoundingClientRect();c.classList.add(e.clientY<r.top+r.height/2?'over-top':'over-bottom')});
+  box.addEventListener('drop',e=>{if(dragFrom<0)return;e.preventDefault();const c=e.target.closest('.item');if(c){const r=c.getBoundingClientRect();let to=+c.dataset.n+(e.clientY<r.top+r.height/2?0:1);const it=Q.items.splice(dragFrom,1)[0];if(to>dragFrom)to--;Q.items.splice(to,0,it);}dragFrom=-1;clearDrag();renderItems();renderSummary();draftSave()});
+  box.addEventListener('dragend',()=>{dragFrom=-1;clearDrag()});
+  /* every section can be collapsed by clicking its heading */
+  let cl=[];try{cl=JSON.parse(localStorage.getItem('ghq_coll')||'[]')}catch(_){}
+  document.querySelectorAll('.panel>h2').forEach(h=>{const p=h.parentElement,key=h.textContent.trim();if(cl.includes(key))p.classList.add('collapsed');
+    h.addEventListener('click',e=>{if(e.target.closest('button,input,select,a'))return;p.classList.toggle('collapsed');const k=h.textContent.trim();const i=cl.indexOf(k);if(p.classList.contains('collapsed')){if(i<0)cl.push(k)}else if(i>=0)cl.splice(i,1);try{localStorage.setItem('ghq_coll',JSON.stringify(cl))}catch(_){}})});
   $('upFiles').addEventListener('change',async e=>{for(const f of e.target.files){uploads.push({name:f.name,type:f.type,data:await f.arrayBuffer()})}e.target.value='';renderUploads()});
   $('upList').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b){uploads.splice(+b.dataset.u,1);renderUploads()}});
   $('pvClose').onclick=()=>{$('pdfView').classList.add('hide');document.body.style.overflow='';$('pvBody').innerHTML=''};
@@ -1382,7 +1426,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v25c-safe';
+const APP_BUILD='v26-layout';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
