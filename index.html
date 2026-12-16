@@ -1157,7 +1157,9 @@ function fixOcr(l){return l.replace(/\b[lI](?=\s*(?:FT|feet)\b)/g,'1').replace(/
 const INCH_DN={'1/4':8,'0.25':8,'3/8':10,'0.375':10,'1/2':15,'0.5':15,'3/4':20,'0.75':20,'1':25,'1.25':32,'1-1/4':32,'1 1/4':32,'1.5':40,'1-1/2':40,'1 1/2':40,'2':50,'2.5':65,'2-1/2':65,'2 1/2':65,'3':80,'4':100,'6':150};
 function parseInquiry(text){
   const items=[],bad=[];
-  let rows=text.split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+  let rows=text.split(/\n|;|\.{3,}|\u2026/).map(x=>x.trim().replace(/^[,.\s]+|[,\s]+$/g,'')).filter(Boolean);
+  /* a general sentence such as "all hoses are SS304 ... both side MS BSP female" applies to every hose */
+  let _gp=false;const G=[];rows=rows.filter(x=>{if((_gp||/\b(?:all|every|sabhi|badha|saghla|sagla)\b/i.test(x))&&!/\d\s*(?:mm|"|''|inch|nb|dn|m\b|mtrs?|nos?|pcs?|pics?)\b/i.test(x)){G.push(x);_gp=true;return false}_gp=false;return true});
   if(rows.some(x=>/^\d{1,2}\s*[.)]\s+\S/.test(x))){ /* numbered list: lines that wrap belong to the previous number */
     const m=[];rows.forEach(x=>{if(/^\d{1,2}\s*[.)]\s+\S/.test(x)||!m.length)m.push(x);else m[m.length-1]+=' '+x});rows=m.map(x=>x.replace(/^\d{1,2}\s*[.)]\s+/,''));
   }
@@ -1205,6 +1207,12 @@ function parseInquiry(text){
     const bspM=/\bbsp\b|female\s*thread|\bthreaded\b/i.test(raw);const e1=bspM?'bsp':undefined,e2=bspM?(/flange|flg/i.test(raw)?'sw':'bsp'):undefined;const bm=/\bms\b|mild\s*steel/i.test(raw)?'MS':'SS304';
     items.push({kind:'hose',lined,moc,lu,ends,e1,e2,bm:bspM?bm:undefined,dn,len,braid:double?'Double':'Single',qty:qty||1,cls,spec,tags,override:'',src:'inq',chk:chk||!qty});
   });
+  if(G.length){const g=G.join(' ');items.forEach(i=>{if(i.kind!=='hose')return;
+    if(/\b316/.test(g))i.moc='SS316';else if(/\b304/.test(g))i.moc='SS304';
+    if(/\bdouble\b/i.test(g))i.braid='Double';if(/ptfe|lined/i.test(g))i.lined=true;
+    const cm=g.match(/(?:#|class\s*)(150|300)|(150|300)\s*#/i);if(cm)i.cls=+(cm[1]||cm[2]);
+    if(/\bbsp\b|female|thread/i.test(g)){i.e1='bsp';i.e2=/one\s*side|1\s*side/i.test(g)?(i.e2&&i.e2!=='bsp'?i.e2:'sw'):'bsp';i.ends='both';i.bm=/\bms\b|mild\s*steel/i.test(g)?'MS':(/316/.test(g)?'SS316':(i.bm||'SS304'))}
+  })}
   return{items,bad};
 }
 function runInquiry(replace,fromPhoto){
