@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flange rate calculator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#00a86b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flange Rate">
+<meta name="claude:search" content="A flange price calculator: type the plate rate per kg for SS304, SS316 and MS, and it works out each flange's weight and final rate per piece. Covers ANSI #150 and #300, BS 10 Table D, E, F and H, PN10, PN16 and custom flanges, with editable thickness per size. Green, pink and black blocks like a medicine box, with a full size-wise rate list you can copy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eafaf2);--em:#00a86b;--emd:light-dark(#007a4e,#3ddc9b);--pk:light-dark(#ffd6e0,#4a2431);--blk:light-dark(#0b0b0b,#000);--mute:light-dark(#5a5a5a,#9cbcad);--line:light-dark(#e4e4e4,#17382a);--card:light-dark(#f5f5f5,#0a2119);--in:light-dark(#fff,#0d281e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--in);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:1px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--em);color:#fff;padding:22px 0 20px}
+.top h1{font-size:clamp(32px,6vw,50px)}
+.top p{margin:6px 0 16px;max-width:62ch;opacity:.95}
+.rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rt{border-radius:12px;padding:10px 12px}
+.rt label{color:inherit;opacity:.85;font-weight:700;font-size:14px}
+.rt input{font-size:20px;font-weight:800;border:0}
+.r1{background:#fff;color:#0b0b0b}.r1 input{background:#eafaf2;color:#0b0b0b}
+.r2{background:#ffd6e0;color:#0b0b0b}.r2 input{background:#fff;color:#0b0b0b}
+.r3{background:#0b0b0b;color:#fff}.r3 input{background:#222;color:#fff}
+.sample{font-size:13px;margin-top:8px;opacity:.9}
+.inst{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;font-size:14px}.inst button{background:#0b0b0b;color:#fff}
+@media(max-width:520px){.rt input{font-size:17px;padding:8px}.rates{gap:6px}.rt{padding:8px}}
+</style>
+<header class="top"><div class="w">
+  <h1>Flange rate calculator</h1>
+  <p>Plate rate per kg nakho — darek flange no weight ane final rate per piece tarat. ANSI #150, #300, BS 10 Table D, E, F, H, PN10, PN16 ane custom flange.</p>
+  <div class="rates">
+    <div class="rt r1"><label for="r_ss304">SS304 ₹/kg</label><input id="r_ss304" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="rt r2"><label for="r_ss316">SS316 ₹/kg</label><input id="r_ss316" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="rt r3"><label for="r_ms">MS ₹/kg</label><input id="r_ms" type="number" inputmode="decimal" min="0" step="any"></div>
+  </div>
+  <div class="inst" id="inst" hidden><button type="button" id="instBtn">Install app</button><span id="instTip"></span></div>
+  <div class="sample">Starting rates are sample values — type your own plate rates. Saved on this device.</div>
+</div></header>
+
+<style>
+.calc{padding:22px 0 8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.chips button{flex:none;background:var(--card);border:1.5px solid var(--line);min-height:40px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--blk);color:#fff;border-color:var(--blk)}
+.cg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-top:14px}
+@media(max-width:820px){.cg{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.form .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute);margin-top:3px}
+.mod{border-color:var(--em)!important;background:light-dark(#eafaf2,#0f3324)!important}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--em)}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.res{grid-template-columns:minmax(0,1fr)}}
+.mc{border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.mc .nm{font-weight:800;font-size:15px}
+.mc .pr{font-size:clamp(30px,4.4vw,42px);font-weight:800;line-height:1.05}
+.mc .sm{font-size:13px;opacity:.85}
+.mc .tot{margin-top:6px;font-weight:700}
+.m1{background:var(--em);color:#fff}.m2{background:#ffd6e0;color:#0b0b0b}.m3{background:#0b0b0b;color:#fff}
+.dim{margin-top:12px;font-size:14px;color:var(--mute)}
+.dim b{color:var(--ink)}
+</style>
+<section class="calc"><div class="w">
+  <div class="chips" id="chips" role="group" aria-label="Flange standard"></div>
+  <div class="cg">
+    <div class="form" id="form">
+      <div class="full" id="szWrap"><label for="size">Size</label><select id="size"></select></div>
+      <div class="full" id="cuWrap" hidden>
+        <div class="form">
+          <div><label for="c_od">OD (mm)</label><input id="c_od" type="number" inputmode="decimal" step="any"></div>
+          <div><label for="c_id">Bore / ID (mm)</label><input id="c_id" type="number" inputmode="decimal" step="any"></div>
+          <div><label for="c_pcd">PCD (mm)</label><input id="c_pcd" type="number" inputmode="decimal" step="any"></div>
+          <div><label for="c_n">No. of holes</label><input id="c_n" type="number" inputmode="numeric" step="1" min="0"></div>
+          <div><label for="c_h">Hole dia (mm)</label><input id="c_h" type="number" inputmode="decimal" step="any"></div>
+        </div>
+      </div>
+      <div><label for="thk">Thickness (mm)</label><input id="thk" type="number" inputmode="decimal" step="any"><div class="hint" id="thkHint"></div></div>
+      <div id="boreWrap"><label for="bore">Bore / ID (mm)</label><input id="bore" type="number" inputmode="decimal" step="any"><div class="hint" id="boreHint"></div></div>
+      <div><label for="qty">Qty (nos)</label><input id="qty" type="number" inputmode="numeric" min="1" step="1"></div>
+      <div><label class="chk"><input type="checkbox" id="blind"> Blind flange (no bore)</label></div>
+    </div>
+    <div>
+      <div class="res" id="res"></div>
+      <div class="dim" id="dim"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.set{padding:10px 0}
+details{background:var(--card);border-radius:12px;padding:4px 14px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:4px 0 14px}
+.note{font-size:13px;color:var(--mute);padding-bottom:12px;max-width:80ch}
+</style>
+<section class="set"><div class="w">
+  <details id="det">
+    <summary>Costing settings — weight basis, labour, margin, rounding</summary>
+    <div class="sg">
+      <div><label for="basis">Weight charged on</label><select id="basis"><option value="sq">Square plate (OD × OD)</option><option value="ci">Circle blank (OD)</option><option value="fi">Finished flange weight</option></select></div>
+      <div><label for="allow">Cutting allowance per side (mm)</label><input id="allow" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="labKg">Labour / machining ₹ per kg</label><input id="labKg" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="labPc">Labour / drilling ₹ per piece</label><input id="labPc" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="scrap">Scrap credit ₹ per kg</label><input id="scrap" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="mar">Profit margin %</label><input id="mar" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="rnd">Rounding of final rate</label><select id="rnd"><option value="up">Round UP to 10</option><option value="near">Nearest 10</option><option value="no">No rounding</option></select></div>
+    </div>
+    <div class="note">Final rate = charged weight × plate rate + labour per kg × charged weight + labour per piece − scrap credit (charged weight − finished weight) × scrap rate, then margin %, then rounding. Density: MS 7.85, SS304 7.93, SS316 7.98 g/cc.</div>
+  </details>
+</div></section>
+
+<style>
+.list{padding:18px 0 40px}
+.lh{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:10px}
+.lh h2{font-size:clamp(24px,3.6vw,34px)}
+.lc{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.lc .f{width:150px}
+.b1{background:var(--em);color:#fff}.b2{background:var(--card);border:1.5px solid var(--line)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:700;position:sticky;top:0;background:var(--bg)}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+td input{width:84px;min-height:38px;padding:6px 8px;text-align:right}
+td.p{font-weight:800}
+td.p1{color:var(--emd)}
+.msg{font-size:14px;color:var(--emd);min-height:20px}
+@media(max-width:600px){td input{width:110px}.stack tr{border-bottom:2px solid var(--line)}.stack td:first-child{font-size:17px;padding-inline-start:0}.stack td:first-child::before{display:none}}
+.foot{font-size:13px;color:var(--mute);margin-top:14px;max-width:85ch}
+</style>
+<section class="list"><div class="w">
+  <div class="lh">
+    <h2 id="lt">Rate list</h2>
+    <div class="lc">
+      <div class="f"><label for="allThk">Same thickness for all (mm)</label><input id="allThk" type="number" inputmode="decimal" step="any" placeholder="Standard"></div>
+      <button class="b2" id="reset" type="button">Reset thickness</button>
+      <button class="b1" id="copy" type="button">Copy rate list</button>
+    </div>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div id="lw" class="scroll"><table class="stack"><thead><tr><th>Size</th><th>OD</th><th>Thk mm</th><th>PCD</th><th>Holes</th><th>Wt kg*</th><th>SS304 ₹</th><th>SS316 ₹</th><th>MS ₹</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="foot">* Charged weight for SS304 (as per weight basis in settings). Green thickness = changed from standard. Dimensions: ASME B16.5 (minimum flange thickness), BS 10 plate flange, EN 1092-1 type 01 plate flange. Bore = pipe OD + 1 mm by default (slip-on). Check against your drawing before quoting.</div>
+</div></section>
+
+<script>
+{
+const NPS={'1/2"':21.3,'3/4"':26.7,'1"':33.4,'1¼"':42.2,'1½"':48.3,'2"':60.3,'2½"':73,'3"':88.9,'4"':114.3,'5"':141.3,'6"':168.3,'8"':219.1,'10"':273,'12"':323.8,'14"':355.6,'16"':406.4,'18"':457,'20"':508,'24"':610};
+const HOLE={12:14,16:18,20:22,22:24,24:26};
+const ansi=a=>a.map(([sz,od,pcd,n,h,t])=>({sz,pipe:NPS[sz],od,pcd,n,h,t}));
+const BSZ=['1/2"','3/4"','1"','1¼"','1½"','2"','2½"','3"','4"','5"','6"','8"','10"','12"'];
+const DN=[15,20,25,32,40,50,65,80,100,125,150,200,250,300];
+const ENP={15:21.3,20:26.9,25:33.7,32:42.4,40:48.3,50:60.3,65:76.1,80:88.9,100:114.3,125:139.7,150:168.3,200:219.1,250:273,300:323.9};
+const bs=(od,pcd,n,b,t)=>BSZ.map((sz,i)=>({sz,pipe:NPS[sz],od:od[i],pcd:pcd[i],n:n[i],h:HOLE[b[i]],t:t[i]}));
+const pn=(od,pcd,n,b,t)=>DN.map((d,i)=>({sz:'DN'+d+' · '+BSZ[i],pipe:ENP[d],od:od[i],pcd:pcd[i],n:n[i],h:HOLE[b[i]],t:t[i]}));
+const dOD=[95,102,114,121,133,152,165,184,216,254,279,337,406,457],dPCD=[67,73,83,87,98,114,127,146,178,210,235,292,356,406];
+const fOD=[95,102,121,133,140,165,184,203,229,279,305,368,432,489],fPCD=[67,73,87,98,105,127,145,165,191,235,260,324,381,438],fN=[4,4,4,4,4,4,8,8,8,8,12,12,12,16];
+const pOD=[95,105,115,140,150,165,185,200,220,250,285,340],pPCD=[65,75,85,100,110,125,145,160,180,210,240,295];
+const D={
+a150:{name:'ANSI #150',rows:ansi([['1/2"',90,60.3,4,15.7,9.6],['3/4"',100,69.9,4,15.7,11.2],['1"',110,79.4,4,15.7,12.7],['1¼"',115,88.9,4,15.7,14.3],['1½"',125,98.4,4,15.7,15.9],['2"',150,120.7,4,19.1,17.5],['2½"',180,139.7,4,19.1,20.7],['3"',190,152.4,4,19.1,22.3],['4"',230,190.5,8,19.1,22.3],['5"',255,215.9,8,22.4,22.3],['6"',280,241.3,8,22.4,23.9],['8"',345,298.5,8,22.4,27],['10"',405,362,12,25.4,28.6],['12"',485,431.8,12,25.4,30.2],['14"',535,476.3,12,28.4,33.4],['16"',595,539.8,16,28.4,35],['18"',635,577.9,16,31.8,38.1],['20"',700,635,20,31.8,41.3],['24"',815,749.3,20,35.1,46.1]])},
+a300:{name:'ANSI #300',rows:ansi([['1/2"',95,66.7,4,15.7,12.7],['3/4"',115,82.6,4,19.1,14.3],['1"',125,88.9,4,19.1,15.9],['1¼"',135,98.4,4,19.1,17.5],['1½"',155,114.3,4,22.4,19.1],['2"',165,127,8,19.1,20.7],['2½"',190,149.2,8,22.4,23.9],['3"',210,168.3,8,22.4,27],['4"',255,200,8,22.4,30.2],['5"',280,235,8,22.4,33.4],['6"',320,269.9,12,22.4,35],['8"',380,330.2,12,25.4,39.7],['10"',445,387.4,16,28.4,46.1],['12"',520,450.8,16,31.8,49.3],['14"',585,514.4,20,31.8,52.4],['16"',650,571.5,20,35.1,55.6],['18"',710,628.6,24,35.1,58.8],['20"',775,685.8,24,35.1,62],['24"',915,812.8,24,41.1,68.3]])},
+tD:{name:'Table D',rows:bs(dOD,dPCD,[4,4,4,4,4,4,4,4,4,8,8,8,8,12],[12,12,12,12,12,16,16,16,16,16,16,16,20,20],[5,5,5,6,6,8,8,10,10,13,13,13,16,20])},
+tE:{name:'Table E',rows:bs(dOD,dPCD,[4,4,4,4,4,4,4,4,8,8,8,8,12,12],[12,12,12,12,12,16,16,16,16,16,20,20,20,22],[6,6,7,8,9,10,10,11,13,14,18,19,22,25])},
+tF:{name:'Table F',rows:bs(fOD,fPCD,fN,[12,12,16,16,16,16,16,16,16,20,20,20,22,22],[10,10,10,13,13,16,16,16,19,22,22,25,29,32])},
+tH:{name:'Table H',rows:bs([114,114,121,133,140,165,184,203,229,279,305,368,432,489],[83,83,87,98,105,127,145,165,191,235,260,324,381,438],fN,[16,16,16,16,16,16,16,16,16,20,20,20,22,22],[13,13,14,17,17.5,19,19,22,25,29,29,32,35,41])},
+pn10:{name:'PN10',rows:pn([...pOD,395,445],[...pPCD,350,400],[4,4,4,4,4,4,4,8,8,8,8,8,12,12],[12,12,12,16,16,16,16,16,16,16,20,20,20,20],[14,16,16,18,18,20,20,20,22,22,24,24,26,26])},
+pn16:{name:'PN16',rows:pn([...pOD,405,460],[...pPCD,355,410],[4,4,4,4,4,4,4,8,8,8,8,12,12,12],[12,12,12,16,16,16,16,16,16,16,20,20,24,24],[14,16,16,18,18,20,20,20,22,22,24,26,29,32])},
+cu:{name:'Custom',rows:[]}
+};
+const MAT=[['ss304','SS304',7.93,'m1'],['ss316','SS316',7.98,'m2'],['ms','MS',7.85,'m3']];
+const DEF={r:{ss304:240,ss316:340,ms:70},basis:'sq',allow:0,labKg:0,labPc:0,scrap:0,mar:0,rnd:'up',std:'a150',size:2,qty:1,blind:false,allThk:'',thk:{},bore:{},cu:{od:150,id:61,t:12,pcd:115,n:4,h:18}};
+let S;
+try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem('flrate1')||'{}'))}catch(e){S=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem('flrate1',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const r1=x=>Math.round(x*10)/10;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>'₹'+x.toLocaleString('en-IN',{maximumFractionDigits:S.rnd==='no'?2:0});
+
+function dims(std,i){
+  if(std==='cu'){const c=S.cu;return{sz:'Custom',od:num(c.od),pcd:num(c.pcd),n:num(c.n),h:num(c.h),t:num(c.t),tStd:null,id:S.blind?0:num(c.id),idStd:null,tMod:false}}
+  const r=D[std].rows[i],k=std+'|'+i;
+  const tMod=S.thk[k]!=null;
+  const t=tMod?S.thk[k]:(S.allThk!==''?num(S.allThk):r.t);
+  const idStd=r1(r.pipe+1);
+  const id=S.blind?0:(S.bore[k]!=null?S.bore[k]:idStd);
+  return{sz:r.sz,od:r.od,pcd:r.pcd,n:r.n,h:r.h,t,tStd:r.t,id,idStd,tMod:tMod||S.allThk!==''};
+}
+function price(d,m){
+  const [key,,den]=m,rate=S.r[key];
+  const a=num(S.allow),ob=d.od+2*a;
+  const fin=Math.max(0,Math.PI/4*(d.od**2-d.id**2)-d.n*Math.PI/4*d.h**2);
+  const A=S.basis==='sq'?ob*ob:S.basis==='ci'?Math.PI/4*ob*ob:fin;
+  const gw=A*d.t*den*1e-6,fw=fin*d.t*den*1e-6;
+  if(rate===''||rate==null||!d.od||!d.t)return{gw,fw,sell:null};
+  let c=gw*num(rate)+gw*num(S.labKg)+num(S.labPc);
+  if(S.basis!=='fi')c-=(gw-fw)*num(S.scrap);
+  let s=c*(1+num(S.mar)/100);
+  s=S.rnd==='up'?Math.ceil(s/10)*10:S.rnd==='near'?Math.round(s/10)*10:Math.round(s*100)/100;
+  return{gw,fw,sell:s};
+}
+
+/* chips */
+$('chips').innerHTML=Object.entries(D).map(([k,v])=>`<button type="button" data-k="${k}">${v.name}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const old=S.std==='cu'?null:D[S.std].rows[S.size]?.sz;S.std=b.dataset.k;
+  if(S.std!=='cu'){const rows=D[S.std].rows;let j=rows.findIndex(r=>r.sz===old||r.sz.endsWith(' '+old));S.size=j<0?Math.min(S.size,rows.length-1):j}
+  save();setupStd();});
+
+function setupStd(){
+  for(const b of $('chips').children){b.setAttribute('aria-pressed',b.dataset.k===S.std)}
+  const cu=S.std==='cu';
+  $('szWrap').hidden=cu;$('cuWrap').hidden=!cu;$('boreWrap').hidden=cu;
+  if(!cu){$('size').innerHTML=D[S.std].rows.map((r,i)=>`<option value="${i}">${r.sz}</option>`).join('');$('size').value=S.size}
+  else{for(const f of ['od','id','pcd','n','h'])$('c_'+f).value=S.cu[f]}
+  $('lt').textContent=cu?'Custom flange':'Rate list — '+D[S.std].name;
+  $('lw').hidden=cu;$('allThk').parentElement.hidden=cu;$('reset').hidden=cu;$('copy').hidden=cu;
+  $('msg').textContent=cu?'Custom flange: type OD, bore, thickness and holes above. The rate shows in the cards.':'';
+  fillCalcInputs();buildList();
+}
+function fillCalcInputs(){
+  const d=dims(S.std,S.size);
+  $('thk').value=d.t;$('thk').classList.toggle('mod',S.std!=='cu'&&d.tMod);
+  $('thkHint').textContent=S.std==='cu'?'':'Standard: '+d.tStd+' mm';
+  if(S.std!=='cu'){$('bore').value=S.blind?0:d.id;$('bore').disabled=S.blind;$('boreHint').textContent=S.blind?'Blind flange':'Default: '+d.idStd+' mm (pipe OD + 1)'}
+  $('blind').checked=S.blind;$('c_id').disabled=S.blind;
+  calcOut();
+}
+function calcOut(){
+  const d=dims(S.std,S.size),q=Math.max(1,num(S.qty)||1);
+  $('res').innerHTML=MAT.map(m=>{const p=price(d,m);
+    return `<div class="mc ${m[3]}"><span class="nm">${m[1]}</span><span class="pr">${p.sell==null?'—':fmt(p.sell)}</span><span class="sm">per piece · ${p.gw.toFixed(2)} kg charged</span>${q>1&&p.sell!=null?`<span class="tot">${q} nos = ${fmt(p.sell*q)}</span>`:''}</div>`}).join('');
+  const f=price(d,MAT[0]);
+  $('dim').innerHTML=`<b>${esc(d.sz)}${S.std==='cu'?'':' '+D[S.std].name}</b> · OD ${d.od} · Bore ${d.id} · Thk <b>${d.t}</b> · PCD ${d.pcd} · ${d.n} holes × ${d.h} mm · finished wt (SS304) ${f.fw.toFixed(2)} kg`;
+}
+function rowHTML(i){
+  const d=dims(S.std,i),p=MAT.map(m=>price(d,m));
+  return `<td>${d.sz}</td><td>${d.od}</td><td><input type="number" inputmode="decimal" step="any" data-i="${i}" value="${d.t}" aria-label="Thickness ${d.sz}" class="${d.tMod?'mod':''}"></td><td>${d.pcd}</td><td>${d.n}×${d.h}</td><td>${p[0].gw.toFixed(2)}</td>`+p.map((x,j)=>`<td class="p${j===0?' p1':''}">${x.sell==null?'—':fmt(x.sell)}</td>`).join('');
+}
+function buildList(){
+  if(S.std==='cu'){$('tb').innerHTML='';return}
+  $('tb').innerHTML=D[S.std].rows.map((r,i)=>`<tr data-r="${i}">${rowHTML(i)}</tr>`).join('');
+}
+function updRow(i){
+  const tr=$('tb').querySelector(`tr[data-r="${i}"]`);if(!tr)return;
+  const d=dims(S.std,i),p=MAT.map(m=>price(d,m)),c=tr.cells;
+  c[2].firstChild.classList.toggle('mod',d.tMod);c[5].textContent=p[0].gw.toFixed(2);
+  p.forEach((x,j)=>c[6+j].textContent=x.sell==null?'—':fmt(x.sell));
+}
+const refreshAll=()=>{calcOut();buildList()};
+
+/* rate + settings inputs */
+for(const m of MAT){const el=$('r_'+m[0]);el.value=S.r[m[0]];el.addEventListener('input',()=>{S.r[m[0]]=el.value;save();refreshAll()})}
+for(const k of ['basis','allow','labKg','labPc','scrap','mar','rnd']){const el=$(k);el.value=S[k];el.addEventListener('input',()=>{S[k]=el.value;save();refreshAll()})}
+$('size').addEventListener('change',()=>{S.size=+$('size').value;save();fillCalcInputs()});
+$('qty').value=S.qty;$('qty').addEventListener('input',()=>{S.qty=$('qty').value;save();calcOut()});
+$('thk').addEventListener('input',()=>{
+  const v=$('thk').value;
+  if(S.std==='cu'){S.cu.t=v}else{const k=S.std+'|'+S.size,r=D[S.std].rows[S.size];
+    if(v===''||num(v)===r.t&&S.allThk==='')delete S.thk[k];else S.thk[k]=num(v);
+    $('thk').classList.toggle('mod',S.thk[k]!=null);updRow(S.size)}
+  save();calcOut();});
+$('bore').addEventListener('input',()=>{const k=S.std+'|'+S.size,v=$('bore').value;if(v==='')delete S.bore[k];else S.bore[k]=num(v);save();calcOut();updRow(S.size)});
+$('blind').addEventListener('change',()=>{S.blind=$('blind').checked;save();fillCalcInputs();buildList()});
+for(const f of ['od','id','pcd','n','h'])$('c_'+f).addEventListener('input',()=>{S.cu[f]=$('c_'+f).value;save();calcOut()});
+$('tb').addEventListener('input',e=>{const el=e.target.closest('input[data-i]');if(!el)return;
+  const i=+el.dataset.i,k=S.std+'|'+i,v=el.value;
+  if(v==='')delete S.thk[k];else S.thk[k]=num(v);
+  save();updRow(i);if(i===S.size){$('thk').value=dims(S.std,i).t;$('thk').classList.toggle('mod',S.thk[k]!=null);calcOut()}});
+$('allThk').value=S.allThk;
+$('allThk').addEventListener('input',()=>{S.allThk=$('allThk').value;
+  for(const k in S.thk)if(k.startsWith(S.std+'|'))delete S.thk[k];
+  save();fillCalcInputs();buildList()});
+$('reset').addEventListener('click',()=>{for(const k in S.thk)if(k.startsWith(S.std+'|'))delete S.thk[k];S.allThk='';$('allThk').value='';save();fillCalcInputs();buildList();$('msg').textContent='Thickness reset to standard for '+D[S.std].name+'.'});
+$('copy').addEventListener('click',async()=>{
+  const rows=D[S.std].rows.map((r,i)=>{const d=dims(S.std,i),p=MAT.map(m=>price(d,m));
+    return `${d.sz} (${d.t} mm thk): SS304 ${p[0].sell==null?'-':fmt(p[0].sell)} | SS316 ${p[1].sell==null?'-':fmt(p[1].sell)} | MS ${p[2].sell==null?'-':fmt(p[2].sell)}`});
+  const txt=`Flange rate list – ${D[S.std].name}${S.blind?' (Blind)':''}\nRate per piece\n`+rows.join('\n');
+  try{await navigator.clipboard.writeText(txt);$('msg').textContent='Rate list copied — paste in WhatsApp or mail.'}catch(e){$('msg').textContent='Copy blocked here — select the table and copy by hand.'}
+});
+setupStd();
+/* install on phone and computer */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let dp=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone){$('inst').hidden=false;$('instBtn').hidden=false;$('instTip').textContent='Phone ni Home screen ke laptop par app tarike.'}});
+$('instBtn').addEventListener('click',async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inst').hidden=true});
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent)){$('inst').hidden=false;$('instBtn').hidden=true;$('instTip').textContent='iPhone: Safari ma Share button → "Add to Home Screen".'}
+}
+</script>
+</body>
+</html>
