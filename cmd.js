@@ -171,9 +171,22 @@ async function cmdAi(text){
   const out=await geminiAsk(prompt,300);
   return out.split('\n').map(x=>x.replace(/^\s*[-*\d.]+\s+(?=item|badha|add|customer|transport|discount)/i,'').trim()).filter(Boolean).slice(0,12).join('\n');
 }
+/* a pasted inquiry (list of hoses) typed into the instruction box is read exactly like the Inquiry box */
+function cmdLooksInquiry(text){
+  const rows=text.split(/\n/).map(x=>cmdNorm(x)).filter(Boolean);if(!rows.length)return false;
+  if(rows.some(x=>/^\s*(?:items?\b|badha\b|remove\b|copy\b|add\b|navo\b|customer\b|party\b|transport\b|discount\b|igst\b|cgst\b|sgst\b|trader\b|end user\b|e-?mail\b|address\b|gst|terms\b|payment\b|delivery\b|validity\b|ref|rate\b|\d+\s*(?:ma|nu|ni)\b|last\b|tags?\b|\d+(?:\.\d+)?\s*%)/i.test(x)))return false;
+  if(!(rows.length>=2||!Q.items.length||/hose|pipe|corrugat|bsp/i.test(text)))return false;
+  let r;try{r=parseInquiry(text)}catch(e){return false}
+  return r.items.length>0;
+}
 function cmdInit(){
   $('btnCmd').onclick=async()=>{
     const txt=$('cmdText').value,msg=$('cmdMsg');let log=null,pre='';
+    if(txt.trim()&&cmdLooksInquiry(txt)){
+      _cmdSnap=JSON.stringify(Q);msg.textContent='This looks like an inquiry, reading it like the Inquiry box...';
+      $('inqText').value=txt;await inqAiPrep();const rr=runInquiry(false);
+      msg.innerHTML='<div><b>Read as an inquiry:</b> '+rr.items.length+' item(s) added.</div>'+(rr.bad&&rr.bad.length?'<div>Could not read '+rr.bad.length+' line(s).</div>':'');
+      if(rr.items.length)$('cmdText').value='';$('btnCmdUndo').classList.toggle('hide',!_cmdSnap);return}
     const mk=txt.match(/^\s*ai\s*key\s*[:=\-]?\s*(\S+)\s*$/i);
     if(mk){try{localStorage.setItem('ghq_aikey',mk[1])}catch(e){}$('cmdText').value='';msg.textContent='AI key saved on this device. Now instructions are read by AI when internet is on (offline: normal reader).';return}
     if(/^\s*ai\s*(off|on)\s*$/i.test(txt)){try{localStorage.setItem('ghq_aioff',/off/i.test(txt)?'1':'')}catch(e){}$('cmdText').value='';msg.textContent=/off/i.test(txt)?'AI reading off.':'AI reading on.';return}
