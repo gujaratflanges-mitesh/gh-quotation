@@ -289,6 +289,7 @@ const DEF_RATES={
   liner:[null,null,null,null,681.096774,881.419355,1173,1505.58,1928.104839,2554.112903,3500.080645,7189.8],
   linerLab:[null,null,null,null,600,650,700,800,1000,1500,2000,3000], linerThk:[null,null,null,null,3.5,3.5,3.5,3.5,3.5,3.5,3.8,5.5]
 };
+const DEF_WP={"dn":[8,10,15,20,25,32,40,50,65,80,100,150],"single":[98.1,88.3,78.5,62.8,49.0,39.2,29.4,27.5,23.5,17.7,15.7,9.8],"double":[156.9,141.2,125.5,100.0,78.5,62.8,47.1,43.1,37.3,27.5,25.5,15.7],"factor":0.8,"step":5}; /* catalogue max working pressure (bar, Essem Works catalogue 2026, 20 C); drawing shows factor x catalogue rounded down to step */
 const DEF_BSP={dn:[8,10,15,20,25,32,40,50],ss304:[60,70,80,120,160,350,450,700],ms:[20,25,35,50,60,75,100,200],ss316:[90,100,120,170,230,490,630,980]};
 const DEF_SET={trader:20,endUser:30,flare:0.2,hoseLabourOnPtfe:true,roundTo10:true,gstPct:18,noPrefix:'GH/QT/2627/',nextNo:120,hsn:'8307'};
 const DEF_CO={name:'GUJARAT HOSE & PIPE FITTINGS CO.',office:'Office: E-101, Ganesh Gold Apartment, Nr. Chenpur Railway Crossing, Gota, Ahmedabad - 382481',
@@ -299,7 +300,7 @@ const DEF_CO={name:'GUJARAT HOSE & PIPE FITTINGS CO.',office:'Office: E-101, Gan
   bankName:'KOTAK MAHINDRA BANK',bankAcc:'CA A/c No.: 5448276062',bankIfsc:'IFSC & Branch: KKBK0002574 & Manekbaug, Ahmedabad',
   checked:'MITESH PATEL',drawn:''};
 const clone=o=>JSON.parse(JSON.stringify(o));
-let CFG={rates:clone(DEF_RATES),set:clone(DEF_SET),co:clone(DEF_CO),hyd:clone(DEF_HYD),bsp:clone(DEF_BSP)};
+let CFG={rates:clone(DEF_RATES),set:clone(DEF_SET),co:clone(DEF_CO),hyd:clone(DEF_HYD),bsp:clone(DEF_BSP),wp:clone(DEF_WP)};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
@@ -324,6 +325,7 @@ let db=null, saved=[];
 /* ---------- pricing ---------- */
 const ix=dn=>DNS.indexOf(dn);
 const END_RANK={sw:0,fx:1,bsp:2,oth:3};
+function wpBar(dn,braid){const W=CFG.wp,i=W.dn.indexOf(dn);if(i<0)return null;const v=(braid==='Double'?W.double:W.single)[i];if(!(v>0))return null;const st=W.step||5;return Math.max(st,Math.floor(v*(W.factor||.8)/st+1e-9)*st)}
 function endsOf(it){if(it.e1||it.e2)return[it.e1||'sw',it.e2||'sw'];return it.ends==='one'?['sw','fx']:['sw','sw']}
 function endsS(it){return endsOf(it).slice().sort((x,y)=>END_RANK[x]-END_RANK[y])}
 const bmLabel=m=>m==='MS'?'MS':mocLabel(m||'SS304');
@@ -655,16 +657,16 @@ function drawingSVG(g,idx,total){
   const tmat=table(203,171,[8,43,34,10],['NO','DESCRIPTION','MATERIAL','QTY'],mat,5.6,2.4,6,['c','l','l','c']);s+=tmat.o;
   // design data
   s+=titleT(313,168,'DESIGN DATA / STANDARDS');
-  const dd=[['HOSE TYPE',lined?'SS CORRUGATED HOSE WITH PTFE LINING':'SS CORRUGATED HOSE'],['END CONNECTION',(E1==='sw'&&E2==='sw')?'ASME B16.5 CL.'+cls+' RF, SWIVEL':(E1==='sw'&&E2==='fx')?'ONE SIDE SWIVEL, OTHER SIDE FIXED FLANGE':(E1===E2?'BOTH SIDE ':'')+(E1===E2?[E1]:[E1,E2]).map(t=>({sw:'SWIVEL FLANGE',fx:'FIXED FLANGE',bsp:'BSP FEMALE SWIVEL NUT ('+bmN+')',oth:'OTHER CONN.'}[t])).join(' / ')],['HYDRO TEST','1.5 x DESIGN PRESSURE'],['DESIGN PRESSURE / TEMP','SEE HOSE SCHEDULE']];
+  const dd=[['HOSE TYPE',lined?'SS CORRUGATED HOSE WITH PTFE LINING':'SS CORRUGATED HOSE'],['END CONNECTION',(E1==='sw'&&E2==='sw')?'ASME B16.5 CL.'+cls+' RF, SWIVEL':(E1==='sw'&&E2==='fx')?'ONE SIDE SWIVEL, OTHER SIDE FIXED FLANGE':(E1===E2?'BOTH SIDE ':'')+(E1===E2?[E1]:[E1,E2]).map(t=>({sw:'SWIVEL FLANGE',fx:'FIXED FLANGE',bsp:'BSP FEMALE SWIVEL NUT ('+bmN+')',oth:'OTHER CONN.'}[t])).join(' / ')],['HYDRO TEST','1.5 x WORKING PRESSURE'],['WORK. PRESSURE','SEE HOSE SCHEDULE (20 C)']];
   s+=table(313,171,[32,62],['ITEM','DETAIL'],dd,5.6,2.2,6,['l','l']).o;
   // hose schedule
   const sy=Math.max(t1.end,tmat.end,201)+8;
   s+=titleT(15,sy-2.5,'HOSE SCHEDULE - SIZE / LENGTH WISE');
-  const rows=g.items.map((it,i)=>[i+1,it.dn,it.spec||'-',fmtLen(it),it.braid.toUpperCase(),it.qty,it.tags||'-']);
+  const rows=g.items.map((it,i)=>{const w=wpBar(it.dn,it.braid);return[i+1,it.dn,it.spec||'-',fmtLen(it),it.braid.toUpperCase(),it.qty,w?w+' bar':'-',it.tags||'-']});
   const rh=Math.min(5.2,(286-sy-8)/(rows.length+1));
   const trunc=(t,n)=>String(t).length>n?String(t).slice(0,n-1)+'..':t;
-  rows.forEach(r=>r[6]=trunc(r[6],70));
-  const t2=table(15,sy,[10,12,24,20,20,12,176],['SR','DN','PIPING SPEC','OAL','BRAID','QTY','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','c','c','l']);s+=t2.o;
+  rows.forEach(r=>r[7]=trunc(r[7],58));
+  const t2=table(15,sy,[10,12,24,20,20,12,30,146],['SR','DN','PIPING SPEC','OAL','BRAID','QTY','WORKING PRESS.','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','c','c','c','l']);s+=t2.o;
   s+=Rc(15,t2.end,274,rh,'none',.25)+T(20,t2.end+rh/2+.9,'TOTAL',2.3,'start',700)+T(15+10+12+24+20+20+6,t2.end+rh/2+.9,g.items.reduce((a,i)=>a+num(i.qty),0),2.3,'middle',700);
   // notes
   const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','OAL IS MEASURED FACE TO FACE OF STUB END SEALING FACES.'];
@@ -1220,7 +1222,7 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{selTab(b.
 
 /* ---------- boot ---------- */
 let RV={version:0,updated:''};
-function mergeCfg(c){if(!c)return;try{if(c.rates)Object.keys(DEF_RATES).forEach(k=>{{let a=c.rates[k];if(Array.isArray(a)&&a.length===DNS.length-4)a=[null,null,null,null].concat(a);if(Array.isArray(a)&&a.length===DNS.length)CFG.rates[k]=a}});if(c.bsp&&Array.isArray(c.bsp.dn)&&c.bsp.ss304&&c.bsp.ms)CFG.bsp=Object.assign(clone(DEF_BSP),c.bsp);if(c.set)Object.assign(CFG.set,c.set);if(c.co)Object.assign(CFG.co,c.co);if(c.hyd&&c.hyd.hose&&c.hyd.fit&&Object.keys(c.hyd.hose).length&&Object.keys(c.hyd.fit).length)CFG.hyd=c.hyd}catch(e){}}
+function mergeCfg(c){if(!c)return;try{if(c.rates)Object.keys(DEF_RATES).forEach(k=>{{let a=c.rates[k];if(Array.isArray(a)&&a.length===DNS.length-4)a=[null,null,null,null].concat(a);if(Array.isArray(a)&&a.length===DNS.length)CFG.rates[k]=a}});if(c.wp&&Array.isArray(c.wp.dn)&&c.wp.single&&c.wp.double)CFG.wp=Object.assign(clone(DEF_WP),c.wp);if(c.bsp&&Array.isArray(c.bsp.dn)&&c.bsp.ss304&&c.bsp.ms)CFG.bsp=Object.assign(clone(DEF_BSP),c.bsp);if(c.set)Object.assign(CFG.set,c.set);if(c.co)Object.assign(CFG.co,c.co);if(c.hyd&&c.hyd.hose&&c.hyd.fit&&Object.keys(c.hyd.hose).length&&Object.keys(c.hyd.fit).length)CFG.hyd=c.hyd}catch(e){}}
 function devNext(){try{const n=parseInt(localStorage.getItem('ghq_next')||'0',10);if(n>CFG.set.nextNo)CFG.set.nextNo=n}catch(e){}}
 function showVer(online){
   $('dbState').textContent=(RV.version?'Rates v'+RV.version:'Rates')+(RV.updated?' | '+RV.updated:'')+(online?'':' | offline');
@@ -1230,7 +1232,7 @@ function showVer(online){
 async function loadRates(){
   try{const r=await fetch('rates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('x');const j=await r.json();
     const old=localStorage.getItem('ghq_ver');
-    CFG={rates:clone(DEF_RATES),set:clone(DEF_SET),co:clone(DEF_CO),hyd:clone(DEF_HYD),bsp:clone(DEF_BSP)};mergeCfg(j);devNext();
+    CFG={rates:clone(DEF_RATES),set:clone(DEF_SET),co:clone(DEF_CO),hyd:clone(DEF_HYD),bsp:clone(DEF_BSP),wp:clone(DEF_WP)};mergeCfg(j);devNext();
     localStorage.setItem('ghq_rates',JSON.stringify(j));localStorage.setItem('ghq_ver',String(j.version));
     RV={version:j.version,updated:j.updated||''};showVer(true);
     if(old&&old!==String(j.version))toast('Rates updated to version '+j.version);
