@@ -876,6 +876,8 @@ async function buildPDF(){
 }
 
 /* ---------- actions ---------- */
+/* call a function from sync.js only if that file loaded, so a missing file can never stop the app from starting */
+function _sy(n,a){try{if(typeof window[n]==='function'){const r=window[n](a);return r===undefined?true:r}}catch(e){console.warn(n,e)}return false}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),3200)}
 let lastPdf=null;
 function savePdfFile(bytes,name){const blob=new Blob([bytes],{type:'application/pdf'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
@@ -956,7 +958,7 @@ function renderAdv(){
 }
 async function saveQuoteCore(){
   const T=totals();const rec={json:JSON.stringify(Q),no:Q.no,customer:Q.name||'(no name)',total:T.total,date:Q.date,ts:Date.now()};
-  if(!db){try{const a=JSON.parse(localStorage.getItem('ghq_saved')||'[]');const k=Q.id||('L'+Date.now());Q.id=k;rec.json=JSON.stringify(Q);const i=a.findIndex(x=>x.id===k);rec.id=k;if(i>=0)a[i]=rec;else a.unshift(rec);localStorage.setItem('ghq_saved',JSON.stringify(a));saved=a;renderSaved();toast('Saved on this device')}catch(e){toast('Could not save')}bump();syAuto();return}
+  if(!db){try{const a=JSON.parse(localStorage.getItem('ghq_saved')||'[]');const k=Q.id||('L'+Date.now());Q.id=k;rec.json=JSON.stringify(Q);const i=a.findIndex(x=>x.id===k);rec.id=k;if(i>=0)a[i]=rec;else a.unshift(rec);localStorage.setItem('ghq_saved',JSON.stringify(a));saved=a;renderSaved();toast('Saved on this device')}catch(e){toast('Could not save')}bump();_sy('syAuto');return}
   try{
     if(Q.id){rec.json=JSON.stringify(Q);await db.doc('quotes/'+Q.id).set(rec)}
     else{const ref=db.collection('quotes').doc();Q.id=ref.id;rec.json=JSON.stringify(Q);await ref.set(rec)}
@@ -980,7 +982,7 @@ function bindForm(){
   $('addHose').onclick=()=>{const l=Q.items.filter(i=>i.kind==='hose').slice(-1)[0];const n=blankHose();if(l){n.lined=l.lined;n.moc=l.moc;n.cls=l.cls}Q.items.push(n);renderItems();renderSummary();draftSave()};
   $('addHyd').onclick=()=>{const h=blankHyd();Q.items.push(h);hySync(h);renderItems();renderSummary();draftSave()};
   $('btnHydDxf').onclick=hyDxf;
-  hyInit();cmdInit();mailInit();
+  _sy('hyInit');_sy('cmdInit');_sy('mailInit');
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
@@ -1014,7 +1016,7 @@ function openSaved(id,asCopy){const s=saved.find(x=>x.id===id);if(!s)return;try{
 $('savedList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.o)openSaved(b.dataset.o,false);else if(b.dataset.c)openSaved(b.dataset.c,true);
   else if(b.dataset.d){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
-    try{if(db&&!b.dataset.d.startsWith('L'))await db.doc('quotes/'+b.dataset.d).delete();else{saved=saved.filter(x=>x.id!==b.dataset.d);localStorage.setItem('ghq_saved',JSON.stringify(saved));syTomb(b.dataset.d);renderSaved()}}catch(er){toast('Could not delete')}}});
+    try{if(db&&!b.dataset.d.startsWith('L'))await db.doc('quotes/'+b.dataset.d).delete();else{saved=saved.filter(x=>x.id!==b.dataset.d);localStorage.setItem('ghq_saved',JSON.stringify(saved));_sy('syTomb',b.dataset.d);renderSaved()}}catch(er){toast('Could not delete')}}});
 
 /* ---------- rates tab ---------- */
 const RT=[['hose304','SS304 hose /m'],['braid304','SS304 braid only /m'],['hose316','SS316 hose /m'],['fl150_304','SS304 flange 150#'],['fl150_316','SS316 flange 150#'],['fl300_304','SS304 flange 300#'],['fl300_316','SS316 flange 300#'],['stub304','SS304 stub end Sch10'],['stub316','SS316 stub end Sch10'],['labour','Hose labour / hose']];
@@ -1057,7 +1059,7 @@ function saveParty(){
   const i=parties.findIndex(p=>(p.gst||p.name).trim().toLowerCase()===key);
   if(i>=0){rec.id=parties[i].id;parties[i]=rec}else parties.unshift(rec);
   try{localStorage.setItem('ghq_parties',JSON.stringify(parties))}catch(e){}
-  renderParties();toast(i>=0?'Party updated':'Party saved');syAuto();
+  renderParties();toast(i>=0?'Party updated':'Party saved');_sy('syAuto');
 }
 const STATE={'01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','26':'Dadra & Nagar Haveli and Daman & Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh'};
 const GSTRE=/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/;
@@ -1365,7 +1367,7 @@ let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').classList.remove('hide')});
 window.addEventListener('appinstalled',()=>$('btnInstall').classList.add('hide'));
 $('btnGmailTop').onclick=()=>{selTab('mail');window.scrollTo({top:0,behavior:'smooth'});if(gmCid()&&!GM.msgs.length)gmLoad()};
-$('btnSync').onclick=syTap;$('btnExp').onclick=syExport;$('impFile').onchange=e=>{const f=e.target.files[0];if(f)syImport(f);e.target.value=''};
+$('btnSync').onclick=()=>{if(!_sy('syTap',1))toast('Sync file did not load. Press Ctrl+Shift+R (computer) or Refresh and try again.')};$('btnExp').onclick=()=>{if(!_sy('syExport',1))toast('Sync file did not load. Reload the app.')};$('impFile').onchange=e=>{const f=e.target.files[0];if(f&&!_sy('syImport',f))toast('Sync file did not load. Reload the app.');e.target.value=''};
 $('btnRefresh').onclick=async()=>{
   if(Q&&Q.items&&Q.items.length&&!confirm('Refresh the app? The quotation you are making now is not saved. Press Cancel and tap "Save quotation" first if you need it.'))return;
   /* hard refresh: drop the old app files cache and the old service worker (your saved parties, quotations and settings are NOT touched), then load the newest version */
@@ -1380,7 +1382,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v25b-cid';
+const APP_BUILD='v25c-safe';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
@@ -1393,7 +1395,7 @@ async function boot(){
   bindForm();bindRates();fillForm();renderItems();renderSummary();renderRates();showVer(navigator.onLine);
   try{saved=JSON.parse(localStorage.getItem('ghq_saved')||'[]');renderSaved()}catch(e){}
   loadRates();regSW();
-  loadParties();renderParties();syBoot();
+  loadParties();renderParties();_sy('syBoot');
   fetch('parties.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)){sharedParties=j;renderParties()}}).catch(()=>{});
   $('btnSaveParty').onclick=saveParty;
   $('cName').addEventListener('focus',showPartyDd);$('cName').addEventListener('input',showPartyDd);
@@ -1411,7 +1413,7 @@ async function boot(){
     applyGstRead(parseGstText(t),m);gstChips(t)};
   $('partyListUi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.pu!==undefined){applyParty(allParties()[+b.dataset.pu]);selTab('new');window.scrollTo({top:0})}
-    else if(b.dataset.pd){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}parties=parties.filter(p=>p.id!==b.dataset.pd);localStorage.setItem('ghq_parties',JSON.stringify(parties));syTomb(b.dataset.pd);renderParties()}});
+    else if(b.dataset.pd){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}parties=parties.filter(p=>p.id!==b.dataset.pd);localStorage.setItem('ghq_parties',JSON.stringify(parties));_sy('syTomb',b.dataset.pd);renderParties()}});
   $('btnInq').onclick=async()=>{if(cmdAiOn())$('inqMsg').textContent='AI is reading the inquiry...';await inqAiPrep();runInquiry(false)};
   $('btnInqRep').onclick=async()=>{if(cmdAiOn())$('inqMsg').textContent='AI is reading the inquiry...';await inqAiPrep();runInquiry(true)};
   $('inqFile').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';inquiryFromFiles(fl)});
