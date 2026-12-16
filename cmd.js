@@ -3,7 +3,7 @@ let _cmdSnap=null;
 function itemSummary(it){
   if(it.kind==='hose')return 'DN'+it.dn+' ('+ASME.NPS[it.dn]+') x '+fmtLen(it)+' | '+(it.lined?'PTFE | ':'')+mocLabel(it.moc)+' | '+it.braid+' | #'+it.cls+(endsS(it).join('')!=='swsw'?' | '+endsS(it).join('+'):'')+' | '+it.qty+' nos';
   if(it.kind==='hyd')return hyDesc(it).join(' ')+' | '+it.qty+' nos';
-  if(it.kind==='uhm')return 'UHMWPE hose '+(UH_LBL[it.sz]||'?')+' x '+fmtLen(it)+' | '+UH_END[it.e1]+(it.e1===it.e2?' both side':' + '+UH_END[it.e2])+' | '+it.qty+' nos';
+  if(it.kind==='uhm')return 'UHMWPE hose '+(UH_LBL[it.sz]||'?')+' x '+fmtLen(it)+' | '+uhE(it.e1,it.fm)+(it.e1===it.e2?' both side':' + '+uhE(it.e2,it.fm))+' | '+it.qty+' nos';
   return (it.desc||'Item')+' | '+it.qty+' '+(it.unit||'nos');
 }
 const CMD_LEN={m:1,mtr:1,mtrs:1,meter:1,meters:1,metre:1,metres:1,mt:1,mm:.001,ft:.3048,feet:.3048,foot:.3048,inch:.0254,in:.0254};
@@ -118,6 +118,7 @@ function cmdApply(text){
       if(ops.series&&isY){const HT=hyTables().HT;const row=HT.find(r=>r[0].includes(ops.series)&&(!it.hs||r[1]===it.hs))||HT.find(r=>r[0].includes(ops.series));if(row){it.ht=row[0];if(!it.hs)it.hs=row[1];ch.push('hose '+row[0])}}
       if(isY&&(ops.series||ops.inch!=null)){hySync(it)}
       if(ops.moc&&isH){it.moc=ops.moc;ch.push(mocLabel(ops.moc))}
+      if(ops.moc&&isU){it.fm=ops.moc;ch.push('fittings '+ops.moc)}
       if(ops.braid&&isH){it.braid=ops.braid;ch.push(ops.braid+' braid')}
       if(ops.lined!=null&&isH){it.lined=ops.lined;ch.push(ops.lined?'PTFE lined':'plain hose')}
       if(ops.cls&&isH){it.cls=ops.cls;ch.push('#'+ops.cls)}

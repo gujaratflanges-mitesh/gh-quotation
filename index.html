@@ -344,7 +344,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 
 <section id="pRates" class="hide">
   <div class="panel"><h2>Rates version</h2><div id="verInfo"></div></div>
-  <div class="panel"><h2>UHMWPE food grade hose rates</h2><div class="scroll"><table id="uhTbl"></table></div><p class="note">Hose rate is per metre; fittings are per piece (2 per hose). Same margin as SS hoses.</p></div>
+  <div class="panel"><h2>UHMWPE food grade hose rates</h2><div class="scroll"><table id="uhTbl"></table></div><p class="note">Hose rate is per metre; fittings are per piece (2 per hose). SS316 fittings = SS304 + 40%, rounded up to 10. Same margin as SS hoses.</p></div>
   <div class="panel"><h2>Margin and calculation</h2>
     <div class="fields" id="setFields"></div>
   </div>
@@ -399,9 +399,10 @@ const DEF_RATES={
 };
 const DEF_WP={"dn":[8,10,15,20,25,32,40,50,65,80,100,150],"single":[98.1,88.3,78.5,62.8,49.0,39.2,29.4,27.5,23.5,17.7,15.7,9.8],"double":[156.9,141.2,125.5,100.0,78.5,62.8,47.1,43.1,37.3,27.5,25.5,15.7],"factor":0.8,"step":5,"fixed":{"dn":[40,50,65,80,100,150],"single":[30,25,22,17,15,10],"double":[48,40,35,27,24,16]}}; /* catalogue max working pressure (bar, Essem Works catalogue 2026, 20 C); drawing shows factor x catalogue rounded down to step */
 const DEF_BSP={dn:[8,10,15,20,25,32,40,50],ss304:[60,70,80,120,160,350,450,700],ms:[20,25,35,50,60,75,100,200],ss316:[90,100,120,170,230,490,630,980]};
-const DEF_UHM={sizes:['1','1.5','2','2.5','3'],hose:[700,900,1290,1660,1800],sms:[560,860,1590,2450,4000],fl150:[620,1100,1885,3000,5500],margin:true};
+const DEF_UHM={sizes:['1','1.5','2','2.5','3'],hose:[700,900,1290,1660,1800],sms:[560,860,1590,2450,4000],fl150:[620,1100,1885,3000,5500],sms316:[790, 1210, 2230, 3430, 5600],fl150_316:[870, 1540, 2640, 4200, 7700],margin:true};
 function uhm(){return CFG.uhm&&CFG.uhm.hose&&CFG.uhm.sizes?CFG.uhm:DEF_UHM}
-const UH_LBL={'1':'1"','1.5':'1-1/2"','2':'2"','2.5':'2-1/2"','3':'3"'},UH_END={sms:'SS304 SMS union',fl:'SS304 flange #150'};
+const UH_LBL={'1':'1"','1.5':'1-1/2"','2':'2"','2.5':'2-1/2"','3':'3"'},UH_END={sms:'SMS union',fl:'flange #150'};
+const uhE=(t,fm)=>(fm==='SS316'?'SS316 ':'SS304 ')+UH_END[t];
 const DEF_SET={trader:20,endUser:30,flare:0.2,hoseLabourOnPtfe:true,roundTo10:true,gstPct:18,noPrefix:'GH/QT/2627/',nextNo:120,hsn:'8307'};
 const DEF_CO={name:'GUJARAT HOSE & PIPE FITTINGS CO.',office:'Office: E-101, Ganesh Gold Apartment, Nr. Chenpur Railway Crossing, Gota, Ahmedabad - 382481',
   works:'Works: D/2, Ganesh Sahakari Industrial Estate, Nagarvel Hanuman Road, Behind Chakudia Mahadev, Rakhial, Ahmedabad - 380023',
@@ -427,7 +428,7 @@ const LUF={m:1,mm:.001,ft:.3048,in:.0254};
 function luOf(it){return LUF[it.lu]?it.lu:'mm'}
 function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
 function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
-function blankUhm(){return{kind:'uhm',sz:'1',lu:'m',len:3,qty:1,e1:'sms',e2:'sms',override:'',tags:''}}
+function blankUhm(){return{kind:'uhm',fm:'SS304',sz:'1',lu:'m',len:3,qty:1,e1:'sms',e2:'sms',override:'',tags:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
 function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',email:'',ref:'',type:'',inc:0,trans:0,disc:0,gstMode:'',terms:'',items:[],auto:true}}
 let Q=blankQ();
@@ -477,14 +478,14 @@ function calcUhm(it){ /* UHMWPE food grade hose: hose rate x length + one fittin
   const R=uhm(),S=CFG.set,i=R.sizes.indexOf(String(it.sz)),miss=[];
   if(i<0)miss.push('size');if(!(it.len>0))miss.push('length');
   const g=a=>{const v=i>=0?a[i]:null;if(v==null||v===''||!isFinite(v)){miss.push('rate');return 0}return num(v)};
-  const hose=g(R.hose)*(it.len||0);let ends=0;[it.e1,it.e2].forEach(t=>{ends+=g(t==='fl'?R.fl150:R.sms)});
+  const hose=g(R.hose)*(it.len||0);let ends=0;[it.e1,it.e2].forEach(t=>{ends+=g(it.fm==='SS316'?(t==='fl'?R.fl150_316:R.sms316):(t==='fl'?R.fl150:R.sms))});
   const cost=hose+ends,m=(Q.type==='End User'?S.endUser:S.trader)/100;
   const sell=R.margin===false?cost*(1+num(Q.inc)/100):cost/(1-m)*(1+num(Q.inc)/100);
   const ov=num(it.override),auto=Math.round(sell/10)*10,mm=[...new Set(miss)];
   return{cost,sell,unit:ov>0?ov:auto,auto,miss:mm,over:ov>0,ok:mm.length===0||ov>0,parts:{hose,liner:0,flange:0,stub:0,lab:0,ends}};
 }
 function uhDesc(it){
-  const e=t=>t==='fl'?'SS304 Flange (Class 150)':'SS304 SMS Union';
+  const e=t=>(it.fm==='SS316'?'SS316':'SS304')+(t==='fl'?' Flange (Class 150)':' SMS Union');
   const L=['UHMWPE FOOD GRADE HOSE ASSEMBLY',(UH_LBL[it.sz]||'')+' x '+fmtLen(it).replace(/ m$/,' Mtr')+' Long'];
   L.push(it.e1===it.e2?'Both Side '+e(it.e1)+' Fittings':'One Side '+e(it.e1)+' and Other Side '+e(it.e2)+' Connection');
   if(it.tags)L.push('Tag Nos: '+it.tags);return L;
@@ -603,6 +604,7 @@ function renderItems(){
       '<label>Length<input data-f="lenv" type="number" step="any" min="0" inputmode="decimal" value="'+esc(parseFloat((it.len/LUF[luOf(it)]).toFixed(4)))+'"></label>'+
       '<label>Length unit<select data-f="lu">'+opt(['mm','m','ft','in'],luOf(it),u=>({mm:'mm',m:'metre (m)',ft:'feet (ft)','in':'inch'}[u]))+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
+      '<label>Fitting material<select data-f="ufm">'+opt(['SS304','SS316'],it.fm||'SS304')+'</select></label>'+
       '<label>End 1<select data-f="ue1">'+opt(['sms','fl'],it.e1,v=>UH_END[v])+'</select></label>'+
       '<label>End 2<select data-f="ue2">'+opt(['sms','fl'],it.e2,v=>UH_END[v])+'</select></label>'+
       '<label>Rate override (Rs, optional)<input data-f="override" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.override||'')+'"></label>'+
@@ -1266,7 +1268,7 @@ function bindForm(){
   $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
-    if(f==='usz'||f==='ue1'||f==='ue2'){it[{usz:'sz',ue1:'e1',ue2:'e2'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
+    if(f==='usz'||f==='ue1'||f==='ue2'||f==='ufm'){it[{usz:'sz',ue1:'e1',ue2:'e2',ufm:'fm'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
     if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
@@ -1323,7 +1325,7 @@ $('savedList').addEventListener('click',async e=>{const b=e.target.closest('butt
 const RT=[['hose304','SS304 hose /m'],['braid304','SS304 braid only /m'],['hose316','SS316 hose /m'],['fl150_304','SS304 flange 150#'],['fl150_316','SS316 flange 150#'],['fl300_304','SS304 flange 300#'],['fl300_316','SS316 flange 300#'],['stub304','SS304 stub end Sch10'],['stub316','SS316 stub end Sch10'],['labour','Hose labour / hose']];
 function renderRates(){
   const R=CFG.rates;setTimeout(lockRates,0);
-  try{const U=uhm();$('uhTbl').innerHTML='<tr><th>Size</th><th>Hose /m</th><th>SS304 SMS union</th><th>SS304 flange #150</th></tr>'+U.sizes.map((z,i)=>'<tr><td><b>'+UH_LBL[z]+'</b></td><td>'+U.hose[i]+'</td><td>'+U.sms[i]+'</td><td>'+U.fl150[i]+'</td></tr>').join('')}catch(e){}
+  try{const U=uhm();$('uhTbl').innerHTML='<tr><th>Size</th><th>Hose /m</th><th>SS304 SMS union</th><th>SS304 flange #150</th><th>SS316 SMS union</th><th>SS316 flange #150</th></tr>'+U.sizes.map((z,i)=>'<tr><td><b>'+UH_LBL[z]+'</b></td><td>'+U.hose[i]+'</td><td>'+U.sms[i]+'</td><td>'+U.fl150[i]+'</td><td>'+(U.sms316?U.sms316[i]:'-')+'</td><td>'+(U.fl150_316?U.fl150_316[i]:'-')+'</td></tr>').join('')}catch(e){}
   $('hyRates').innerHTML=hyRatesHtml();hyRatesRender();$('hySearch').addEventListener('input',hyRatesRender);
   $('rateTbl').innerHTML='<tr><th>DN</th>'+RT.map(r=>'<th>'+r[1]+'</th>').join('')+'</tr>'+DNS.map((d,i)=>'<tr><td><b>'+d+'</b> <span class="muted">'+ASME.NPS[d]+'</span></td>'+RT.map(r=>'<td><input type="number" step="any" inputmode="decimal" data-k="'+r[0]+'" data-i="'+i+'" value="'+(R[r[0]][i]==null?'':R[r[0]][i])+'"></td>').join('')+'</tr>').join('');
   $('linerTbl').innerHTML='<tr><th>DN</th><th>Liner rate /m</th><th>Liner labour / pc</th><th>Thickness (mm)</th></tr>'+DNS.map((d,i)=>'<tr><td><b>'+d+'</b> NB</td>'+[['liner'],['linerLab'],['linerThk']].map(k=>'<td><input type="number" step="any" inputmode="decimal" data-k="'+k[0]+'" data-i="'+i+'" value="'+(R[k[0]][i]==null?'':R[k[0]][i])+'"></td>').join('')+'</tr>').join('');
@@ -1560,7 +1562,7 @@ function fixOcr(l){return l.replace(/\b[lI](?=\s*(?:FT|feet)\b)/g,'1').replace(/
 const INCH_DN={'1/4':8,'0.25':8,'3/8':10,'0.375':10,'1/2':15,'0.5':15,'3/4':20,'0.75':20,'1':25,'1.25':32,'1-1/4':32,'1 1/4':32,'1.5':40,'1-1/2':40,'1 1/2':40,'2':50,'2.5':65,'2-1/2':65,'2 1/2':65,'3':80,'4':100,'6':150};
 function uhIsInquiry(t){return(/uhmw|u\.h\.m\.w|\bsms\b|food\s*grade\s*(?:hose|pipe)/i.test(t))&&!/corrugat|ptfe|braid|hydraulic/i.test(t)}
 function uhParse(raw){
-  let l=String(raw).replace(/[‘’]/g,"'").replace(/[“”]/g,'"');const it=blankUhm();it.sz='';it.qty=0;it.src='inq';let mm;
+  let l=String(raw).replace(/[‘’]/g,"'").replace(/[“”]/g,'"');const it=blankUhm();it.sz='';it.qty=0;it.src='inq';it.fm=/\b(?:ss|sus|aisi)?\s*-?\s*316/i.test(l)?'SS316':'SS304';let mm;
   const SZ={'25':'1','40':'1.5','50':'2','65':'2.5','80':'3'};
   if((mm=l.match(/\b(25|40|50|65|80)\s*(?:nb|dn|n\.b\.?)\b/i)||l.match(/\b(?:dn|nb)\s*[-:]?\s*(25|40|50|65|80)\b/i))){it.sz=SZ[mm[1]];l=l.replace(mm[0],' ')}
   else if((mm=l.match(/(\d+\s+\d\/\d|\d+-\d\/\d|\d+\/\d+|\d+(?:\.\d+)?)\s*(?:"|''|inch(?:es)?|in\b)/i))){
@@ -1647,7 +1649,7 @@ function runInquiry(replace,fromPhoto){
     Q.items=keep.concat(r.items);renderItems();renderSummary();draftSave();
   }
   const chk=r.items.filter(i=>i.chk).length;
-  const sum=r.items.map((i,n)=>i.kind==='uhm'?(n+1)+') UHMWPE food grade hose '+(UH_LBL[i.sz]||'size ?')+' x '+fmtLen(i)+', '+i.qty+' nos, '+UH_END[i.e1]+(i.e1===i.e2?' both side':' + '+UH_END[i.e2]):i.kind==='hyd'?(n+1)+') '+hyDesc(i).join(' ')+', '+i.qty+' nos':(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.ends==='one'?', ONE side flange':'')+(i.lined?', PTFE lined':'')).join('<br>');
+  const sum=r.items.map((i,n)=>i.kind==='uhm'?(n+1)+') UHMWPE food grade hose '+(UH_LBL[i.sz]||'size ?')+' x '+fmtLen(i)+', '+i.qty+' nos, '+uhE(i.e1,i.fm)+(i.e1===i.e2?' both side':' + '+uhE(i.e2,i.fm)):i.kind==='hyd'?(n+1)+') '+hyDesc(i).join(' ')+', '+i.qty+' nos':(n+1)+') DN'+i.dn+' ('+ASME.NPS[i.dn]+') x '+fmtLen(i)+', '+i.qty+' nos, '+i.braid+' braid, #'+i.cls+', '+mocLabel(i.moc)+(i.ends==='one'?', ONE side flange':'')+(i.lined?', PTFE lined':'')).join('<br>');
   $('inqMsg').innerHTML=(r.items.length?'<b>'+r.items.length+' hose line(s) added below:</b><br>'+sum+'<br>'+(chk?'Marked "Check": compare each with the inquiry. ':''):'Nothing added. ')+(r.bad.length?'<span style="color:var(--warn)">Could not read '+r.bad.length+' line(s) (a size like 50NB or 2" and a length like 5m are needed): '+esc(r.bad.join(' | '))+'</span>':'');
   if(_ai)$('inqMsg').innerHTML+='<br><small class="muted"><b>AI read the inquiry as:</b><br>'+esc(_ai).replace(/\n/g,'<br>')+'</small>';
   return r;
@@ -1709,7 +1711,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v34-uhmwpe';
+const APP_BUILD='v35-uh316';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
