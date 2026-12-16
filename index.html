@@ -123,16 +123,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item .hd .seg button{padding:3px 6px;font-size:11px}
   .item .hd .btn{padding:3px 8px;font-size:11px}
   .item>*:not(.hd){margin:0}
-  .item{flex-wrap:wrap}
-  .item>.cdw{order:9!important;flex:0 0 100%!important;border-left:0}
-  .item .fields,.item.k-hose .fields{flex:1 1 0;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
+  .item .fields,.item.k-hose .fields{flex:1 1 auto;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
   .item.k-hose .fields>label{flex:1 1 0;min-width:64px}
   .item.k-hose .fields>label.w2{flex:1.6 1 0;min-width:110px}
   .item.k-hose .fields>label:nth-child(2){flex:1.5 1 0;min-width:104px}
   .item.k-hose .fields>label:nth-child(4){flex:1.2 1 0;min-width:92px}
   .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:2 1 0;min-width:128px}
   .item .fields{align-items:center}
-  .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc):not(.cdw){flex:1 1 0;min-width:0}
+  .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc){flex:1 1 auto;min-width:0}
   .item.k-hyd .fields,.item.k-other .fields,.item.k-uhm .fields{flex-wrap:wrap}
   .item .calc{flex:0 0 180px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:8px 12px;border-top:0;border-left:1px dashed var(--line);background:var(--soft)}
   .item.col .sumline{padding:12px;flex:1}
@@ -144,7 +142,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item input,.item select{padding:5px 5px;font-size:12px}
 }
 @media(min-width:1250px){
-  .item.k-hose .fields{flex-wrap:nowrap}
+  .item.k-hose .fields{flex-wrap:wrap}
   .item.k-hose .fields>label{min-width:0!important}
   .item.k-hose .fields input,.item.k-hose .fields select{padding:5px 3px;font-size:11.5px;text-overflow:ellipsis}
 }
@@ -182,9 +180,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--navy);color:var(--navy-ink);padding:9px 15px;border-radius:8px;font-weight:600;z-index:30;max-width:90vw;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .hide{display:none!important}
 .rq{color:#d32f2f;font-weight:800}
-.cdw{padding:8px 10px;border-top:1px dashed var(--line);background:var(--soft);display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.cdw label{flex:1 1 260px}.cdw textarea{min-height:38px;resize:vertical}.cdw .cdb{display:flex;gap:6px}
-.item>.cdw{margin:0}
+.fields>.cdl{flex:0 0 100%;min-width:100%!important;display:flex;flex-direction:column;gap:2px}
+.cdl .cdh{font-size:10px;color:var(--muted);font-weight:500}
+.cdl textarea{height:30px;min-height:30px;resize:vertical;padding:4px 6px;font-size:12px;line-height:1.25}
+.lnk{border:0;background:none;color:var(--acc,#e8500e);font:600 10px var(--f-body);cursor:pointer;padding:0 4px;text-decoration:underline}
 label.req-bad{background:#ffebee;outline:2px solid #d32f2f;border-radius:8px;padding:5px;animation:rqs .4s}
 label.req-bad input,label.req-bad select{border-color:#d32f2f!important;background:#fff}
 @keyframes rqs{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -622,8 +621,9 @@ function renderItems(){
       '<label>Rate per unit (Rs)<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label>'+
       '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
     }
+    if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button></div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea></div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+((it.kind!=='other'&&!it.col)?'<div class="cdw"><label>Own description for the quotation (optional) <span class="muted">- empty = automatic text; each new line = new line in PDF, first line bold</span><textarea data-f="cdesc" rows="2" placeholder="Type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea></label><div class="cdb"><button class="btn sm" data-a="autotxt" title="Fill the box with the automatic text so you can edit it">Copy auto text</button><button class="btn sm" data-a="clrtxt">Clear</button></div></div>':'')+'<div class="calc" id="calc'+n+'"></div></div>';
+    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+'<div class="calc" id="calc'+n+'"></div></div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
 }
@@ -1721,7 +1721,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v36b-owntext';
+const APP_BUILD='v36c-owntext';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
