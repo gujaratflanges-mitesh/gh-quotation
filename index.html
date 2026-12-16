@@ -78,6 +78,48 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .item .hd .chip{background:rgba(255,255,255,.18);color:var(--navy-ink)}
 .item .hd .btn{background:var(--panel);color:var(--ink)}
 .item>*:not(.hd){margin-left:10px;margin-right:10px}
+/* coloured sections so each block stands out */
+.panel{--pc:#2E86C1;--pcbg:rgba(46,134,193,.14);border-left:6px solid var(--pc)}
+.panel:nth-child(5n+2){--pc:#1C7A4A;--pcbg:rgba(28,122,74,.14)}
+.panel:nth-child(5n+3){--pc:#E8500E;--pcbg:rgba(232,80,14,.14)}
+.panel:nth-child(5n+4){--pc:#7D3C98;--pcbg:rgba(125,60,152,.14)}
+.panel:nth-child(5n+5){--pc:#138D90;--pcbg:rgba(19,141,144,.14)}
+.panel.sum{--pc:#16294d;--pcbg:rgba(22,41,77,.12)}
+.panel>h2{background:var(--pcbg);margin:-16px -16px 14px -16px;padding:10px 16px;border-radius:4px 8px 0 0;border-bottom:1px solid var(--pc)}
+.advrow{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.advrow{grid-template-columns:1fr 1fr}.advrow label:nth-child(3){grid-column:1/-1}}
+/* computer: one item = one line, price at the end (like a billing grid) */
+@media(min-width:1000px){
+  .wrap{max-width:1760px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  aside.sum{order:-1;position:static;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  aside.sum>h2{display:none}
+  aside.sum dl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}
+  aside.sum dl dt{margin-right:-12px}
+  aside.sum .tot{border:0;margin:0;padding:0;font-size:22px}
+  aside.sum .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .bar{display:flex!important}
+  body{padding-bottom:80px}
+  .item{display:flex;align-items:stretch;gap:0;padding:0 0 0 0;margin-bottom:14px;border-width:2px;border-left-width:8px}
+  .item .hd{flex:0 0 210px;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:center;gap:6px;margin:0;padding:8px 10px}
+  .item .hd>span[style]{display:none}
+  .item .hd .seg button{padding:3px 6px;font-size:11px}
+  .item .hd .btn{padding:3px 8px;font-size:11px}
+  .item>*:not(.hd){margin:0}
+  .item .fields,.item.k-hose .fields{flex:1 1 auto;display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end;padding:8px 8px;min-width:0;overflow-x:auto}
+  .item.k-hose .fields>label{flex:1 1 0;min-width:64px}
+  .item.k-hose .fields>label.w2{flex:1.6 1 0;min-width:110px}
+  .item.k-hose .fields>label:nth-child(2){flex:1.5 1 0;min-width:104px}
+  .item.k-hose .fields>label:nth-child(4){flex:1.2 1 0;min-width:92px}
+  .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:2 1 0;min-width:128px}
+  .item .fields{align-items:center}
+  .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc){flex:1 1 auto;min-width:0}
+  .item.k-hyd .fields,.item.k-other .fields{flex-wrap:wrap}
+  .item .calc{flex:0 0 180px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:8px 12px;border-top:0;border-left:1px dashed var(--line);background:var(--soft)}
+  .item.col .sumline{padding:12px;flex:1}
+  .item label{font-size:10px}
+  .item input,.item select{padding:5px 5px;font-size:12px}
+}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--field);color:var(--muted);font:600 12px var(--f-body);padding:6px 10px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--navy);color:var(--navy-ink)}
@@ -216,6 +258,15 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     </div>
   </div>
 
+  <div class="panel" id="pfPanel">
+    <h2>Proforma invoice and advance payment</h2>
+    <p class="note" style="margin:0 0 8px">Save the quotation (or open a saved one), then make a Proforma Invoice from it. If the party paid an advance, add it here and the proforma shows advance received and balance payable. You can add the advance later and download the updated proforma again.</p>
+    <div id="advList"></div>
+    <div class="row"><button class="btn sm" id="btnAddAdv">+ Add advance payment</button><span class="note" id="advSum"></span></div>
+    <div class="fields" style="margin-top:10px"><label>Proforma no. (auto if blank)<input id="pfNo" placeholder="auto"></label><label>Proforma date<input id="pfDate" type="date"></label></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" id="btnPf">Download Proforma Invoice (PDF)</button></div>
+  </div>
+
   <div class="panel">
     <h2>Preview</h2>
     <div id="prevQ" class="prev"></div>
@@ -230,7 +281,8 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="btns">
     <button class="btn acc" id="btnPdf">Open quotation PDF</button>
     <button class="btn" id="btnMail">Email quotation (Gmail)</button>
-    <button class="btn pri" id="btnSave">Save quotation</button>
+    <button class="btn pri" id="btnSave">Save quotation (and download PDF)</button>
+    <button class="btn" id="btnPf2">Proforma invoice (PDF)</button>
     <button class="btn" id="btnNew">Start a new one</button>
     <button class="btn hide" id="btnHydDxf">Hydraulic drawings (DXF)</button>
   </div>
@@ -482,7 +534,7 @@ function renderItems(){
       '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
     }
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    return '<div class="item" data-n="'+n+'">'+head+body+'<div class="calc" id="calc'+n+'"></div></div>';
+    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+'<div class="calc" id="calc'+n+'"></div></div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
 }
@@ -716,8 +768,11 @@ function svgToJpeg(svg,wpx){
   });
 }
 function hexRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
-function quoteDoc(k){
+function quoteDoc(k,pf){
   const {jsPDF}=window.jspdf;const co=CFG.co,T=totals();
+  const PFN=pf?(Q.pfNo||(String(Q.no).includes('/QT/')?String(Q.no).replace('/QT/','/PI/'):'PI-'+Q.no)):'',PFD=pf?(Q.pfDate||todayISO()):'';
+  const ADV=pf?(Q.adv||[]).map(a=>({amt:parseFloat(a.amt)||0,date:a.date||'',ref:a.ref||''})).filter(a=>a.amt>0):[];const ADVT=ADV.reduce((s,a)=>s+a.amt,0);
+  const DOCNO=pf?PFN:Q.no,DOCD=pf?PFD:Q.date,DOCL=pf?'Proforma No':'Quotation No';
   const doc=new jsPDF({unit:'mm',format:'a4'});const NAVY=hexRgb('#16294d'),ORG=hexRgb('#e8500e'),GREY=[91,101,115],LINE=[201,206,214];
   const W=210,LM=14,RM=14,CW=W-LM-RM;
   const lh=(pg)=>{doc.setFillColor(...NAVY);doc.rect(0,0,W,6,'F');doc.setFillColor(...ORG);doc.rect(0,6,W,1.2,'F');
@@ -725,9 +780,9 @@ function quoteDoc(k){
       doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(co.name,LM+50,19.5);
       doc.setTextColor(...GREY);doc.setFont('helvetica','normal');doc.setFontSize(7.2);[[co.office,24.5],[co.works,28.3],[co.contact,32.1]].forEach(([t,yy])=>{let fs=7.2;doc.setFontSize(fs);const mw=W-RM-(LM+50);while(doc.getTextWidth(t)>mw&&fs>5){fs-=0.2;doc.setFontSize(fs)}doc.text(t,LM+50,yy)});
       doc.setDrawColor(...LINE);doc.line(LM,36,W-RM,36)}
-    else{doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(co.name,LM,14);doc.setTextColor(...GREY);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Quotation No: '+Q.no+'   |   Dated: '+fmtDate(Q.date),W-RM,14,{align:'right'});doc.setDrawColor(...LINE);doc.line(LM,17,W-RM,17)}};
+    else{doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(co.name,LM,14);doc.setTextColor(...GREY);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(DOCL+': '+DOCNO+'   |   Dated: '+fmtDate(DOCD),W-RM,14,{align:'right'});doc.setDrawColor(...LINE);doc.line(LM,17,W-RM,17)}};
   lh(1);
-  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('QUOTATION',W/2,46,{align:'center'});
+  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(pf?'PROFORMA INVOICE':'QUOTATION',W/2,46,{align:'center'});
   // To box
   const toLines=[];doc.setFontSize(9);
   const kb=Math.max(k,.82);const addrL=doc.splitTextToSize(Q.addr||'',CW*0.56-10);
@@ -738,9 +793,10 @@ function quoteDoc(k){
   doc.setFont('helvetica','normal');doc.setFontSize(9*kb);let yy=51+10.5*kb+4;addrL.forEach(l=>{doc.text(l,LM+4,yy);yy+=4.2*kb});
   if(Q.gst){doc.text('GSTIN: '+Q.gst,LM+4,yy);yy+=4.5*kb}
   if(Q.ref){const rl=doc.splitTextToSize('Ref: '+Q.ref,CW*0.56-10);doc.text(rl,LM+4,yy);yy+=4.5*rl.length}
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Quotation No: ',W-RM-4-doc.getTextWidth(Q.no)-1,57,{align:'right'});
-  doc.setFont('helvetica','bold');doc.text(Q.no,W-RM-4,57,{align:'right'});
-  doc.setFont('helvetica','normal');const ds=fmtDate(Q.date);doc.text('Dated: ',W-RM-4-doc.getTextWidth(ds)-1,62,{align:'right'});doc.setFont('helvetica','bold');doc.text(ds,W-RM-4,62,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(DOCL+': ',W-RM-4-doc.getTextWidth(DOCNO)-1,57,{align:'right'});
+  doc.setFont('helvetica','bold');doc.text(DOCNO,W-RM-4,57,{align:'right'});
+  doc.setFont('helvetica','normal');const ds=fmtDate(DOCD);doc.text('Dated: ',W-RM-4-doc.getTextWidth(ds)-1,62,{align:'right'});doc.setFont('helvetica','bold');doc.text(ds,W-RM-4,62,{align:'right'});
+  if(pf){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GREY);doc.text('Against Quotation No. '+Q.no+' dated '+fmtDate(Q.date),W-RM-4,67,{align:'right'});doc.setTextColor(20,24,32)}
   const lines=itemLines().filter(r=>r.unit!=null);
   const body=lines.map((r,i)=>[String(i+1),{content:'',_d:r.desc},r.hsn,(Number.isInteger(r.qty)?r.qty:Number(r.qty).toFixed(2))+' '+r.unitTxt,inr(r.unit),inr(r.amt)]);
   const descW=CW-10-16-17-26-28;
@@ -765,7 +821,15 @@ function quoteDoc(k){
   doc.setFont('helvetica','normal');doc.setFontSize(9*Math.max(k,.85));doc.setTextColor(20,24,32);
   rows.forEach((r,i)=>{const ry=y+rh*(i+1)-1.9;doc.setFont('helvetica',i===0?'bold':'normal');doc.text(r[0],bx+46,ry,{align:'right'});doc.text(r[1],bx+89,ry,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.15);doc.line(bx,y+rh*(i+1),bx+92,y+rh*(i+1))});
   const ty=y+rh*rows.length;doc.setFillColor(...NAVY);doc.rect(bx,ty,92,rh+.4,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL ('+T.pieces+' nos)',bx+46,ty+4.5,{align:'right'});doc.text('INR '+inr(T.total),bx+89,ty+4.5,{align:'right'});
-  y=ty+rh+6*k+1;doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(9*Math.max(k,.88));doc.text('Amount (in words): ',LM,y);const aw=doc.getTextWidth('Amount (in words): ');doc.setFont('helvetica','normal');doc.text(words(T.total),LM+aw+1,y);
+  let endY=ty+rh+.4;const BAL=Math.max(0,Math.round((T.total-ADVT)*100)/100);
+  if(pf&&ADV.length){
+    ADV.slice(0,4).forEach((a,i)=>{const ry=endY+rh*(i+1)-1.9;doc.setTextColor(20,24,32);doc.setFont('helvetica','normal');doc.setFontSize(8.5*Math.max(k,.85));doc.text('Less: Advance received'+(a.date?' ('+fmtDate(a.date)+')':''),bx+46,ry,{align:'right'});doc.text('- '+inr(a.amt),bx+89,ry,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.15);doc.line(bx,endY+rh*(i+1),bx+92,endY+rh*(i+1))});
+    const na=Math.min(ADV.length,4);if(ADV.length>4){doc.setFontSize(8);doc.text('(+ '+(ADV.length-4)+' more advance entries, total shown below)',bx+89,endY+rh*na+3.5,{align:'right'});}
+    const by2=endY+rh*na+(ADV.length>4?4.5:0);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,endY,92,by2-endY);
+    doc.setFillColor(...ORG);doc.rect(bx,by2,92,rh+.4,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('BALANCE PAYABLE',bx+46,by2+4.5,{align:'right'});doc.text('INR '+inr(BAL),bx+89,by2+4.5,{align:'right'});
+    endY=by2+rh+.4;
+  }
+  y=endY+6*k+1;doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(9*Math.max(k,.88));const _wl=(pf&&ADV.length)?'Balance payable (in words): ':'Amount (in words): ';doc.text(_wl,LM,y);const aw=doc.getTextWidth(_wl);doc.setFont('helvetica','normal');doc.text(words(pf&&ADV.length?BAL:T.total),LM+aw+1,y);
   y+=6*k+1;
   // notes + bank
   const cls=[...new Set(Q.items.filter(i=>i.kind==='hose').map(i=>i.cls))].sort(),anyL=Q.items.some(i=>i.kind==='hose'&&i.lined);
@@ -775,6 +839,7 @@ function quoteDoc(k){
     const endsTxt=only('sw')?'both side swivel flanges with long stub ends (Sch 10)':(only('sw','fx')?'swivel flange with long stub end (Sch 10) and fixed flange as described':[ks.has('sw')?'swivel flange with long stub end (Sch 10)':'',ks.has('fx')?'fixed flange':'',ks.has('bsp')?'BSP female swivel nut with weld nipple':'',ks.has('oth')?'other end connection':''].filter(Boolean).join(', ')+' as described');
     notes.push('Price includes corrugated hose, braid, '+endsTxt+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
     notes.push((anyFl?'Flanges: ASME B16.5 Class '+cls.join(' / ')+' RF. ':'')+'Lengths are overall assembly length (OAL)'+(ks.has('sw')?', face to face of stub ends.':'.'))}
+  if(pf)notes.push('This Proforma Invoice is issued against our quotation no. '+Q.no+' dated '+fmtDate(Q.date)+'. Goods will be dispatched after receipt of payment as per terms.');
   if(Q.terms)notes.push(Q.terms);notes.push('Payment strictly as per terms.');
   const kn=Math.max(k,.82);const nl=[];doc.setFontSize(8*kn);notes.forEach((n,i)=>doc.splitTextToSize((i+1)+'. '+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
   const bh=Math.max(44*kn,(12+nl.length*3.8)*kn+2);
@@ -785,8 +850,12 @@ function quoteDoc(k){
   doc.setFontSize(8.5*kn);let by=y+10*kn;[co.bankName,co.bankAcc,co.bankIfsc].forEach(l=>{const w=doc.splitTextToSize(l,CW*0.44-8);doc.text(w,LM+CW*0.56+4,by);by+=4.4*kn*w.length+0.6});
   doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('For, '+co.name.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()).replace('Fittings Co.','Fittings Co.'),W-RM-3,y+bh-11,{align:'right'});doc.text('Authorised Signatory',W-RM-3,y+bh-3,{align:'right'});
   // footers
-  const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(LM,284,W-RM,284);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GREY);doc.text('This is a computer generated quotation. Subject to our terms of sale.',LM,289);doc.text('Page '+p+' of '+n,W-RM,289,{align:'right'})}
+  const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setDrawColor(...LINE);doc.setLineWidth(.2);doc.line(LM,284,W-RM,284);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GREY);doc.text(pf?'This is a computer generated proforma invoice. It is not a tax invoice.':'This is a computer generated quotation. Subject to our terms of sale.',LM,289);doc.text('Page '+p+' of '+n,W-RM,289,{align:'right'})}
   return doc;
+}
+async function buildPF(){
+  let doc=null;for(const k of [1,.95,.9,.85,.8,.76,.72,.68,.64]){const d=quoteDoc(k,true);if(d.getNumberOfPages()===1){doc=d;break}}
+  if(!doc)doc=quoteDoc(.85,true);return doc.output('arraybuffer');
 }
 async function buildPDF(){
   let doc=null;for(const k of [1,.95,.9,.85,.8,.76,.72,.68,.64]){const d=quoteDoc(k);if(d.getNumberOfPages()===1){doc=d;break}}
@@ -852,18 +921,37 @@ async function emailQuote(fromViewer){
     }
   }catch(e){if(w)try{w.close()}catch(_){}toast('Could not prepare the email: '+(e&&e.message||e))}
 }
-async function doPdf(){
+async function doPdf(dl){
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet, then it works offline.');return}
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
   const b1=$('btnPdf'),b2=$('btnPdf2');[b1,b2].forEach(b=>b.disabled=true);b1.textContent='Preparing PDF...';
   try{
     const bytes=await buildPDF();
     const name='Quotation_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.no.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';
+    if(dl===true)savePdfFile(bytes,name);
     await showPdf(bytes,name);
   }catch(e){toast('Could not make the PDF: '+(e&&e.message||e))}
   [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Open quotation PDF';
 }
 async function saveQuote(){
+  await saveQuoteCore();
+  if(window.jspdf&&itemLines().some(r=>r.unit!=null))await doPdf(true);
+}
+async function doProforma(){
+  if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet.');return}
+  if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
+  if(!Q.pfNo)Q.pfNo=String(Q.no).includes('/QT/')?String(Q.no).replace('/QT/','/PI/'):'PI-'+Q.no;if(!Q.pfDate)Q.pfDate=todayISO();fillForm();
+  const bs=[$('btnPf'),$('btnPf2')];bs.forEach(b=>b.disabled=true);toast('Preparing Proforma Invoice...');
+  try{const bytes=await buildPF();const name='Proforma_'+(Q.name||'Customer').replace(/[^A-Za-z0-9 ]+/g,'').trim().replace(/\s+/g,'_').slice(0,30)+'_'+Q.pfNo.replace(/[^A-Za-z0-9]+/g,'-')+'.pdf';savePdfFile(bytes,name);await showPdf(bytes,name);draftSave()}
+  catch(e){toast('Could not make the Proforma: '+(e&&e.message||e))}
+  bs.forEach(b=>b.disabled=false);
+}
+function renderAdv(){
+  const el=$('advList');if(!el)return;const a=Q.adv||[];
+  el.innerHTML=a.map((x,i)=>'<div class="advrow" data-i="'+i+'"><label>Advance received (Rs)<input data-k="amt" type="number" step="any" min="0" inputmode="decimal" value="'+esc(x.amt)+'"></label><label>Date<input data-k="date" type="date" value="'+esc(x.date)+'"></label><label>Mode / reference (optional)<input data-k="ref" value="'+esc(x.ref)+'" placeholder="NEFT / UTR / cheque no"></label><button class="btn sm del" data-del="1">Remove</button></div>').join('')||'<p class="note" style="margin:0 0 6px">No advance added. The proforma will show the full amount.</p>';
+  const t=a.reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const tl=totals().total;$('advSum').textContent=t>0?'Advance total Rs '+inr(t)+' | Balance payable Rs '+inr(Math.max(0,tl-t)):'';
+}
+async function saveQuoteCore(){
   const T=totals();const rec={json:JSON.stringify(Q),no:Q.no,customer:Q.name||'(no name)',total:T.total,date:Q.date,ts:Date.now()};
   if(!db){try{const a=JSON.parse(localStorage.getItem('ghq_saved')||'[]');const k=Q.id||('L'+Date.now());Q.id=k;rec.json=JSON.stringify(Q);const i=a.findIndex(x=>x.id===k);rec.id=k;if(i>=0)a[i]=rec;else a.unshift(rec);localStorage.setItem('ghq_saved',JSON.stringify(a));saved=a;renderSaved();toast('Saved on this device')}catch(e){toast('Could not save')}bump();return}
   try{
@@ -879,10 +967,13 @@ function draftSave(){try{localStorage.setItem('ghq_draft',JSON.stringify(Q))}cat
 
 /* ---------- form binding ---------- */
 const FM=[['cName','name'],['qNo','no'],['qDate','date'],['cAddr','addr'],['cGst','gst'],['cEmail','email'],['cRef','ref'],['cType','type'],['cInc','inc'],['cTrans','trans'],['cDisc','disc'],['cGstMode','gstMode'],['cTerms','terms']];
-function fillForm(){FM.forEach(([id,k])=>{$(id).value=Q[k]==null?'':Q[k]});$('autoDraw').checked=!!Q.auto}
+function fillForm(){FM.forEach(([id,k])=>{$(id).value=Q[k]==null?'':Q[k]});$('autoDraw').checked=!!Q.auto;if($('pfNo')){$('pfNo').value=Q.pfNo||'';$('pfDate').value=Q.pfDate||''}renderAdv()}
 function bindForm(){
   FM.forEach(([id,k])=>$(id).addEventListener('input',()=>{Q[k]=$(id).value;if(['cType','cInc'].includes(id))Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}));
   $('autoDraw').addEventListener('change',()=>{Q.auto=$('autoDraw').checked;renderSummary();draftSave()});
+  $('pfNo').addEventListener('input',()=>{Q.pfNo=$('pfNo').value;draftSave()});$('pfDate').addEventListener('input',()=>{Q.pfDate=$('pfDate').value;draftSave()});
+  $('advList').addEventListener('input',e=>{const r=e.target.closest('.advrow');if(!r||!e.target.dataset.k)return;Q.adv[+r.dataset.i][e.target.dataset.k]=e.target.value;const t=Q.adv.reduce((s,x)=>s+(parseFloat(x.amt)||0),0);$('advSum').textContent=t>0?'Advance total Rs '+inr(t)+' | Balance payable Rs '+inr(Math.max(0,totals().total-t)):'';draftSave()});
+  $('advList').addEventListener('click',e=>{if(e.target.dataset.del){const r=e.target.closest('.advrow');Q.adv.splice(+r.dataset.i,1);renderAdv();draftSave()}});
   $('addHose').onclick=()=>{const l=Q.items.filter(i=>i.kind==='hose').slice(-1)[0];const n=blankHose();if(l){n.lined=l.lined;n.moc=l.moc;n.cls=l.cls}Q.items.push(n);renderItems();renderSummary();draftSave()};
   $('addHyd').onclick=()=>{const h=blankHyd();Q.items.push(h);hySync(h);renderItems();renderSummary();draftSave()};
   $('btnHydDxf').onclick=hyDxf;
@@ -907,7 +998,7 @@ function bindForm(){
   $('pvClose').onclick=()=>{$('pdfView').classList.add('hide');document.body.style.overflow='';$('pvBody').innerHTML=''};
   $('pvShare').onclick=async()=>{if(!lastPdf)return;const r=await shareNow(lastPdf.bytes,lastPdf.name);toast(r==='cancel'?'Cancelled':r==='shared'?'Shared':'PDF saved to downloads')};
   $('pvSave').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF saved to downloads')};
-  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=doPdf;$('btnPdf2').onclick=doPdf;$('btnSave').onclick=saveQuote;$('btnNew').onclick=newQuote;
+  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=()=>doPdf();$('btnPdf2').onclick=()=>doPdf();$('btnSave').onclick=saveQuote;$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=newQuote;
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
 
@@ -1285,7 +1376,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v22-same';
+const APP_BUILD='v23-pf';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
