@@ -200,7 +200,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     <div class="row" style="margin-bottom:8px"><button class="btn sm" id="btnColAll">Collapse all</button></div>
     <div id="items"></div>
     <div class="row">
-      <button class="btn pri" id="addHose">+ Add hose</button>
+      <button class="btn pri" id="addHose">+ Add SS hose</button>
       <button class="btn" id="addHyd">+ Add hydraulic hose</button>
       <button class="btn" id="addOther">+ Add other item (coupling, fitting)</button>
     </div>
@@ -453,7 +453,7 @@ function endUi(it){
 }
 function renderItems(){
   const box=$('items');
-  if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add hose.</p>';return}
+  if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
       '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':'<span class="chip">Other item</span>'))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
@@ -1274,7 +1274,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v18-items';
+const APP_BUILD='v18b-items';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
