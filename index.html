@@ -197,6 +197,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .tag{font:600 11px var(--f-body);color:var(--ok)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 label.ck{flex-direction:row!important;align-items:center;gap:5px;white-space:nowrap;font-size:12px;cursor:pointer}label.ck input{width:auto!important;min-width:0;margin:0}
+label:has(>input.ckf){position:relative}input.ckf{position:absolute;right:2px;top:-2px;width:14px!important;height:14px;min-width:0!important;margin:0;accent-color:#1F3A5F;padding:0}
 </style></head><body>
 
 
@@ -582,7 +583,7 @@ function opt(vals,cur,fmt){return vals.map(v=>'<option value="'+esc(v)+'"'+(Stri
 const END_OPTS=[['sw','Swivel flange + stub end'],['fx','Fixed flange'],['bsp','BSP female (nut + weld nipple)'],['oth','Other connection']];
 function endUi(it){
   const E=endsOf(it);
-  let h='<label>End 1<select data-f="e1">'+opt(END_OPTS.map(o=>o[0]),E[0],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>'+
+  let h='<label>End 1'+(E.some(x=>x==='sw'||x==='fx')?' <input type="checkbox" class="ckf" data-f="psup" '+(it.psup?'':'checked')+' title="Tick = our flange and stub end. Untick = party gives flange and stub end (only hose + labour charged)">':'')+'<select data-f="e1">'+opt(END_OPTS.map(o=>o[0]),E[0],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>'+
    '<label>End 2<select data-f="e2">'+opt(END_OPTS.map(o=>o[0]),E[1],v=>END_OPTS.find(o=>o[0]===v)[1])+'</select></label>';
   if(E.includes('bsp'))h+='<label>BSP set material<select data-f="bm">'+opt(['SS304','MS','SS316'],it.bm||'SS304',bmLabel)+'</select></label>';
   if(E.includes('fx'))h+='<label>Fixed flange rate (Rs/pc)<input data-f="ffr" type="number" step="1" min="0" inputmode="decimal" placeholder="same as swivel" value="'+esc(it.ffr||'')+'"></label>';
@@ -606,7 +607,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       endUi(it)+
-      '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+(endsOf(it).some(x=>x==='sw'||x==='fx')?'<label class="ck" title="Party gives flange and stub end: only hose + labour is charged"><input type="checkbox" data-f="psup"'+(it.psup?' checked':'')+'> Party flange</label>':'')+(endsOf(it).some(x=>x==='sw'||x==='fx')&&!it.psup?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
+      '<label>Flange class<select data-f="cls">'+opt([150,300],it.cls,c=>'#'+c)+'</select></label>'+(endsOf(it).some(x=>x==='sw'||x==='fx')?'':'')+(endsOf(it).some(x=>x==='sw'||x==='fx')&&!it.psup?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
       '<label>Rate override (Rs)<input data-f="override" type="number" step="10" min="0" inputmode="decimal" placeholder="auto" value="'+esc(it.override)+'"></label></div>';
@@ -1289,7 +1290,7 @@ function bindForm(){
     if(f==='usz'||f==='ue1'||f==='ue2'||f==='ufm'){it[{usz:'sz',ue1:'e1',ue2:'e2',ufm:'fm'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
     if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
-    if(f==='psup'){it.psup=!!e.target.checked;delete it.chk;renderItems();renderSummary();draftSave();return}
+    if(f==='psup'){it.psup=!e.target.checked;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
@@ -1732,7 +1733,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v38b-partyfl';
+const APP_BUILD='v38c-partyfl';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
