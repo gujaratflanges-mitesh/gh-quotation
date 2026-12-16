@@ -1,6 +1,18 @@
 /* Sync of saved quotations and parties between phone and computer, through the owner's own Google Drive (hidden app folder).
    Uses the same Google sign-in as the Gmail tab. Nothing is public. Records are merged by id, newest change wins, deletions are remembered. */
-const SY={busy:false,on:false};
+const SY={busy:false,on:false,tok:null,exp:0,seen:false};
+const SY_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+/* own Google sign-in for sync only (Drive app folder). Gmail permission is NOT needed for sync. Must start straight from a tap. */
+function syToken(){
+  if(SY.tok&&Date.now()<SY.exp)return Promise.resolve(SY.tok);
+  return gmLoadGis().then(()=>new Promise((res,rej)=>{
+    const cid=gmCid();if(!cid){rej(new Error('Google client id is not set yet.'));return}
+    const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SY_SCOPE,callback:r=>{
+      if(r&&r.access_token){SY.tok=r.access_token;SY.exp=Date.now()+((+r.expires_in||3600)-90)*1000;res(SY.tok)}
+      else rej(new Error((r&&(r.error_description||r.error))||'Google sign-in was not completed.'))},
+      error_callback:e=>rej(new Error('Google sign-in was closed or blocked'+(e&&e.type?' ('+e.type+')':'')+'.'))});
+    tc.requestAccessToken({prompt:SY.seen||syLs('ghq_sync_on',false)?'':'consent'});SY.seen=true}));
+}
 function syLs(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function syTs(r){return +r.ts||(+String(r.id||'').replace(/\D/g,'').slice(0,13))||0}
 function syTomb(id){const d=syLs('ghq_del',{});d[id]=Date.now();try{localStorage.setItem('ghq_del',JSON.stringify(d))}catch(e){}syAuto()}
@@ -13,9 +25,9 @@ function syMerge(remote){
   return{saved:s,parties:p,del};
 }
 async function syApi(url,opt){
-  const r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:'Bearer '+GM.tok},(opt&&opt.headers)||{})}));
-  if(r.status===401){GM.tok=null;throw new Error('Google session ended. Tap Sync again.')}
-  if(r.status===403){let m='';try{m=(await r.json()).error.message}catch(e){}GM.tok=null;GM.seen=false;throw new Error('Google Drive permission missing. '+(m||'')+' (Enable Drive API in Google Cloud and sign in again, allowing Drive app data.)')}
+  const r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:'Bearer '+SY.tok},(opt&&opt.headers)||{})}));
+  if(r.status===401){SY.tok=null;throw new Error('Google session ended. Tap Sync again.')}
+  if(r.status===403){let m='';try{m=(await r.json()).error.message}catch(e){}SY.tok=null;SY.seen=false;throw new Error('Google Drive permission missing. '+(m||'')+' (Enable Drive API in Google Cloud and sign in again, allowing Drive app data.)')}
   if(!r.ok)throw new Error('Google Drive said '+r.status);
   return r;
 }
@@ -42,14 +54,31 @@ async function syRun(){
 function setSyBtn(t,ok){const b=document.getElementById('btnSync');if(!b)return;b.textContent='☁ '+t;b.classList.toggle('pri',!!ok)}
 /* tap: sign in if needed, then sync. Must start straight from the tap so Google's popup is allowed */
 function syTap(){
-  gmToken().then(()=>syRun()).then(r=>{if(r)toast('Synced: '+r.saved+' quotation(s), '+r.parties+' part'+(r.parties===1?'y':'ies'))}).catch(e=>{setSyBtn('Sync');toast(e.message||String(e))});
+  syToken().then(()=>syRun()).then(r=>{if(r)toast('Synced: '+r.saved+' quotation(s), '+r.parties+' part'+(r.parties===1?'y':'ies'))}).catch(e=>{setSyBtn('Sync');toast(e.message||String(e))});
 }
 /* after every change: sync quietly if the Google sign-in is already active */
-function syAuto(){if(GM.tok&&Date.now()<GM.exp&&!SY.busy)syRun().catch(()=>setSyBtn('Sync'))}
+function syAuto(){if(SY.tok&&Date.now()<SY.exp&&!SY.busy)syRun().catch(()=>setSyBtn('Sync'))}
 /* app open: if this device was synced before, try to sign in without any popup */
 function syBoot(){
   if(!syLs('ghq_sync_on',false))return;
   try{gmLoadGis().then(()=>{const cid=gmCid();if(!cid)return;
-    const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:GM_SCOPE,prompt:'none',callback:r=>{if(r&&r.access_token){GM.tok=r.access_token;GM.exp=Date.now()+((+r.expires_in||3600)-90)*1000;GM.seen=true;syRun().catch(()=>setSyBtn('Sync'))}},error_callback:()=>{}});
+    const tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SY_SCOPE,prompt:'none',callback:r=>{if(r&&r.access_token){SY.tok=r.access_token;SY.exp=Date.now()+((+r.expires_in||3600)-90)*1000;SY.seen=true;syRun().catch(()=>setSyBtn('Sync'))}},error_callback:()=>{}});
     tc.requestAccessToken({prompt:'none'})}).catch(()=>{})}catch(e){}
+}
+
+/* ---- manual backup: export / import all saved quotations and parties as one file (no Google needed) ---- */
+function syExport(){
+  const data=JSON.stringify({v:1,app:'gh-quotation',ts:Date.now(),saved:saved,parties:parties,del:syLs('ghq_del',{})});
+  const d=new Date();const nm='GH_Quotation_Data_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+  toast('Data file downloaded: '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));
+}
+async function syImport(file){
+  try{
+    const j=JSON.parse(await file.text());if(!j||!(Array.isArray(j.saved)||Array.isArray(j.parties)))throw new Error('This is not a quotation data file.');
+    const m=syMerge({saved:j.saved||[],parties:j.parties||[],del:j.del||{}});
+    saved=m.saved;parties=m.parties;
+    try{localStorage.setItem('ghq_saved',JSON.stringify(saved));localStorage.setItem('ghq_parties',JSON.stringify(parties));localStorage.setItem('ghq_del',JSON.stringify(m.del))}catch(e){}
+    renderSaved();renderParties();toast('Imported. Now '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));syAuto();
+  }catch(e){toast('Could not import: '+(e&&e.message||e))}
 }

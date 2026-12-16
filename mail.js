@@ -3,7 +3,7 @@
    Needs internet and a Google OAuth client id (public id, not a secret). The access token is kept in memory only. */
 const GM={tok:null,exp:0,msgs:[],cur:null,tc:null,next:null,page:0,tokens:[null],total:0,sel:new Set()};
 const GM_DEF='in:inbox -category:promotions -category:social -category:updates -category:forums';
-const GM_SCOPE='https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/drive.appdata';
+const GM_SCOPE='https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.compose';
 const GM_API='https://gmail.googleapis.com/gmail/v1/users/me/';
 function gmCid(){let v='';try{v=localStorage.getItem('ghq_gcid')||''}catch(e){}return (v||(typeof CFG!=='undefined'&&CFG.set&&CFG.set.gClientId)||'').trim()}
 function gmLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();

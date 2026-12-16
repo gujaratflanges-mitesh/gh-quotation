@@ -295,7 +295,9 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <section id="pParties" class="hide"><div class="panel"><h2>Parties (repeat customers)</h2>
   <p class="note" style="margin:0 0 10px">Parties saved here are kept on this phone. Parties added by the admin show a tag and appear on every phone.</p>
   <div id="partyListUi"></div></div></section>
-<section id="pSaved" class="hide"><div class="panel"><h2>Saved quotations</h2><div id="savedList"></div></div></section>
+<section id="pSaved" class="hide"><div class="panel"><h2>Saved quotations</h2>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" id="btnExp">Export all data (file)</button><label class="btn sm" style="cursor:pointer;display:inline-block;flex-direction:row">Import data (file)<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label><span class="note">Moves saved quotations and parties between phone and computer without Google sign-in. Import merges, nothing is overwritten.</span></div>
+  <div id="savedList"></div></div></section>
 
 <section id="pRates" class="hide">
   <div class="panel"><h2>Rates version</h2><div id="verInfo"></div></div>
@@ -1363,7 +1365,7 @@ let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').classList.remove('hide')});
 window.addEventListener('appinstalled',()=>$('btnInstall').classList.add('hide'));
 $('btnGmailTop').onclick=()=>{selTab('mail');window.scrollTo({top:0,behavior:'smooth'});if(gmCid()&&!GM.msgs.length)gmLoad()};
-$('btnSync').onclick=syTap;
+$('btnSync').onclick=syTap;$('btnExp').onclick=syExport;$('impFile').onchange=e=>{const f=e.target.files[0];if(f)syImport(f);e.target.value=''};
 $('btnRefresh').onclick=async()=>{
   if(Q&&Q.items&&Q.items.length&&!confirm('Refresh the app? The quotation you are making now is not saved. Press Cancel and tap "Save quotation" first if you need it.'))return;
   /* hard refresh: drop the old app files cache and the old service worker (your saved parties, quotations and settings are NOT touched), then load the newest version */
@@ -1378,7 +1380,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v24-sync';
+const APP_BUILD='v25-sync2';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
