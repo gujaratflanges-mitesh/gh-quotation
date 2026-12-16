@@ -478,8 +478,8 @@ function totals(){
   const taxable=sub-disc+trans;const gp=CFG.set.gstPct/100;
   const half=Math.round(taxable*gp/2*100)/100, igst=Math.round(taxable*gp*100)/100;
   const raw=taxable+(Q.gstMode!=='i'?half*2:igst);
-  const total=CFG.set.roundTo10?Math.round(raw/10)*10:Math.round(raw*100)/100;
-  return{sub,disc,trans,taxable,half,igst,raw,total,ro:Math.round((total-raw)*100)/100,miss,pieces,cost,hyd}
+  const total=Math.round(raw*100)/100; /* GST total is exact: no round off */
+  return{sub,disc,trans,taxable,half,igst,raw,total,ro:0,miss,pieces,cost,hyd}
 }
 function words(n){
   const ones='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' ');
@@ -588,7 +588,7 @@ function updCalc(n){
   if(it.kind==='hose'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
-    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto, rounded to 10')+'</span>'}
+    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
   }else if(it.kind==='hyd'){
     hyCalcHtml(it,card,el);
   }else{
@@ -866,7 +866,7 @@ function quoteDoc(k,pf){
   const bx=W-RM-92,rh=6.2*Math.max(k,.8);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,y,92,rh*(rows.length+1));
   doc.setFont('helvetica','normal');doc.setFontSize(9*Math.max(k,.85));doc.setTextColor(20,24,32);
   rows.forEach((r,i)=>{const ry=y+rh*(i+1)-1.9;doc.setFont('helvetica',i===0?'bold':'normal');doc.text(r[0],bx+46,ry,{align:'right'});doc.text(r[1],bx+89,ry,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.15);doc.line(bx,y+rh*(i+1),bx+92,y+rh*(i+1))});
-  const ty=y+rh*rows.length;doc.setFillColor(...NAVY);doc.rect(bx,ty,92,rh+.4,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL ('+T.pieces+' nos)',bx+46,ty+4.5,{align:'right'});doc.text('INR '+inr(T.total),bx+89,ty+4.5,{align:'right'});
+  const ty=y+rh*rows.length;doc.setFillColor(...NAVY);doc.rect(bx,ty,92,rh+.4,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL',bx+46,ty+4.5,{align:'right'});doc.text('INR '+inr(T.total),bx+89,ty+4.5,{align:'right'});
   let endY=ty+rh+.4;const BAL=Math.max(0,Math.round((T.total-ADVT)*100)/100);
   if(pf&&ADV.length){
     ADV.slice(0,4).forEach((a,i)=>{const ry=endY+rh*(i+1)-1.9;doc.setTextColor(20,24,32);doc.setFont('helvetica','normal');doc.setFontSize(8.5*Math.max(k,.85));doc.text('Less: Advance received'+(a.date?' ('+fmtDate(a.date)+')':''),bx+46,ry,{align:'right'});doc.text('- '+inr(a.amt),bx+89,ry,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.15);doc.line(bx,endY+rh*(i+1),bx+92,endY+rh*(i+1))});
@@ -880,14 +880,9 @@ function quoteDoc(k,pf){
   // notes + bank
   const cls=[...new Set(Q.items.filter(i=>i.kind==='hose').map(i=>i.cls))].sort(),anyL=Q.items.some(i=>i.kind==='hose'&&i.lined);
   const hasH=Q.items.some(i=>i.kind==='hose');
-  const notes=[];if(hasH){const ks=new Set();Q.items.filter(i=>i.kind==='hose').forEach(i=>endsOf(i).forEach(x=>ks.add(x)));const anyFl=ks.has('sw')||ks.has('fx');
-    const only=(...a)=>[...ks].every(x=>a.includes(x));
-    const endsTxt=only('sw')?'both side swivel flanges with long stub ends (Sch 10)':(only('sw','fx')?'swivel flange with long stub end (Sch 10) and fixed flange as described':[ks.has('sw')?'swivel flange with long stub end (Sch 10)':'',ks.has('fx')?'fixed flange':'',ks.has('bsp')?'BSP female swivel nut with weld nipple':'',ks.has('oth')?'other end connection':''].filter(Boolean).join(', ')+' as described');
-    notes.push('Price includes corrugated hose, braid, '+endsTxt+(anyL?', PTFE lining with flaring':'')+', end fittings TIG welded, hydro tested, with whip protection and metal tag.');
-    notes.push((anyFl?'Flanges: ASME B16.5 Class '+cls.join(' / ')+' RF. ':'')+'Lengths are overall assembly length (OAL)'+(ks.has('sw')?', face to face of stub ends.':'.'))}
-  if(pf)notes.push('This Proforma Invoice is issued against our quotation no. '+Q.no+' dated '+fmtDate(Q.date)+'. Goods will be dispatched after receipt of payment as per terms.');
-  if(Q.terms)notes.push(Q.terms);notes.push('Payment strictly as per terms.');
-  const kn=Math.max(k,.82);const nl=[];doc.setFontSize(8*kn);notes.forEach((n,i)=>doc.splitTextToSize((i+1)+'. '+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
+  const notes=[];
+  if(Q.terms)String(Q.terms).split(/\n+|(?<=[A-Za-z0-9%)])\.\s+(?=[A-Z])/).map(x=>x.trim().replace(/\.$/,'')).filter(Boolean).forEach(x=>notes.push(x));
+  const kn=Math.max(k,.82);const nl=[];doc.setFontSize(8*kn);notes.forEach((n,i)=>doc.splitTextToSize((notes.length>1?(i+1)+'. ':'')+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
   const bh=Math.max(44*kn,(12+nl.length*3.8)*kn+2);
   if(y+bh>297-18){doc.addPage();lh(2);y=24}
   doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.rect(LM,y,CW,bh);doc.line(LM+CW*0.56,y,LM+CW*0.56,y+bh);
@@ -1188,7 +1183,7 @@ function renderRates(){
   const S=CFG.set;const sf=[['trader','Trader margin % (on selling price)','number'],['endUser','End user margin %','number'],['flare','PTFE flaring extra length per piece (m)','number'],['gstPct','GST % (total)','number'],['hsn','Default HSN code','text'],['noPrefix','Quotation no. prefix','text'],['nextNo','Next quotation number','number']];
   $('setFields').innerHTML=sf.map(f=>'<label>'+f[1]+'<input data-s="'+f[0]+'" type="'+f[2]+'" step="any" value="'+esc(S[f[0]])+'"></label>').join('')+
     '<label>Add hose labour on PTFE lined hoses<select data-s="hoseLabourOnPtfe"><option value="1"'+(S.hoseLabourOnPtfe?' selected':'')+'>Yes</option><option value="0"'+(!S.hoseLabourOnPtfe?' selected':'')+'>No</option></select></label>'+
-    '<label>Round rate and total to 10<select data-s="roundTo10"><option value="1"'+(S.roundTo10?' selected':'')+'>Yes</option><option value="0"'+(!S.roundTo10?' selected':'')+'>No (rate still rounded to 10)</option></select></label>';
+    '';
   const co=CFG.co;const cf=[['name','Company name'],['office','Office address (quotation header)'],['works','Works address (quotation header)'],['contact','Phone, email, GSTIN line'],['worksShort','Works address on drawing (capitals)'],['contactShort','Contact line on drawing (capitals)'],['bankName','Bank name'],['bankAcc','Bank account line'],['bankIfsc','IFSC and branch line'],['checked','Checked by (drawing)'],['drawn','Drawn by (drawing, optional)']];
   $('coFields').innerHTML=cf.map(f=>'<label class="'+(f[0]==='name'||f[0]==='bankName'||f[0]==='checked'||f[0]==='drawn'?'':'wide')+'">'+f[1]+'<input data-c="'+f[0]+'" value="'+esc(co[f[0]])+'"></label>').join('');
 }
@@ -1546,7 +1541,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v30-mine';
+const APP_BUILD='v31-clean';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

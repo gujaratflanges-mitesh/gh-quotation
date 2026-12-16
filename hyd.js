@@ -101,7 +101,7 @@ function hyCalcHtml(it,card,el){
   const L=hyLine(it),c=L.c;
   if(!c.ok){card.classList.add('pend');el.innerHTML='<span class="w">Check: '+esc(c.miss.join(', '))+'.</span>';return}
   card.classList.remove('pend');
-  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'rounded to 10')+'</span>';
+  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'auto rate')+'</span>';
 }
 function hyInit(){
   const box=$('items');
