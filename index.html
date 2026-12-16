@@ -179,6 +179,13 @@ input[type=number]{font-variant-numeric:tabular-nums}
 @media(max-width:900px){.bar{display:flex}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--navy);color:var(--navy-ink);padding:9px 15px;border-radius:8px;font-weight:600;z-index:30;max-width:90vw;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .hide{display:none!important}
+.rq{color:#d32f2f;font-weight:800}
+label.req-bad{background:#ffebee;outline:2px solid #d32f2f;border-radius:8px;padding:5px;animation:rqs .4s}
+label.req-bad input,label.req-bad select{border-color:#d32f2f!important;background:#fff}
+@keyframes rqs{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#reqPop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#reqPop .bx{background:#fff;color:#222;border-radius:12px;max-width:380px;width:100%;padding:18px;border-top:6px solid #d32f2f;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#reqPop h3{margin:0 0 8px;color:#d32f2f;font-size:17px}#reqPop ul{margin:6px 0 14px;padding-left:20px;font-weight:600}
 details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .saved{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .saved:last-child{border-bottom:0}
@@ -207,14 +214,14 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="panel">
     <h2>Customer</h2>
     <div class="fields">
-      <label class="w2" style="position:relative">Customer name (tap to pick a saved party)<input id="cName" autocomplete="off"><div id="partyDd" class="hide" style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--navy);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);margin-top:2px"></div></label>
+      <label class="w2" style="position:relative">Customer name <b class="rq">*</b> (tap to pick a saved party)<input id="cName" autocomplete="off"><div id="partyDd" class="hide" style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--navy);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);margin-top:2px"></div></label>
       <label>Quotation no.<input id="qNo"></label>
       <label>Date<input id="qDate" type="date"></label>
       <label class="wide">Address<textarea id="cAddr" rows="2"></textarea></label>
       <label>Customer GSTIN<input id="cGst" autocomplete="off"></label>
       <label>Customer email (for sending)<input id="cEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@company.com"></label>
       <label class="w2">Project / inquiry reference<input id="cRef"></label>
-      <label>Client type<select id="cType"><option value="Trader">Trader (20% margin)</option><option value="End User">End user (30% margin)</option></select></label>
+      <label>Client type <b class="rq">*</b><select id="cType"><option value="">-- Select --</option><option value="Trader">Trader (20% margin)</option><option value="End User">End user (30% margin)</option></select></label>
       <label>Rate increase %<input id="cInc" type="number" step="0.1" min="0" inputmode="decimal"></label>
     </div>
     <div class="row" style="margin-top:12px">
@@ -272,7 +279,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       <div class="ittot-ctl">
         <label>Transportation, lump sum (Rs)<input id="cTrans" type="number" step="1" min="0" inputmode="decimal"></label>
         <label>Discount %<input id="cDisc" type="number" step="0.1" min="0" inputmode="decimal"></label>
-        <label>GST type<select id="cGstMode"><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
+        <label>GST type <b class="rq">*</b><select id="cGstMode"><option value="">-- Select --</option><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
         <label class="wide">Payment terms / delivery / validity (optional)<input id="cTerms" placeholder="e.g. 50% advance, balance before dispatch. Delivery 3-4 weeks. Valid 15 days"></label>
       </div>
       <div class="ittot-sum"><dl id="itDl"></dl><div class="tot" id="itTot"></div></div>
@@ -411,7 +418,7 @@ function luOf(it){return LUF[it.lu]?it.lu:'mm'}
 function fmtLen(it){const u=luOf(it),v=it.len/LUF[u];if(u==='mm')return Math.round(v).toLocaleString('en-IN')+' mm';const d=u==='m'?3:2;const t=String(parseFloat(v.toFixed(d)));return u==='m'?t+' m':u==='ft'?t+' FT':t+' inch'}
 function blankHose(){return{kind:'hose',lined:false,moc:'SS304',lu:'m',dn:50,len:3,braid:'Single',qty:1,cls:150,spec:'',tags:'',override:''}}
 function blankOther(){return{kind:'other',desc:'',qty:1,rate:'',hsn:'',unit:'nos'}}
-function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',email:'',ref:'',type:'Trader',inc:0,trans:0,disc:0,gstMode:'cs',terms:'',items:[],auto:true}}
+function blankQ(){return{id:'',no:nextNo(),date:todayISO(),name:'',addr:'',gst:'',email:'',ref:'',type:'',inc:0,trans:0,disc:0,gstMode:'',terms:'',items:[],auto:true}}
 let Q=blankQ();
 let uploads=[]; // {name,type,data(ArrayBuffer)}
 let db=null, saved=[];
@@ -466,7 +473,7 @@ function totals(){
   const disc=sub*num(Q.disc)/100;const trans=num(Q.trans);
   const taxable=sub-disc+trans;const gp=CFG.set.gstPct/100;
   const half=Math.round(taxable*gp/2*100)/100, igst=Math.round(taxable*gp*100)/100;
-  const raw=taxable+(Q.gstMode==='cs'?half*2:igst);
+  const raw=taxable+(Q.gstMode!=='i'?half*2:igst);
   const total=CFG.set.roundTo10?Math.round(raw/10)*10:Math.round(raw*100)/100;
   return{sub,disc,trans,taxable,half,igst,raw,total,ro:Math.round((total-raw)*100)/100,miss,pieces,cost,hyd}
 }
@@ -590,7 +597,7 @@ function renderSummary(){
   const rows=[['Sub total',inr(T.sub)]];
   if(T.disc)rows.push(['Discount','- '+inr(T.disc)]);
   if(T.trans)rows.push(['Transportation',inr(T.trans)]);
-  if(Q.gstMode==='cs'){rows.push(['CGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)],['SGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)])}
+  if(Q.gstMode!=='i'){rows.push(['CGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)],['SGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)])}
   else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
   $('sumDl').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
@@ -850,7 +857,7 @@ function quoteDoc(k,pf){
   // totals
   const rows=[['Sub Total',inr(T.sub)]];if(T.disc)rows.push(['Discount','- '+inr(T.disc)]);else rows.push(['Discount','0.00']);
   if(T.trans)rows.push(['Transportation',inr(T.trans)]);
-  if(Q.gstMode==='cs')rows.push(['CGST @ '+CFG.set.gstPct/2+'%',inr(T.half)],['SGST @ '+CFG.set.gstPct/2+'%',inr(T.half)]);else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
+  if(Q.gstMode!=='i')rows.push(['CGST @ '+CFG.set.gstPct/2+'%',inr(T.half)],['SGST @ '+CFG.set.gstPct/2+'%',inr(T.half)]);else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round Off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
   const bx=W-RM-92,rh=6.2*Math.max(k,.8);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,y,92,rh*(rows.length+1));
   doc.setFont('helvetica','normal');doc.setFontSize(9*Math.max(k,.85));doc.setTextColor(20,24,32);
@@ -939,6 +946,7 @@ function mailParts(){const T=totals(),co=CFG.co;const nm=(Q.name||'').trim();
   const body='Dear Sir / Madam'+(nm?' ('+nm+')':'')+',\n\nThank you for your inquiry. Please find attached our quotation no. '+Q.no+' dated '+fmtDate(Q.date)+' for Rs '+inr(T.total)+' (including GST).\n\nKindly go through it and let us know if you need any change. We look forward to your valued order.\n\nWith regards,\nMitesh Patel\n'+co.name.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase())+(co.contact?'\n'+co.contact.split('|').slice(0,2).map(x=>x.trim()).join('  |  '):'');
   return{subject,body,to:(Q.email||'').trim()}}
 async function emailQuote(fromViewer){
+  if(!reqCheck())return;
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet.');return}
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
   const m=mailParts();const canFile=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'application/pdf'})],'a.pdf',{type:'application/pdf'})]}));
@@ -959,6 +967,7 @@ async function emailQuote(fromViewer){
   }catch(e){if(w)try{w.close()}catch(_){}toast('Could not prepare the email: '+(e&&e.message||e))}
 }
 async function doPdf(dl){
+  if(!reqCheck())return;
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet, then it works offline.');return}
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
   const b1=$('btnPdf'),b2=$('btnPdf2');[b1,b2].forEach(b=>b.disabled=true);b1.textContent='Preparing PDF...';
@@ -971,10 +980,12 @@ async function doPdf(dl){
   [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Open quotation PDF';
 }
 async function saveQuote(){
+  if(!reqCheck())return;
   await saveQuoteCore();
   if(window.jspdf&&itemLines().some(r=>r.unit!=null))await doPdf(true);
 }
 async function doProforma(){
+  if(!reqCheck())return;
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet.');return}
   if(!itemLines().some(r=>r.unit!=null)){toast('Add at least one priced item first.');return}
   if(!Q.pfNo)Q.pfNo=String(Q.no).includes('/QT/')?String(Q.no).replace('/QT/','/PI/'):'PI-'+Q.no;if(!Q.pfDate)Q.pfDate=todayISO();fillForm();
@@ -999,6 +1010,21 @@ async function saveQuoteCore(){
 }
 function bump(){const m=String(Q.no).match(/(\d+)$/);if(m&&String(Q.no).startsWith(CFG.set.noPrefix)){const n=parseInt(m[1],10);if(n>=CFG.set.nextNo){CFG.set.nextNo=n+1;try{localStorage.setItem('ghq_next',String(n+1))}catch(e){}}}}
 function persistCfg(){}
+const REQ=[['cName','Customer name'],['cType','Client type (Trader / End user)'],['cGstMode','GST type (CGST+SGST / IGST)']];
+function reqCheck(){
+  document.querySelectorAll('label.req-bad').forEach(e=>e.classList.remove('req-bad'));
+  const miss=REQ.filter(([id])=>!String($(id).value||'').trim());
+  if(!miss.length)return true;
+  const cp=$('cName').closest('.panel');if(cp)cp.classList.remove('collapsed');
+  const gp=$('cGstMode').closest('.panel');if(gp)gp.classList.remove('collapsed');
+  miss.forEach(([id])=>{const l=$(id).closest('label');if(l)l.classList.add('req-bad')});
+  const old=$('reqPop');if(old)old.remove();
+  const d=document.createElement('div');d.id='reqPop';
+  d.innerHTML='<div class="bx"><h3>Please select first</h3><div>These are required before the quotation can be made:</div><ul>'+miss.map(m=>'<li>'+m[1]+'</li>').join('')+'</ul><button class="btn pri" id="reqOk" style="width:100%">OK, I will select</button></div>';
+  document.body.appendChild(d);
+  $('reqOk').onclick=()=>{d.remove();const el=$(miss[0][0]);try{el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}catch(e){}};
+  return false;
+}
 function newQuote(){Q=blankQ();uploads=[];fillForm();renderUploads();renderItems();renderSummary();window.scrollTo({top:0,behavior:'smooth'})}
 function draftSave(){try{localStorage.setItem('ghq_draft',JSON.stringify(Q))}catch(e){}}
 
@@ -1006,7 +1032,7 @@ function draftSave(){try{localStorage.setItem('ghq_draft',JSON.stringify(Q))}cat
 const FM=[['cName','name'],['qNo','no'],['qDate','date'],['cAddr','addr'],['cGst','gst'],['cEmail','email'],['cRef','ref'],['cType','type'],['cInc','inc'],['cTrans','trans'],['cDisc','disc'],['cGstMode','gstMode'],['cTerms','terms']];
 function fillForm(){FM.forEach(([id,k])=>{$(id).value=Q[k]==null?'':Q[k]});$('autoDraw').checked=!!Q.auto;if($('pfNo')){$('pfNo').value=Q.pfNo||'';$('pfDate').value=Q.pfDate||''}renderAdv()}
 function bindForm(){
-  FM.forEach(([id,k])=>$(id).addEventListener('input',()=>{Q[k]=$(id).value;if(['cType','cInc'].includes(id))Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}));
+  FM.forEach(([id,k])=>$(id).addEventListener('input',()=>{Q[k]=$(id).value;{const l=$(id).closest('label');if(l&&$(id).value)l.classList.remove('req-bad')}if(['cType','cInc'].includes(id))Q.items.forEach((_,n)=>updCalc(n));renderSummary();draftSave()}));
   $('autoDraw').addEventListener('change',()=>{Q.auto=$('autoDraw').checked;renderSummary();draftSave()});
   $('pfNo').addEventListener('input',()=>{Q.pfNo=$('pfNo').value;draftSave()});$('pfDate').addEventListener('input',()=>{Q.pfDate=$('pfDate').value;draftSave()});
   $('advList').addEventListener('input',e=>{const r=e.target.closest('.advrow');if(!r||!e.target.dataset.k)return;Q.adv[+r.dataset.i][e.target.dataset.k]=e.target.value;const t=Q.adv.reduce((s,x)=>s+(parseFloat(x.amt)||0),0);$('advSum').textContent=t>0?'Advance total Rs '+inr(t)+' | Balance payable Rs '+inr(Math.max(0,totals().total-t)):'';draftSave()});
@@ -1426,7 +1452,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v26-layout';
+const APP_BUILD='v27-req';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
