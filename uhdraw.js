@@ -66,12 +66,12 @@ function uhDrawingSVG(g,idx,total){
       s+=poly([[dc0,rc],[dc0,ra],[dc1,ra],[dc1,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.45);
     }
     /* ferrule */
-    const hubL=ty==='sms'?5:0,hubR=rs+4;
+    const hubL=0,hubR=rs+4;
     const fer=hubL?[[df0-hubL,rs],[df0-hubL,hubR],[df0,hubR],[df0,rfo],[df0+LF,rfo],[df0+LF,ro],[df0+4,ro],[df0+4,rs]]:[[df0,rs],[df0,rfo],[df0+LF,rfo],[df0+LF,ro],[df0+4,ro],[df0+4,rs]];
     s+=poly(fer,'#d9dde2',.45);
     s+=poly(hubL?[[df0-hubL,rs],[df0-hubL,hubR],[df0,hubR],[df0,rfo],[df0+4,rfo],[df0+4,rs]]:[[df0,rs],[df0,rfo],[df0+4,rfo],[df0+4,rs]],'url(#uhB)',0);
     for(let i=1;i<=5;i++){const dd=df0+4+(LF-4)*i/6;[1,-1].forEach(sy=>{s+=Ln(X(dd),Y(sy*ro),X(dd),Y(sy*rfo),.25,'#555')})}
-    [1,-1].forEach(sy=>{s+=Pg([[X(df0-hubL),Y(sy*rs)],[X(df0-hubL-3.6),Y(sy*rs)],[X(df0-hubL),Y(sy*(rs+3.6))]],'#111',.2)});
+    [1,-1].forEach(sy=>{s+=Pg([[X(df0),Y(sy*rs)],[X(df0-4.2),Y(sy*rs)],[X(df0),Y(sy*(rs+4.2))]],'#111',.2)});
     /* hose layers: from ferrule front plate towards the break */
     const xs=X(df0+4),xe=sg>0?xbL:xbR;
     const band=(r1,r2,fill,w)=>[1,-1].map(sy=>Rc(Math.min(xs,xe),Y(sy>0?r1:-r2),Math.abs(xe-xs),(r2-r1)*k,fill,w||.3)).join('');
