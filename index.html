@@ -480,6 +480,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <script src="lib/pdf-lib.min.js"></script>
 <script src="flcalc.js"></script>
 <script src="hyd.js"></script>
+<script src="uhdraw.js"></script>
 <script src="cmd.js"></script>
 <script src="mail.js"></script>
 <script src="sync.js"></script>
@@ -823,10 +824,10 @@ function renderPreview(T){
    '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f4f6f9;border:1px solid #16294d;padding:8px 10px;margin-bottom:10px"><div><b>'+esc(Q.name||'Customer name')+'</b><div style="white-space:pre-line">'+esc(Q.addr)+'</div>'+(Q.gst?'<div>GSTIN: '+esc(Q.gst)+'</div>':'')+(Q.ref?'<div>Ref: '+esc(Q.ref)+'</div>':'')+'</div><div style="text-align:right">No: <b>'+esc(Q.no)+'</b><br>Date: <b>'+esc(fmtDate(Q.date))+'</b></div></div>'+
    '<div class="scroll"><table><tr><th>SR</th><th>ITEM DESCRIPTION</th><th>HSN</th><th>QTY</th><th>RATE (INR)</th><th>AMOUNT (INR)</th></tr>'+rows+'</table></div>'+
    '<div style="text-align:right;margin-top:8px"><b>Total: INR '+inr(T.total)+'</b><br><span style="color:#5d6878">'+esc(words(T.total))+'</span></div>';
-  const g=Q.auto?groups():[];const hg=Q.auto?hyGroups():[];const box=$('prevD');
+  const g=Q.auto?groups():[];const hg=Q.auto?hyGroups():[];const ug=Q.auto&&typeof uhGroups==='function'?uhGroups():[];const box=$('prevD');
   $('btnHydDxf').classList.toggle('hide',!hyGroups().length);
-  const tot=g.length+hg.length;
-  box.innerHTML=tot?'<h3 style="font-size:14px;margin-bottom:8px">Auto drawings ('+tot+')</h3>'+g.map((x,i)=>'<div class="draw">'+drawingSVG(x,i+1,g.length)+'</div>').join('')+hg.map((x,i)=>'<div class="draw">'+hyDrawingSVG(x,i+1,hg.length)+'</div>').join(''):(Q.auto?'<p class="muted">Add a priced hose to see its drawing.</p>':'');
+  const tot=g.length+hg.length+ug.length;
+  box.innerHTML=tot?'<h3 style="font-size:14px;margin-bottom:8px">Auto drawings ('+tot+')</h3>'+g.map((x,i)=>'<div class="draw">'+drawingSVG(x,i+1,g.length)+'</div>').join('')+hg.map((x,i)=>'<div class="draw">'+hyDrawingSVG(x,i+1,hg.length)+'</div>').join('')+ug.map((x,i)=>'<div class="draw">'+uhDrawingSVG(x,i+1,ug.length)+'</div>').join(''):(Q.auto?'<p class="muted">Add a priced hose to see its drawing.</p>':'');
   dDecorate(box);
 }
 function fmtDate(iso){const p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''}
@@ -1119,7 +1120,8 @@ async function buildPDF(){
   if(!doc)doc=quoteDoc(.85);
   // auto drawings
   if(Q.auto){const g=groups();for(let i=0;i<g.length;i++){await addDrawingPage(doc,drawingSVG(g[i],i+1,g.length))}
-    const hg=hyGroups();for(let i=0;i<hg.length;i++){await addDrawingPage(doc,hyDrawingSVG(hg[i],i+1,hg.length))}}
+    const hg=hyGroups();for(let i=0;i<hg.length;i++){await addDrawingPage(doc,hyDrawingSVG(hg[i],i+1,hg.length))}
+    if(typeof uhGroups==='function'){const ug=uhGroups();for(let i=0;i<ug.length;i++){await addDrawingPage(doc,uhDrawingSVG(ug[i],i+1,ug.length))}}}
   // uploaded images
   for(const u of uploads){if(u.type.startsWith('image/')){const du=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(new Blob([u.data],{type:u.type}))});
     const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=du});const land=im.width>=im.height;doc.addPage('a4',land?'l':'p');const pw=land?297:210,ph=land?210:297;const sc=Math.min((pw-16)/im.width,(ph-16)/im.height);const w=im.width*sc,h=im.height*sc;doc.addImage(du,u.type==='image/png'?'PNG':'JPEG',(pw-w)/2,(ph-h)/2,w,h)}}
@@ -1968,7 +1970,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v53-allfields';
+const APP_BUILD='v54-uhdraw';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
