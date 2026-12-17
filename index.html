@@ -866,7 +866,7 @@ function drawingSVG(g,idx,total){
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d,rc=(d1,d2,r,fill,w,c)=>Rc(Math.min(X(d1),X(d2)),yc-r,Math.abs(X(d2)-X(d1)),2*r,fill,w,c);
-    s+=rc(64,dRb,BR1,'url(#brd)',.4);                                    // wire braid
+    const cEnd=(sg>0?E1:E2)==='fx'?38:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
     s+=rc(dRb,lined?dRe:dB,RR,'#fff',.35);                                // corrugated tube (root)
     for(let k=0;k<nRib;k++){const d1=dRb+k*rp+.7,xx=Math.min(X(d1),X(d1+2.8));                 // exposed corrugation ribs
       s+='<rect x="'+xx+'" y="'+(yc-RC)+'" width="2.8" height="'+2*RC+'" rx="1.35" fill="#fff" stroke="#111" stroke-width=".4"/>'+Ln(X(d1+.8),yc-RC+1.6,X(d1+.8),yc+RC-1.6,.12,'#999')}
@@ -894,7 +894,7 @@ function drawingSVG(g,idx,total){
     const rb=ty==='sw'?RP:14.5;
     const Pd=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.4)+'" stroke-linejoin="round"/>';
     /* braid collar (end ring) */
-    s+=R(plain?12:40,64,yc-RO,yc+RO,'#fff',.45);
+    s+=R(plain?12:40,plain?38:64,yc-RO,yc+RO,'#fff',.45);
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
       s+=R(4.2,40,yc-RP,yc+RP,'#fff',.45)+R(0,4.2,yc-19,yc+19,'#fff',.45);
@@ -926,7 +926,7 @@ function drawingSVG(g,idx,total){
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
   if(lined)s+=cal(14,86,['PTFE LINER FLARED','OVER SEALING FACE','THK: SEE SIZE TABLE'],xa-1.3,yc-9,'r');
   if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xa+2,yc+19);
-  s+=calU(105,128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],xa+52,yc+RO);
+  s+=calU(105,128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],(E1==='fx'?xa+25:xa+52),yc+RO);
   if(lined)s+=calU(205,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
   s+=calU(152,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
   if(E2==='sw')s+=calU(292,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xb-2,yc+19);
@@ -1983,7 +1983,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v58b-noline';
+const APP_BUILD='v58c-shortring';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
