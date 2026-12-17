@@ -1521,7 +1521,7 @@ function bindForm(){
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
     let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
-    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
+    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;if(f==='dn'&&it.kind==='hose'&&endsOf(it).includes('tc')){delete it.tcod;renderItems()}else updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v!=='0';Q.items[n].lonly=b.dataset.v==='2'}
     else if(a==='autotxt'){Q.items[n].cdesc=autoDescOf(Q.items[n]).join('\n')}
@@ -2005,7 +2005,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v61-tc-rates';
+const APP_BUILD='v61a-tcdn';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
