@@ -1866,12 +1866,14 @@ $('btnRefresh').onclick=async()=>{
 $('btnInstall').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('btnInstall').classList.add('hide')}};
 function regSW(){
   if(!('serviceWorker' in navigator))return;
+  /* remove the old flange app worker left from /gh-quotation/flange/ (flange app now lives at /gh-flange/) */
+  try{navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(r.scope.indexOf('/gh-quotation/flange')>=0)r.unregister().catch(()=>{})})).catch(()=>{})}catch(e){}
   navigator.serviceWorker.register('sw.js').then(reg=>{
     reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){toast('App updated. Reloading...');setTimeout(()=>location.reload(),1200)}})});
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v44-flange';
+const APP_BUILD='v44b-fix';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

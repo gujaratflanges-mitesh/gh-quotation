@@ -7,6 +7,6 @@
   try{const r=await lim(navigator.serviceWorker.getRegistrations(),3000);if(r)await lim(Promise.all(r.map(x=>x.unregister().catch(()=>{}))),3000)}catch(e){}
   try{const k=await lim(caches.keys(),3000);if(k)await lim(Promise.all(k.map(x=>caches.delete(x))),3000)}catch(e){}
   document.getElementById('t').textContent='Done. Opening the app...';
-  setTimeout(()=>location.replace('./?r='+Date.now()),800);
+  setTimeout(()=>location.replace('https://gujaratflanges-mitesh.github.io/gh-quotation/?r='+Date.now()),800);
 })();
 </script></body></html>

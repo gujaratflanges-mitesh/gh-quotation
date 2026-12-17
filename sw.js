@@ -1,5 +1,5 @@
 // Bump VERSION when sw.js itself changes. Pages and rates.json update by themselves when online.
-const VERSION='gh-quote-v25';
+const VERSION='gh-quote-v26';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','lib/pdf-lib.min.js','flcalc.js','hyd.js','cmd.js','mail.js','sync.js'];
 const LIBHOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
@@ -27,6 +27,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(req.url).then(h=>h||fetch(req).then(r=>{if(r&&r.ok){const cp=r.clone();caches.open(VERSION).then(c=>c.put(req.url,cp))}return r})));return;
   }
   if(url.origin!==location.origin)return;
+  if(url.pathname.indexOf('/gh-quotation/')!==0||url.pathname.indexOf('/gh-quotation/flange/')===0)return; /* only the quotation app's own files */
   if(url.pathname.endsWith('rates.json')){
     e.respondWith(networkFirst(new Request('rates.json'),6000));return;
   }
