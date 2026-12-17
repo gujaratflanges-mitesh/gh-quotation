@@ -234,6 +234,29 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 label.ck{flex-direction:row!important;align-items:center;gap:5px;white-space:nowrap;font-size:12px;cursor:pointer}label.ck input{width:auto!important;min-width:0;margin:0}
 span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13px!important;height:13px;min-width:0!important;margin:0;accent-color:#1F3A5F;padding:0;flex:none}
 @media(max-width:700px){#pvName{flex:1 1 100%!important;order:5}#pvHead .btn{padding:6px 9px}#pvClose{order:-2}#pvSave{order:-1;margin-left:auto}}
+
+/* v52 item fields: clear boxes on a tinted body so each selection stands out */
+.item{background:#e6ecf5}
+.item .fields,.item.k-hyd>div:not(.hd):not(.calc){background:#e6ecf5}
+.item .fields label{color:#1d3557;font-weight:700}
+.item .fields input,.item .fields select,.item .fields textarea{background:#fff;color:#0f1b2d;border:1.5px solid #7f8fab;border-radius:7px;box-shadow:inset 0 1px 2px rgba(22,41,77,.12),0 1px 0 #fff;font-weight:600}
+.item .fields input::placeholder,.item .fields textarea::placeholder{color:#8a96aa;font-weight:400}
+.item .fields input:hover,.item .fields select:hover,.item .fields textarea:hover{border-color:#2d4a7a}
+.item .fields input:focus,.item .fields select:focus,.item .fields textarea:focus{outline:0;border-color:#e8500e;background:#fff8f3;box-shadow:0 0 0 3px rgba(232,80,14,.25)}
+.item .fields select{background-image:linear-gradient(#fff,#f1f4f9)}
+.item .fields input[type=checkbox]{box-shadow:none;accent-color:#e8500e}
+.item .calc{background:#e6ecf5}
+.cdl .cdh,.item .cdh{color:#1d3557}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .item,:root:not([data-theme="light"]) .item .fields,:root:not([data-theme="light"]) .item .calc,:root:not([data-theme="light"]) .item.k-hyd>div:not(.hd):not(.calc){background:#1c2739}
+:root:not([data-theme="light"]) .item .fields label,:root:not([data-theme="light"]) .cdl .cdh{color:#c9d6ee}
+:root:not([data-theme="light"]) .item .fields input,:root:not([data-theme="light"]) .item .fields select,:root:not([data-theme="light"]) .item .fields textarea{background:#0d1420;color:#f1f5fb;border-color:#5d7090;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+:root:not([data-theme="light"]) .item .fields select{background-image:none}
+:root:not([data-theme="light"]) .item .fields input:focus,:root:not([data-theme="light"]) .item .fields select:focus,:root:not([data-theme="light"]) .item .fields textarea:focus{background:#1a1410;border-color:#ff7a3d;box-shadow:0 0 0 3px rgba(255,122,61,.3)}}
+:root[data-theme="dark"] .item,:root[data-theme="dark"] .item .fields,:root[data-theme="dark"] .item .calc,:root[data-theme="dark"] .item.k-hyd>div:not(.hd):not(.calc){background:#1c2739}
+:root[data-theme="dark"] .item .fields label,:root[data-theme="dark"] .cdl .cdh{color:#c9d6ee}
+:root[data-theme="dark"] .item .fields input,:root[data-theme="dark"] .item .fields select,:root[data-theme="dark"] .item .fields textarea{background:#0d1420;color:#f1f5fb;border-color:#5d7090;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+:root[data-theme="dark"] .item .fields select{background-image:none}
+:root[data-theme="dark"] .item .fields input:focus,:root[data-theme="dark"] .item .fields select:focus,:root[data-theme="dark"] .item .fields textarea:focus{background:#1a1410;border-color:#ff7a3d;box-shadow:0 0 0 3px rgba(255,122,61,.3)}
 </style></head><body>
 <script>
 /* start-up guard: if the app does not start (error or stuck on "Starting..."), show the reason and a Repair button. Repair clears only the app files cache, never saved quotations, parties or settings. */
@@ -1928,7 +1951,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v51g-pricecorner';
+const APP_BUILD='v52-fieldlook';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
