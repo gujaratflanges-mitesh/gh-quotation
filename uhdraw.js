@@ -112,9 +112,15 @@ function uhDrawingSVG(g,idx,total){
   s+=tcall(4,X1(dfA+LF+10),Y1(-(ro-.8)),xa+88,topY,['BLUE OUTER COVER',multi?'HOSE SIZE AS PER SCHEDULE':'HOSE SIZE '+P.nps+' ('+P.dn+' NB)'],true);
   s+=tcall(5,X1(dfA+LF+25),Y1((rt+rcv)/2),xa+70,botY,['REINFORCEMENT','(TEXTILE + STEEL WIRE HELIX)'],false);
   s+=tcall(6,X1(dfA+LF+40),Y1(ri+P.tw*.5),xa+118,botY,['UHMWPE TUBE','(FOOD GRADE, WHITE)'],false);
-  const ebY=Math.max(topY+1,58),ebX=xb-(nFl?30:0);
-  if(rowsTxt[1].ty===A.ty)s+=T(ebX,ebY,'END B: SAME AS END A',2.3,'end',700,'#1F3A5F');
-  else{const B=rowsTxt[1];s+=T(ebX,ebY,'END B: '+(B.ty==='fl'?mat+' SWIVEL FLANGE CL.150 (THK '+FL[1]+', OD '+FL[0]+') + STUB END':mat+' SMS UNION (NUT + LINER)'),2.3,'end',700,'#1F3A5F')}
+  /* end B callouts: same detail as end A */
+  {const B=rowsTxt[1],XB=B.X,YB=B.Y,same=B.ty===A.ty,n1=same?1:7,n2=same?2:8,tx=xb-78;
+    if(B.ty==='sms'){
+      s+=tcall(n1,XB(L*.55),YB(-rn),tx,topY,[mat+' SMS UNION NUT (END B)'],true);
+      s+=tcall(n2,XB(B.collarD||10),YB((rc+ra)/2),tx,botY,[mat+' SMS LINER (WELD TYPE) (END B)'],false);
+    }else{
+      s+=tcall(n1,XB(B.collarD+FL[1]*.5),YB(-FL[0]/2),tx,topY,[mat+' SWIVEL (ROTATING) FLANGE (END B)','ASME B16.5 CL.150, THK '+FL[1]+', OD '+FL[0]],true);
+      s+=tcall(n2,XB(B.collarD*.5),YB((rc+rs)/2+3),tx,botY,[mat+' STUB END (LAP JOINT) (END B)','WELDED TO NIPPLE'],false);
+    }}
   /* nut OD dimension (end A) */
   if(A.ty==='fl'){const dx=xa-9,r0=A.ty==='sms'?rn:FL[0]/2;
     s+=Ln(dx,yc-r0*k,dx,yc+r0*k,.25)+Ln(dx-1.2,yc-r0*k,A.X(0)-1,yc-r0*k,.18,'#333')+Ln(dx-1.2,yc+r0*k,A.X(0)-1,yc+r0*k,.18,'#333');
