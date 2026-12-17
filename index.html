@@ -861,7 +861,7 @@ function drawingSVG(g,idx,total){
     sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.5:o)+'" y="'+(yc-19)+'" width="2.5" height="38" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
-  const RI=11.6,RP=13.8,RR=14.4,RC=17.9,BR1=17.7,RO=19.6,RL=12.9;
+  const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
   const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=88,rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
@@ -1983,7 +1983,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v58d-thinlip';
+const APP_BUILD='v58e-ribheight';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
