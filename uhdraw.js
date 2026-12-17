@@ -91,22 +91,22 @@ function uhDrawingSVG(g,idx,total){
     lines.forEach((l,i)=>{o+=T(tx+3.4,(up?ty:ty-2.1)+i*3.0,l,2.3,'start',i?400:700).replace('<text ','<text stroke="#fff" stroke-width="1.1" paint-order="stroke" ')});return o};
   const X1=A.X,Y1=A.Y;
   if(A.ty==='sms'){
-    s+=tcall(1,X1(L*.55),Y1(-rn),xa-22,topY,[mat+' SMS UNION NUT',P.thr+' (ROUND THREAD)'],true);
-    s+=tcall(2,X1(10),Y1((rc+ra)/2),X1(2)-4,botY+0,[mat+' SMS LINER (WELD TYPE)','OD '+P.linOD+' x ID '+P.linID],false);
+    s+=tcall(1,X1(L*.55),Y1(-rn),xa-22,topY,[mat+' SMS UNION NUT'],true);
+    s+=tcall(2,X1(10),Y1((rc+ra)/2),X1(2)-4,botY+0,[mat+' SMS LINER (WELD TYPE)'],false);
   }else{
     s+=tcall(1,X1(FL[1]*.5),Y1(-FL[0]/2),xa-22,topY,[mat+' FLANGE ASME B16.5 CL.150','THK '+FL[1]+', OD '+FL[0]],true);
-    s+=tcall(2,X1(FL[1]*.4),Y1(rs-(rs-rc)*.5),X1(2)-4,botY,[mat+' LINER / STUB (WELDED)','OD '+P.linOD+' x ID '+P.linID],false);
+    s+=tcall(2,X1(FL[1]*.4),Y1(rs-(rs-rc)*.5),X1(2)-4,botY,[mat+' LINER / STUB (WELDED)'],false);
   }
   const dfA=A.df0;
   s+=tcall(3,X1(dfA+LF*.55),Y1(-rfo),xa+46,topY,[mat+' FERRULE','CRIMPED ON HOSE'],true);
-  s+=tcall(4,X1(dfA+LF+10),Y1(-(ro-.8)),xa+88,topY,['BLUE OUTER COVER','HOSE '+P.hID+' ID x '+P.hOD+' OD'],true);
+  s+=tcall(4,X1(dfA+LF+10),Y1(-(ro-.8)),xa+88,topY,['BLUE OUTER COVER','HOSE SIZE '+P.nps+' ('+P.dn+' NB)'],true);
   s+=tcall(5,X1(dfA+LF+25),Y1((rt+rcv)/2),xa+70,botY,['REINFORCEMENT','(TEXTILE + STEEL WIRE HELIX)'],false);
   s+=tcall(6,X1(dfA+LF+40),Y1(ri+P.tw*.5),xa+118,botY,['UHMWPE TUBE','(FOOD GRADE, WHITE)'],false);
   const ebY=Math.max(topY+1,58),ebX=xb-(nFl?30:0);
   if(rowsTxt[1].ty===A.ty)s+=T(ebX,ebY,'END B: SAME AS END A',2.3,'end',700,'#1F3A5F');
   else{const B=rowsTxt[1];s+=T(ebX,ebY,'END B: '+(B.ty==='fl'?mat+' FLANGE CL.150 (THK '+FL[1]+', OD '+FL[0]+')':mat+' SMS UNION (NUT + LINER)'),2.3,'end',700,'#1F3A5F')}
   /* nut OD dimension (end A) */
-  if(A.ty==='sms'||A.ty==='fl'){const dx=xa-9,r0=A.ty==='sms'?rn:FL[0]/2;
+  if(A.ty==='fl'){const dx=xa-9,r0=A.ty==='sms'?rn:FL[0]/2;
     s+=Ln(dx,yc-r0*k,dx,yc+r0*k,.25)+Ln(dx-1.2,yc-r0*k,A.X(0)-1,yc-r0*k,.18,'#333')+Ln(dx-1.2,yc+r0*k,A.X(0)-1,yc+r0*k,.18,'#333');
     [[-1],[1]].forEach(([d])=>{s+=Pg([[dx,yc+d*r0*k],[dx-.8,yc+d*(r0*k-2.6)],[dx+.8,yc+d*(r0*k-2.6)]],'#111',.1)});
     s+='<text x="'+f(dx-1.6)+'" y="'+f(yc)+'" font-size="2.4" text-anchor="middle" transform="rotate(-90 '+f(dx-1.6)+' '+f(yc)+')">Ø'+(A.ty==='sms'?P.nutOD:FL[0])+'</text>'}
@@ -123,7 +123,7 @@ function uhDrawingSVG(g,idx,total){
       [0,90,180,270].forEach(a=>{o+='<g transform="rotate('+a+' '+evX+' '+cy+')"><rect x="'+f(evX+(rn-3.2)*ke)+'" y="'+f(cy-3.2*ke)+'" width="'+f(3.5*ke)+'" height="'+f(6.4*ke)+'" fill="#fff" stroke="#111" stroke-width=".3"/></g>'});
       o+=Ci(evX,cy,(rF)*ke,'none',.3,'#444','2 1')+Ci(evX,cy,ra*ke,'#fff',.4)+Ci(evX,cy,rs*ke,'none',.3)+Ci(evX,cy,rc*ke,'#fff',.5);
       o+=Ln(evX-R*ke-3,cy,evX+R*ke+3,cy,.18,'#c00','4 1 1 1')+Ln(evX,cy-R*ke-3,evX,cy+R*ke+3,.18,'#c00','4 1 1 1');
-      o+=T(evX,cy+R*ke+6,'END VIEW - SMS UNION FACE',2.0,'middle',700)+T(evX,cy+R*ke+9,'(NUT WITH 4 SLOTS, Rd THREAD)',1.8,'middle');
+      o+=T(evX,cy+R*ke+6,'END VIEW - SMS UNION FACE',2.0,'middle',700);
     }else{
       o+=Ci(evX,cy,R*ke,'#f4f6f9',.5)+Ci(evX,cy,FL[2]/2*ke,'none',.25,'#444','3 1 1 1')+Ci(evX,cy,rs*ke,'#fff',.4)+Ci(evX,cy,rc*ke,'#fff',.5);
       for(let i=0;i<FL[3];i++){const a=Math.PI/4+i*Math.PI*2/FL[3];o+=Ci(evX+Math.cos(a)*FL[2]/2*ke,cy+Math.sin(a)*FL[2]/2*ke,FL[4]/2*ke,'#fff',.35)}
@@ -141,10 +141,10 @@ function uhDrawingSVG(g,idx,total){
   const titleT=(x,y,t)=>T(x,y,t,3,'start',400);
   const qty=g.items.reduce((a,i)=>a+num(i.qty),0);
   let t1end=171;
-  if(nSms){s+=titleT(15,168,'SMS UNION SIZE TABLE - SMS 1145 / THREAD Rd (mm)');
-    const t1=table(15,171,[11,12,24,15,14,15,15,16,14,14,12],['DN','NPS','THREAD','NUT\nOD','NUT\nHT','LINER\nOD','LINER\nID','COLLAR\nOD','HOSE\nID','HOSE\nOD','HOSES\n(Nos)'],[[P.dn,P.nps,P.thr,P.nutOD,P.nutH,P.linOD,P.linID,P.colOD,P.hID,P.hOD,qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
+  if(nSms){s+=titleT(15,168,'END CONNECTION');
+    const t1=table(15,171,[14,16,60,26,20],['DN','NPS','CONNECTION','MATERIAL','HOSES\n(Nos)'],[[P.dn,P.nps,'SMS UNION (NUT + LINER)',mat,qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
   if(nFl){const y0=t1end+(nSms?5:-0);s+=titleT(15,nSms?y0+3:168,'FLANGE SIZE TABLE - ASME B16.5 CLASS 150 RF (mm)');
-    const t1=table(15,(nSms?y0+6:171),[11,12,24,15,14,15,15,16,14,14,12],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','BORE\n(LINER)','HOSE\nID','HOSE\nOD','HOSES\n(Nos)'],[[P.dn,P.nps,FL[0],FL[1],FL[2],FL[3],FL[4],P.linOD,P.hID,P.hOD,qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
+    const t1=table(15,(nSms?y0+6:171),[14,16,22,18,18,16,18,20],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','HOSES\n(Nos)'],[[P.dn,P.nps,FL[0],FL[1],FL[2],FL[3],FL[4],qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
   const ml=[[1,'HOSE - UHMWPE FOOD GRADE','UHMWPE / BLUE COVER',1]];
   const madd=(d,m,q)=>ml.push([ml.length+1,d,m,q]);
   if(nSms){madd('SMS UNION NUT (SLOTTED)',mat,nSms);madd('SMS LINER (WELD TYPE)',mat,nSms)}
@@ -153,15 +153,15 @@ function uhDrawingSVG(g,idx,total){
   s+=titleT(203,168,'MATERIAL LIST (PER HOSE)');
   const tm=table(203,171,[8,48,31,9],['NO','DESCRIPTION','MATERIAL','QTY'],ml,5.6,2.3,6,['c','l','l','c']);s+=tm.o;
   s+=titleT(313,168,'DESIGN DATA / STANDARDS');
-  const dd=[['HOSE TYPE','UHMWPE FOOD GRADE HOSE'],['END CONNECTION',E1===E2?'BOTH SIDE '+endS(E1)+(E1==='sms'?' (SMS 1145)':''):endS(E1)+' + '+endS(E2)],['WORKING PRESS.',UH_WP+' BAR (TYPICAL CATALOGUE)']].concat(nSms?[['SCOPE','NUT + LINER; GASKET & MALE PART BY OTHERS']]:[]);
+  const dd=[['HOSE TYPE','UHMWPE FOOD GRADE HOSE'],['END CONNECTION',E1===E2?'BOTH SIDE '+endS(E1):endS(E1)+' + '+endS(E2)],['FITTINGS MATL.',mat]];
   const td2=table(313,171,[30,64],['ITEM','DETAIL'],dd.map(r=>[r[0],trunc(r[1],46)]),5.6,2.1,6,['l','l']);s+=td2.o;
   const sy=Math.max(t1end,tm.end,td2.end,201)+8;
   s+=titleT(15,sy-2.5,'HOSE SCHEDULE - SIZE / LENGTH WISE');
-  const rows=g.items.map((it,i)=>[i+1,P.nps+' ('+P.dn+' NB)',fmtLen(it),P.hID+' x '+P.hOD,it.qty,UH_WP+' bar',trunc(it.tags||'-',58)]);
+  const rows=g.items.map((it,i)=>[i+1,P.nps+' ('+P.dn+' NB)',fmtLen(it),it.qty,trunc(it.tags||'-',80)]);
   const rh=Math.min(5.2,(286-sy-8)/(rows.length+1));
-  const t2=table(15,sy,[10,26,24,26,12,28,148],['SR','SIZE','OAL','HOSE ID x OD','QTY','WORKING PRESS.','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','c','c','l']);s+=t2.o;
-  s+=Rc(15,t2.end,274,rh,'none',.25)+T(20,t2.end+rh/2+.9,'TOTAL',2.3,'start',700)+T(15+10+26+24+26+6,t2.end+rh/2+.9,qty,2.3,'middle',700);
-  const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','SMS UNION DIMENSIONS AS PER SMS 1145. HOSE OD / ID AND WORKING PRESSURE ARE TYPICAL - CONFIRM WITH HOSE SUPPLIER.','FERRULE CRIMPED ON HOSE, LINER WELDED TO FERRULE. CLEAN BEFORE DISPATCH.'];
+  const t2=table(15,sy,[10,34,34,16,180],['SR','SIZE','OAL','QTY','TAG NOS'],rows,rh,Math.min(2.4,rh*.5),7,['c','c','c','c','l']);s+=t2.o;
+  s+=Rc(15,t2.end,274,rh,'none',.25)+T(20,t2.end+rh/2+.9,'TOTAL',2.3,'start',700)+T(15+10+34+34+8,t2.end+rh/2+.9,qty,2.3,'middle',700);
+  const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','OAL IS MEASURED FACE TO FACE OF END CONNECTIONS.','FERRULE CRIMPED ON HOSE, LINER WELDED TO FERRULE.','CLEAN / FLUSH BEFORE DISPATCH. METAL TAG ON EACH HOSE.'];
   s+=titleT(303,sy-2.5,'NOTES');let ny=sy+2;
   notes.forEach((n,i)=>{const w=[];let cur='';(i+1+'. '+n).split(' ').forEach(wd=>{if((cur+' '+wd).length>54){w.push(cur);cur='   '+wd}else cur=(cur?cur+' ':'')+wd});w.push(cur);w.forEach(l=>{s+=T(303,ny,l,2.0);ny+=2.8})});
   /* title block */
