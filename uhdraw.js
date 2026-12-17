@@ -59,7 +59,7 @@ function uhDrawingSVG(g,idx,total){
     let df0,dEnd,collarD=10;
     if(ty==='fl'){
       /* swivel (rotating) flange on a lap-joint stub end */
-      const T0=FL[1],tcol=Math.max(5,Math.min(8,T0*.4)),rco=rs+9,rfb=rs+1.5;df0=tcol+T0+6;collarD=tcol;
+      const T0=FL[1],tcol=Math.max(3,Math.min(4,T0*.18)),rco=rs+6,rfb=rs+1.5;df0=tcol+T0+6;collarD=tcol;
       s+=poly([[tcol,rfb],[tcol,FL[0]/2],[tcol+T0,FL[0]/2],[tcol+T0,rfb]],'url(#uhB)',.45);
       const ph=FL[2]/2,hd=FL[4]/2;[1,-1].forEach(sy=>{s+=Ln(X(tcol),Y(sy*(ph-hd)),X(tcol+T0),Y(sy*(ph-hd)),.2,'#555','1.6 .8')+Ln(X(tcol),Y(sy*(ph+hd)),X(tcol+T0),Y(sy*(ph+hd)),.2,'#555','1.6 .8')});
       dEnd=df0+4+LF*.6;
@@ -135,7 +135,7 @@ function uhDrawingSVG(g,idx,total){
       o+=Ln(evX-R*ke-3,cy,evX+R*ke+3,cy,.18,'#c00','4 1 1 1')+Ln(evX,cy-R*ke-3,evX,cy+R*ke+3,.18,'#c00','4 1 1 1');
       o+=T(evX,cy+R*ke+6,'END VIEW - SMS UNION FACE',2.0,'middle',700);
     }else{
-      o+=Ci(evX,cy,R*ke,'#f4f6f9',.5)+Ci(evX,cy,FL[2]/2*ke,'none',.25,'#444','3 1 1 1')+Ci(evX,cy,(rs+9)*ke,'#fff',.4)+Ci(evX,cy,rc*ke,'#fff',.5);
+      o+=Ci(evX,cy,R*ke,'#f4f6f9',.5)+Ci(evX,cy,FL[2]/2*ke,'none',.25,'#444','3 1 1 1')+Ci(evX,cy,(rs+6)*ke,'#fff',.4)+Ci(evX,cy,rc*ke,'#fff',.5);
       for(let i=0;i<FL[3];i++){const a=Math.PI/4+i*Math.PI*2/FL[3];o+=Ci(evX+Math.cos(a)*FL[2]/2*ke,cy+Math.sin(a)*FL[2]/2*ke,FL[4]/2*ke,'#fff',.35)}
       o+=Ln(evX-R*ke-3,cy,evX+R*ke+3,cy,.18,'#c00','4 1 1 1')+Ln(evX,cy-R*ke-3,evX,cy+R*ke+3,.18,'#c00','4 1 1 1');
       o+=T(evX,cy+R*ke+6,'END VIEW - SWIVEL FLANGE FACE',2.0,'middle',700)+T(evX,cy+R*ke+9,FL[3]+' HOLES Ø'+FL[4]+' ON PCD '+FL[2],1.8,'middle');
