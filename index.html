@@ -306,7 +306,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
       <div class="ittot-ctl">
         <label>Transportation, lump sum (Rs)<input id="cTrans" type="number" step="1" min="0" inputmode="decimal"></label>
         <label>Discount %<input id="cDisc" type="number" step="0.1" min="0" inputmode="decimal"></label>
-        <label>GST type <b class="rq">*</b><select id="cGstMode"><option value="">-- Select --</option><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option></select></label>
+        <label>GST type <b class="rq">*</b><select id="cGstMode"><option value="">-- Select --</option><option value="cs">CGST + SGST (same state)</option><option value="i">IGST (other state)</option><option value="sez">SEZ unit - GST exempt (Under LUT)</option></select></label>
         <label class="wide">Payment terms / delivery / validity (optional)<input id="cTerms" placeholder="e.g. 50% advance, balance before dispatch. Delivery 3-4 weeks. Valid 15 days"></label>
       </div>
       <div class="ittot-sum"><dl id="itDl"></dl><div class="tot" id="itTot"></div></div>
@@ -429,7 +429,7 @@ const DEF_UHM={sizes:['1','1.5','2','2.5','3'],hose:[700,900,1290,1660,1800],sms
 function uhm(){return CFG.uhm&&CFG.uhm.hose&&CFG.uhm.sizes?CFG.uhm:DEF_UHM}
 const UH_LBL={'1':'1"','1.5':'1-1/2"','2':'2"','2.5':'2-1/2"','3':'3"'},UH_END={sms:'SMS union',fl:'flange #150'};
 const uhE=(t,fm)=>(fm==='SS316'?'SS316 ':'SS304 ')+UH_END[t];
-const DEF_SET={trader:20,endUser:30,flare:0.2,hoseLabourOnPtfe:true,roundTo10:true,gstPct:18,noPrefix:'GH/QT/2627/',nextNo:120,hsn:'8307'};
+const DEF_SET={trader:20,endUser:30,flare:0.2,hoseLabourOnPtfe:true,roundTo10:true,gstPct:18,lutText:'Supply to SEZ unit - GST exempt (zero rated) under LUT No. AD2403260381767 DTD. 24/03/2026',noPrefix:'GH/QT/2627/',nextNo:120,hsn:'8307'};
 const DEF_CO={name:'GUJARAT HOSE & PIPE FITTINGS CO.',office:'Office: E-101, Ganesh Gold Apartment, Nr. Chenpur Railway Crossing, Gota, Ahmedabad - 382481',
   works:'Works: D/2, Ganesh Sahakari Industrial Estate, Nagarvel Hanuman Road, Behind Chakudia Mahadev, Rakhial, Ahmedabad - 380023',
   contact:'+91 94287 34301  |  gujaratflanges@gmail.com  |  GSTIN: 24CEFPP0979C1ZJ',
@@ -565,8 +565,8 @@ function totals(){
   Q.items.forEach(it=>{const L=lineInfo(it);sub+=L.amt;if(it.kind==='hyd')hyd+=L.amt;pieces+=num(it.qty);if(L.unit==null)miss++;if(L.c&&L.c.ok)cost+=L.c.cost*it.qty});
   const disc=sub*num(Q.disc)/100;const trans=num(Q.trans);
   const taxable=sub-disc+trans;const gp=CFG.set.gstPct/100;
-  const half=Math.round(taxable*gp/2*100)/100, igst=Math.round(taxable*gp*100)/100;
-  const raw=taxable+(Q.gstMode!=='i'?half*2:igst);
+  const sez=Q.gstMode==='sez';const half=sez?0:Math.round(taxable*gp/2*100)/100, igst=sez?0:Math.round(taxable*gp*100)/100;
+  const raw=taxable+(sez?0:(Q.gstMode!=='i'?half*2:igst));
   const total=Math.round(raw*100)/100; /* GST total is exact: no round off */
   return{sub,disc,trans,taxable,half,igst,raw,total,ro:0,miss,pieces,cost,hyd}
 }
@@ -718,7 +718,8 @@ function renderSummary(){
   const rows=[['Sub total',inr(T.sub)]];
   if(T.disc)rows.push(['Discount','- '+inr(T.disc)]);
   if(T.trans)rows.push(['Transportation',inr(T.trans)]);
-  if(Q.gstMode!=='i'){rows.push(['CGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)],['SGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)])}
+  if(Q.gstMode==='sez')rows.push(['GST (SEZ, under LUT)','Nil']);
+  else if(Q.gstMode!=='i'){rows.push(['CGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)],['SGST @ '+(CFG.set.gstPct/2)+'%',inr(T.half)])}
   else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
   $('sumDl').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
@@ -990,7 +991,7 @@ function quoteDoc(k,pf){
   // totals
   const rows=[['Sub Total',inr(T.sub)]];if(T.disc)rows.push(['Discount','- '+inr(T.disc)]);else rows.push(['Discount','0.00']);
   if(T.trans)rows.push(['Transportation',inr(T.trans)]);
-  if(Q.gstMode!=='i')rows.push(['CGST @ '+CFG.set.gstPct/2+'%',inr(T.half)],['SGST @ '+CFG.set.gstPct/2+'%',inr(T.half)]);else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
+  if(Q.gstMode==='sez')rows.push(['GST (SEZ, under LUT)','Nil']);else if(Q.gstMode!=='i')rows.push(['CGST @ '+CFG.set.gstPct/2+'%',inr(T.half)],['SGST @ '+CFG.set.gstPct/2+'%',inr(T.half)]);else rows.push(['IGST @ '+CFG.set.gstPct+'%',inr(T.igst)]);
   if(T.ro)rows.push(['Round Off',(T.ro<0?'- ':'')+inr(Math.abs(T.ro))]);
   const bx=W-RM-92,rh=6.2*Math.max(k,.8);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(bx,y,92,rh*(rows.length+1));
   doc.setFont('helvetica','normal');doc.setFontSize(9*Math.max(k,.85));doc.setTextColor(20,24,32);
@@ -1010,6 +1011,7 @@ function quoteDoc(k,pf){
   const cls=[...new Set(Q.items.filter(i=>i.kind==='hose').map(i=>i.cls))].sort(),anyL=Q.items.some(i=>i.kind==='hose'&&i.lined);
   const hasH=Q.items.some(i=>i.kind==='hose');
   const notes=[];
+  if(Q.gstMode==='sez'&&CFG.set.lutText)notes.push(CFG.set.lutText);
   if(Q.terms)String(Q.terms).split(/\n+|(?<=[A-Za-z0-9%)])\.\s+(?=[A-Z])/).map(x=>x.trim().replace(/\.$/,'')).filter(Boolean).forEach(x=>notes.push(x));
   const kn=Math.max(k,.82);const nl=[];doc.setFontSize(8*kn);notes.forEach((n,i)=>doc.splitTextToSize((notes.length>1?(i+1)+'. ':'')+n,CW*0.56-8).forEach((l,k)=>nl.push(k?'    '+l:l)));
   const bh=Math.max(44*kn,(12+nl.length*3.8)*kn+2);
@@ -1873,7 +1875,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v44c-id';
+const APP_BUILD='v45-sez';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

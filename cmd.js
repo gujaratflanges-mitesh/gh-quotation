@@ -79,7 +79,7 @@ function cmdTargets(l,n){ /* returns {idx:[...], rest, note} */
   return{idx:idx.filter(i=>i>=0&&i<n),rest:r,note,bad:idx.filter(i=>!(i>=0&&i<n)).map(i=>i+1)};
 }
 function cmdApply(text){
-  const log=[],lines=text.split(/\n|;|,(?=\s*(?:(?:transport|discount|igst|cgst|sgst|trader|end user|customer|party|e-?mail|address|gst(?:in)?\s*(?:no|number)|terms|payment|delivery|validity|ref(?:erence)?)\b|rate\s*\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%\s*(?:rate|vadhar|increase)))/i).map(x=>x.trim()).filter(Boolean);
+  const log=[],lines=text.split(/\n|;|,(?=\s*(?:(?:transport|discount|sez|lut|igst|cgst|sgst|trader|end user|customer|party|e-?mail|address|gst(?:in)?\s*(?:no|number)|terms|payment|delivery|validity|ref(?:erence)?)\b|rate\s*\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%\s*(?:rate|vadhar|increase)))/i).map(x=>x.trim()).filter(Boolean);
   if(!lines.length)return['Type an instruction first.'];
   _cmdSnap=JSON.stringify(Q);
   const removeIdx=new Set();
@@ -96,6 +96,7 @@ function cmdApply(text){
     if(((m=low.match(/\b(?:rate\s*(?:increase|inc|vadhar\w*|up)|increase|vadhar\w*|inc)\s*(?:rate)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)\s*%?/))||(m=low.match(/(\d+(?:\.\d+)?)\s*%\s*(?:rate\s*)?(?:vadhar\w*|increase|inc|extra)/)))&&!/\bitem\b|\bbadha\b/.test(low)){Q.inc=parseFloat(m[1]);fillForm();log.push('Rate increase: '+Q.inc+'%');return}
     if((m=low.match(/\btransport(?:ation)?\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.trans=parseFloat(m[1]);fillForm();log.push('Transportation: Rs '+Q.trans);return}
     if((m=low.match(/\bdiscount\s*[:=\-]?\s*(\d+(?:\.\d+)?)/))){Q.disc=parseFloat(m[1]);fillForm();log.push('Discount: '+Q.disc+'%');return}
+    if(/^\s*(?:sez|lut)\b/.test(low)){Q.gstMode='sez';fillForm();log.push('GST type: SEZ (GST exempt, under LUT)');return}
     if(/^\s*igst\b/.test(low)){Q.gstMode='i';fillForm();log.push('GST type: IGST');return}
     if(/^\s*(?:cgst|sgst|cgst\s*\+\s*sgst)\b/.test(low)){Q.gstMode='cs';fillForm();log.push('GST type: CGST + SGST');return}
     if(/^\s*(?:end\s*user|trader)\b/.test(low)){Q.type=/end\s*user/.test(low)?'End User':'Trader';fillForm();log.push('Client type: '+Q.type);return}
@@ -199,7 +200,7 @@ async function cmdAi(text){
 /* a pasted inquiry (list of hoses) typed into the instruction box is read exactly like the Inquiry box */
 function cmdLooksInquiry(text){
   const rows=text.split(/\n/).map(x=>cmdNorm(x)).filter(Boolean);if(!rows.length)return false;
-  if(rows.some(x=>/^\s*(?:items?\b|badha\b|remove\b|copy\b|add\b|navo\b|customer\b|party\b|transport\b|discount\b|igst\b|cgst\b|sgst\b|trader\b|end user\b|e-?mail\b|address\b|gst|terms\b|payment\b|delivery\b|validity\b|ref|rate\b|\d+\s*(?:ma|nu|ni)\b|last\b|tags?\b|\d+(?:\.\d+)?\s*%)/i.test(x)))return false;
+  if(rows.some(x=>/^\s*(?:items?\b|badha\b|remove\b|copy\b|add\b|navo\b|customer\b|party\b|transport\b|discount\b|sez\b|lut\b|igst\b|cgst\b|sgst\b|trader\b|end user\b|e-?mail\b|address\b|gst|terms\b|payment\b|delivery\b|validity\b|ref|rate\b|\d+\s*(?:ma|nu|ni)\b|last\b|tags?\b|\d+(?:\.\d+)?\s*%)/i.test(x)))return false;
   if(!(rows.length>=2||!Q.items.length||/hose|pipe|corrugat|bsp/i.test(text)))return false;
   let r;try{r=parseInquiry(text)}catch(e){return false}
   return r.items.length>0;
