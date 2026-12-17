@@ -78,6 +78,7 @@ function uhDrawingSVG(g,idx,total){
     s+=band(ri,rt,'#ffffff')+band(rt,rcv,'url(#uhC)')+band(rcv,ro,'#3b79d6');
     /* stem end inside the hose, drawn again over hose layers */
     s+=poly([[df0+4,rc],[df0+4,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.4);
+    if(ty==='sms')[1,-1].forEach(sy=>{s+=Ln(X(df0),Y(sy*rc),X(df0),Y(sy*rfo),.45,'#111')});
     const lbl=sg>0;
     /* end view data kept for later */
     rowsTxt.push({sg,x0,ty,df0,dEnd,X,Y,collarD});
