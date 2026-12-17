@@ -145,17 +145,24 @@ input[type=number]{font-variant-numeric:tabular-nums}
 @media(min-width:1250px){
   .item.k-hose .fields{flex-wrap:wrap}
   .item.k-hose .fields>label{min-width:0!important}
-  .item.k-hose .fields input,.item.k-hose .fields select{padding:7px 5px;font-size:13px;text-overflow:ellipsis}
-  .item .hd{flex:0 0 150px!important}
-  .item .calc{flex:0 0 138px!important;padding:8px 10px}
+  .item.k-hose .fields input,.item.k-hose .fields select{padding:8px 5px;font-size:14px;text-overflow:ellipsis}
+  .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:3 1 0!important}
+  .item.k-hose .fields>label:nth-child(2){flex:1.8 1 0!important}
+  .item .hd{flex:0 0 138px!important}
+  .item .calc{flex:0 0 128px!important;padding:8px 8px}
   .item .calc .big{font-size:14.5px}
   .item label{font-size:11px}
-  .item .fields input,.item .fields select,.item .fields textarea{font-size:13px}
+  .item .fields input,.item .fields select,.item .fields textarea{font-size:14px}
+}
+@media(min-width:1250px) and (max-width:1599px){
+  .item.k-hose .fields input,.item.k-hose .fields select{font-size:13px;padding:8px 4px}
+  .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:2.2 1 0!important}
+  .item.k-hose .fields>label:nth-child(1),.item.k-hose .fields>label:nth-child(9){min-width:62px!important;flex:1.3 1 0}
 }
 @media(min-width:1600px){
-  .item.k-hose .fields input,.item.k-hose .fields select{padding:8px 6px;font-size:14px}
-  .item .fields input,.item .fields select,.item .fields textarea{font-size:14px}
-  .item label{font-size:11.5px}
+  .item.k-hose .fields input,.item.k-hose .fields select{padding:9px 7px;font-size:15px}
+  .item .fields input,.item .fields select,.item .fields textarea{font-size:15px}
+  .item label{font-size:12px}
 }
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--field);color:var(--muted);font:600 12px var(--f-body);padding:6px 10px;cursor:pointer}
@@ -1904,7 +1911,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v50-bigfields';
+const APP_BUILD='v50c-bigfields';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
