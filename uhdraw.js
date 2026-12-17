@@ -57,7 +57,7 @@ function uhDrawingSVG(g,idx,total){
       dEnd=df0+4+LF*.6;
       s+=poly([[0,rc],[0,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.4);
     }else{
-      const Ld=L*1.4,tc=L*.35,dc1=Ld-6,dc0=dc1-tc;df0=Ld+12;dEnd=df0+4+LF*.6;collarD=Ld-6-tc/2;
+      const Ld=L*1.4,tc=L*.35,dc1=Ld-6,dc0=dc1-tc;df0=Ld+17;dEnd=df0+4+LF*.6;collarD=Ld-6-tc/2;
       /* nut with thread teeth */
       const p=4.23,nT=Math.max(2,Math.round((Ld-6)/p)),pitch=(Ld-6)/nT;
       const nutPts=[[0,rF-td],[0,rn-1.2],[1.2,rn],[Ld-1.2,rn],[Ld,rn-1.2],[Ld,hr],[Ld-6,hr],[Ld-6,rF-td]];
@@ -66,11 +66,12 @@ function uhDrawingSVG(g,idx,total){
       s+=poly([[dc0,rc],[dc0,ra],[dc1,ra],[dc1,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.45);
     }
     /* ferrule */
-    const fer=[[df0,rs],[df0,rfo],[df0+LF,rfo],[df0+LF,ro],[df0+4,ro],[df0+4,rs]];
+    const hubL=ty==='sms'?5:0,hubR=rs+4;
+    const fer=hubL?[[df0-hubL,rs],[df0-hubL,hubR],[df0,hubR],[df0,rfo],[df0+LF,rfo],[df0+LF,ro],[df0+4,ro],[df0+4,rs]]:[[df0,rs],[df0,rfo],[df0+LF,rfo],[df0+LF,ro],[df0+4,ro],[df0+4,rs]];
     s+=poly(fer,'#d9dde2',.45);
-    s+=poly([[df0,rs],[df0,rfo],[df0+4,rfo],[df0+4,rs]],'url(#uhB)',0);
+    s+=poly(hubL?[[df0-hubL,rs],[df0-hubL,hubR],[df0,hubR],[df0,rfo],[df0+4,rfo],[df0+4,rs]]:[[df0,rs],[df0,rfo],[df0+4,rfo],[df0+4,rs]],'url(#uhB)',0);
     for(let i=1;i<=5;i++){const dd=df0+4+(LF-4)*i/6;[1,-1].forEach(sy=>{s+=Ln(X(dd),Y(sy*ro),X(dd),Y(sy*rfo),.25,'#555')})}
-    [1,-1].forEach(sy=>{s+=Pg([[X(df0),Y(sy*rs)],[X(df0-3.4),Y(sy*rs)],[X(df0),Y(sy*(rs+3.4))]],'#111',.2)});
+    [1,-1].forEach(sy=>{s+=Pg([[X(df0-hubL),Y(sy*rs)],[X(df0-hubL-3.6),Y(sy*rs)],[X(df0-hubL),Y(sy*(rs+3.6))]],'#111',.2)});
     /* hose layers: from ferrule front plate towards the break */
     const xs=X(df0+4),xe=sg>0?xbL:xbR;
     const band=(r1,r2,fill,w)=>[1,-1].map(sy=>Rc(Math.min(xs,xe),Y(sy>0?r1:-r2),Math.abs(xe-xs),(r2-r1)*k,fill,w||.3)).join('');
