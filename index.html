@@ -207,7 +207,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .hide{display:none!important}
 .rq{color:#d32f2f;font-weight:800}
 .fields>.cdl{flex:0 0 100%;min-width:100%!important;display:flex;flex-direction:column;gap:2px}
-.cdl .cdh{font-size:10px;color:var(--muted);font-weight:500}
+.cdl .cdh{font-size:10px;color:var(--muted);font-weight:500;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.cdl .cdh .calc{margin:0 0 0 auto;padding:0!important;border:0!important;background:transparent!important;display:flex;flex:0 1 auto!important;flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 12px}
+.cdl .cdh .calc .big{font-size:12px;font-weight:700;color:var(--ink)}
+.cdl .cdh .calc .small,.cdl .cdh .calc .w{font-size:11px}
 .cdl textarea{height:30px;min-height:30px;resize:vertical;padding:4px 6px;font-size:12px;line-height:1.25}
 .lnk{border:0;background:none;color:var(--acc,#e8500e);font:600 10px var(--f-body);cursor:pointer;padding:0 4px;text-decoration:underline}
 label.req-bad{background:#ffebee;outline:2px solid #d32f2f;border-radius:8px;padding:5px;animation:rqs .4s}
@@ -728,14 +731,14 @@ function renderItems(){
       '<label>Rate per unit (Rs)<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label>'+
       '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
     }
-    if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button></div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea></div></div>');
+    if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button>'+(it.kind!=='hyd'?'<span class="calc" id="calc'+n+'"></span>':'')+'</div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea></div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+'<div class="calc" id="calc'+n+'"></div></div>';
+    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+(/id="calc/.test(body)?'':'<div class="calc" id="calc'+n+'"></div>')+'</div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
 }
 function updCalc(n){
-  const it=Q.items[n];const el=$('calc'+n);if(!el)return;const L=lineInfo(it);const card=el.parentElement;
+  const it=Q.items[n];const el=$('calc'+n);if(!el)return;const L=lineInfo(it);const card=el.closest(".item");
   if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
@@ -1918,7 +1921,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v51-pricecorner';
+const APP_BUILD='v51b-pricecorner';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
