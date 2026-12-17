@@ -1153,6 +1153,13 @@ function renderAdv(){
   const t=a.reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const tl=totals().total;$('advSum').textContent=t>0?'Advance total Rs '+inr(t)+' | Balance payable Rs '+inr(Math.max(0,tl-t)):'';
 }
 async function saveQuoteCore(){
+  /* keep numbers in one sequence: pull the latest from the other devices first, and never save a number that is already used */
+  try{
+    const act=typeof SY!=='undefined'&&SY.tok&&Date.now()<SY.exp;
+    if(act&&typeof syRun==='function'&&!SY.busy){try{await syRun()}catch(e){}}
+    if(!Q.id&&typeof syNoOf==='function'){const clash=(saved||[]).some(r=>String(r.no)===String(Q.no));if(clash){Q.no=nextNo();if($('qNo'))$('qNo').value=Q.no;toast('Quotation number changed to '+Q.no+' (old number was already used)')}}
+    if(!act)try{if(!localStorage.getItem('ghq_sync_on'))toast('Cloud sync is not on in this device. Tap Sync so quotation numbers stay in sequence on all devices.')}catch(e){}
+  }catch(e){}
   const T=totals();const rec={json:JSON.stringify(Q),no:Q.no,customer:Q.name||'(no name)',total:T.total,date:Q.date,ts:Date.now()};
   if(!db){try{const a=JSON.parse(localStorage.getItem('ghq_saved')||'[]');const k=Q.id||('L'+Date.now());Q.id=k;rec.json=JSON.stringify(Q);const i=a.findIndex(x=>x.id===k);rec.id=k;if(i>=0)a[i]=rec;else a.unshift(rec);localStorage.setItem('ghq_saved',JSON.stringify(a));saved=a;renderSaved();toast('Saved on this device')}catch(e){toast('Could not save')}bump();_sy('syAuto');return}
   try{
@@ -1360,7 +1367,7 @@ function reqCheck(only){
   $('reqOk').onclick=()=>{d.remove();const el=$(miss[0][0]);try{el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}catch(e){}};
   return false;
 }
-function newQuote(){Q=blankQ();uploads=[];fillForm();renderUploads();renderItems();renderSummary();window.scrollTo({top:0,behavior:'smooth'})}
+function newQuote(){Q=blankQ();uploads=[];fillForm();renderUploads();renderItems();renderSummary();window.scrollTo({top:0,behavior:'smooth'});_sy('syAuto')}
 function draftSave(){try{localStorage.setItem('ghq_draft',JSON.stringify(Q))}catch(e){}}
 
 /* ---------- form binding ---------- */
@@ -1876,7 +1883,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v46-typegate';
+const APP_BUILD='v47-seqno';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

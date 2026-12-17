@@ -44,8 +44,9 @@ async function syRun(){
     const m=syMerge(remote);
     saved=m.saved;parties=m.parties;if(typeof mine!=='undefined'){mine=m.mine;try{localStorage.setItem('ghq_mine',JSON.stringify(mine));if(typeof fillMine==='function')fillMine()}catch(e){}}
     try{localStorage.setItem('ghq_saved',JSON.stringify(saved));localStorage.setItem('ghq_parties',JSON.stringify(parties));localStorage.setItem('ghq_del',JSON.stringify(m.del))}catch(e){}
+    syRaiseNext(remote&&remote.nn);const renum=syFixNo();if(renum)toast('Quotation number changed to '+Q.no+' (the old number was already used on another device)');
     renderSaved();renderParties();
-    const body=JSON.stringify({v:1,ts:Date.now(),saved:m.saved,parties:m.parties,mine:m.mine,del:m.del,flr:m.flr,flsrc:syFlsrc()});
+    const body=JSON.stringify({v:1,ts:Date.now(),nn:CFG.set.nextNo,saved:m.saved,parties:m.parties,mine:m.mine,del:m.del,flr:m.flr,flsrc:syFlsrc()});
     if(id)await syApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
     else{const bd='ghqb'+Date.now();const mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:'ghq_sync.json',parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
       await syApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})}
@@ -69,6 +70,21 @@ function syBoot(){
     tc.requestAccessToken({prompt:'none'})}).catch(()=>{})}catch(e){}
 }
 
+/* ---- quotation numbers stay in one sequence on every device ---- */
+function syNoOf(n){const m=String(n||'').match(/(\d+)$/);return m&&String(n).startsWith(CFG.set.noPrefix)?parseInt(m[1],10):0}
+/* highest number used anywhere (saved quotations on all devices + remembered counter) -> next number */
+function syRaiseNext(remoteNn){
+  let mx=Math.max(CFG.set.nextNo-1,+remoteNn-1||0);(saved||[]).forEach(r=>{mx=Math.max(mx,syNoOf(r.no))});
+  if(mx+1>CFG.set.nextNo){CFG.set.nextNo=mx+1}
+  try{localStorage.setItem('ghq_next',String(CFG.set.nextNo))}catch(e){}
+}
+/* if the quotation on screen (not yet saved) has a number that another saved quotation already uses, give it the next free number */
+function syFixNo(){
+  if(!Q||Q.id)return false;const n=syNoOf(Q.no);if(!n)return false;
+  if(!(saved||[]).some(r=>r.id!==Q.id&&String(r.no)===String(Q.no)))return false;
+  Q.no=nextNo();const el=document.getElementById('qNo');if(el)el.value=Q.no;try{draftSave()}catch(e){}
+  return true;
+}
 /* ---- manual backup: export / import all saved quotations and parties as one file (no Google needed) ---- */
 function syFlsrc(){try{const m=localStorage.getItem('ghq_flsrc');return m?{m,ts:+localStorage.getItem('ghq_flsrc_ts')||0}:null}catch(e){return null}}
 function syExport(){
@@ -83,6 +99,6 @@ async function syImport(file){
     const m=syMerge({saved:j.saved||[],parties:j.parties||[],mine:j.mine||[],del:j.del||{},flr:j.flr||null,flsrc:j.flsrc||null});
     saved=m.saved;parties=m.parties;if(typeof mine!=='undefined'){mine=m.mine;try{localStorage.setItem('ghq_mine',JSON.stringify(mine));if(typeof fillMine==='function')fillMine()}catch(e){}}
     try{localStorage.setItem('ghq_saved',JSON.stringify(saved));localStorage.setItem('ghq_parties',JSON.stringify(parties));localStorage.setItem('ghq_del',JSON.stringify(m.del))}catch(e){}
-    renderSaved();renderParties();toast('Imported. Now '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));syAuto();
+    syRaiseNext(j.nn);syFixNo();renderSaved();renderParties();toast('Imported. Now '+saved.length+' quotation(s), '+parties.length+' part'+(parties.length===1?'y':'ies'));syAuto();
   }catch(e){toast('Could not import: '+(e&&e.message||e))}
 }
