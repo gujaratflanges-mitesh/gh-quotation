@@ -33,8 +33,8 @@ function uhDrawingSVG(g,idx,total){
   /* geometry (mm, real size); k = drawing scale so that the largest radius is <= 40 */
   const ro=P.hOD/2,ri=P.hID/2,rt=ri+P.tw,rcv=ro-1.2,rfo=ro+3,rs=P.linOD/2,rc=Math.min(P.linID/2,P.linOD/2-2.6),ra=P.colOD/2;
   const rn=P.nutOD/2,L=P.nutH,hr=rs+1.6,rF=P.F/2,td=2.3,LF=P.lf;
-  const Rmax=Math.max(rn,rfo,nFl?FL[0]/2:0),k=Math.min(1,44/Rmax);
-  const yc=104,xa=38,xb=322,xm=180;
+  const Rmax=Math.max(rn,rfo,nFl?FL[0]/2:0),k=Math.min(1,31/Rmax);
+  const yc=98,xa=58,xb=302,xm=180;
   const sides=[[1,xa,E1],[-1,xb,E2]];
   let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111">';
   s+='<defs><pattern id="uhA" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.8" stroke="#444" stroke-width=".22"/></pattern>'+
@@ -47,7 +47,7 @@ function uhDrawingSVG(g,idx,total){
   [[276,IMG_UH.sms,'SMS UNION (REF.)'],[319,IMG_UH.hose,'HOSE ASSEMBLY (REF.)'],[362,IMG_UH.blue,'UHMWPE HOSE (REF.)']].forEach(p=>{s+=Rc(p[0],8,41,40,'none',.4)+'<image href="'+p[1]+'" x="'+(p[0]+.5)+'" y="8.5" width="40" height="39" preserveAspectRatio="xMidYMid slice"/>'+T(p[0]+20.5,51,p[2],1.8,'middle')});
   s+=Ln(xa-14,yc,xb+14,yc,.2,'#c00','6 1.5 1.2 1.5');
   /* ---- ends ---- */
-  const xbL=162,xbR=198; // hose break lines
+  const xbL=166,xbR=194; // hose break lines
   const rowsTxt=[];
   sides.forEach(([sg,x0,ty])=>{
     const X=d=>x0+sg*d*k,Y=r=>yc+r*k;
@@ -123,8 +123,8 @@ function uhDrawingSVG(g,idx,total){
   [[xa,1],[xb,-1]].forEach(([x,d])=>{s+=Pg([[x,dy],[x+d*2.6,dy-.8],[x+d*2.6,dy+.8]],'#1a7f37',.1)});
   s+=T(xm,dy-1.4,'OAL (L) = FACE TO FACE OF END CONNECTIONS - SEE HOSE SCHEDULE',2.5,'middle',700,'#1a7f37');
   /* ---- end view ---- */
-  const types=[...new Set([E1,E2])];const evX=372,ev=(ty,cy)=>{
-    const R=ty==='fl'?FL[0]/2:rn,ke=Math.min(1,(types.length>1?21:31)/R);let o='';
+  const types=[...new Set([E1,E2])];const evX=366,ev=(ty,cy)=>{
+    const R=ty==='fl'?FL[0]/2:rn,ke=Math.min(1,(types.length>1?17:24)/R);let o='';
     if(ty==='sms'){
       o+=Ci(evX,cy,rn*ke,'#f4f6f9',.5);
       [0,90,180,270].forEach(a=>{o+='<g transform="rotate('+a+' '+evX+' '+cy+')"><rect x="'+f(evX+(rn-3.2)*ke)+'" y="'+f(cy-3.2*ke)+'" width="'+f(3.5*ke)+'" height="'+f(6.4*ke)+'" fill="#fff" stroke="#111" stroke-width=".3"/></g>'});
@@ -138,7 +138,7 @@ function uhDrawingSVG(g,idx,total){
       o+=T(evX,cy+R*ke+6,'END VIEW - FLANGE FACE',2.0,'middle',700)+T(evX,cy+R*ke+9,FL[3]+' HOLES Ø'+FL[4]+' ON PCD '+FL[2],1.8,'middle');
     }
     return o};
-  if(types.length===1)s+=ev(types[0],yc);else s+=ev(types[0],yc-27)+ev(types[1],yc+30);
+  if(types.length===1)s+=ev(types[0],yc);else s+=ev(types[0],yc-22)+ev(types[1],yc+26);
   /* ---- tables ---- */
   const trunc=(t,n)=>String(t).length>n?String(t).slice(0,n-1)+'..':t;
   const table=(x,y,cw,hd,body,rh,fs,hh,align)=>{let o='';const tw=cw.reduce((a,b)=>a+b,0);let yy=y;
@@ -151,21 +151,21 @@ function uhDrawingSVG(g,idx,total){
   const cnt=(x,t)=>(x.e1===t?1:0)+(x.e2===t?1:0);
   const nFlA=Math.max(...AL.map(x=>cnt(x,'fl'))),nSmsA=Math.max(...AL.map(x=>cnt(x,'sms')));
   const flRows={};AL.filter(x=>cnt(x,'fl')).forEach(x=>{const r=flRows[x.sz]=flRows[x.sz]||[x.sz,0];r[1]+=x.items.reduce((a,i)=>a+num(i.qty),0)*cnt(x,'fl')});
-  let t1end=171;
-  if(nFlA){s+=titleT(15,168,'FLANGE SIZE TABLE - ASME B16.5 CLASS 150 RF (mm)');
-    const t1=table(15,171,[14,16,22,18,18,16,18,20],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','HOSES\n(Nos)'],Object.values(flRows).map(r=>{const q=UH_SMS[r[0]],f2=UH_FL150[r[0]];return[q.dn,q.nps,f2[0],f2[1],f2[2],f2[3],f2[4],r[1]]}),5.6,2.3,9);s+=t1.o;t1end=t1.end}
+  const TY=Math.round(Math.min(163,botY+8)+13);let t1end=TY+3;
+  if(nFlA){s+=titleT(15,TY,'FLANGE SIZE TABLE - ASME B16.5 CLASS 150 RF (mm)');
+    const t1=table(15,TY+3,[14,16,22,18,18,16,18,20],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','HOSES\n(Nos)'],Object.values(flRows).map(r=>{const q=UH_SMS[r[0]],f2=UH_FL150[r[0]];return[q.dn,q.nps,f2[0],f2[1],f2[2],f2[3],f2[4],r[1]]}),5.6,2.3,9);s+=t1.o;t1end=t1.end}
   const mx0=nFlA?203:15,dx0=nFlA?313:135;
   const ml=[[1,'HOSE - UHMWPE FOOD GRADE','UHMWPE / BLUE COVER',1]];
   const madd=(d,m,q)=>ml.push([ml.length+1,d,m,q]);
   if(nSmsA){madd('SMS UNION NUT (SLOTTED)',mat,nSmsA);madd('SMS LINER (WELD TYPE)',mat,nSmsA)}
   if(nFlA)madd('FLANGE ASME B16.5 CL.150',mat,nFlA);
   madd('FERRULE (CRIMPED)',mat,2);
-  s+=titleT(mx0,168,'MATERIAL LIST (PER HOSE)');
-  const tm=table(mx0,171,[8,48,31,9],['NO','DESCRIPTION','MATERIAL','QTY'],ml,5.6,2.3,6,['c','l','l','c']);s+=tm.o;
-  s+=titleT(dx0,168,'DESIGN DATA / STANDARDS');
+  s+=titleT(mx0,TY,'MATERIAL LIST (PER HOSE)');
+  const tm=table(mx0,TY+3,[8,48,31,9],['NO','DESCRIPTION','MATERIAL','QTY'],ml,5.6,2.3,6,['c','l','l','c']);s+=tm.o;
+  s+=titleT(dx0,TY,'DESIGN DATA / STANDARDS');
   const dd=[['HOSE TYPE','UHMWPE FOOD GRADE HOSE'],['END CONNECTION',multi?[...new Set(AL.flatMap(x=>[x.e1,x.e2]))].map(endS).join(' / '):E1===E2?'BOTH SIDE '+endS(E1):endS(E1)+' + '+endS(E2)],['FITTINGS MATL.',mat]];
-  const td2=table(dx0,171,[30,64],['ITEM','DETAIL'],dd.map(r=>[r[0],trunc(r[1],46)]),5.6,2.1,6,['l','l']);s+=td2.o;
-  const sy=Math.max(t1end,tm.end,td2.end,201)+8;
+  const td2=table(dx0,TY+3,[30,64],['ITEM','DETAIL'],dd.map(r=>[r[0],trunc(r[1],46)]),5.6,2.1,6,['l','l']);s+=td2.o;
+  const sy=Math.max(t1end,tm.end,td2.end,TY+30)+8;
   s+=titleT(15,sy-2.5,'HOSE SCHEDULE - SIZE / LENGTH WISE');
   const sc=t=>t==='fl'?'FLANGE':'SMS';
   const rows=allIt.map((o,i)=>{const q=UH_SMS[o.x.sz];return[i+1,q.nps+' ('+q.dn+' NB)',sc(o.x.e1)+' x '+sc(o.x.e2)+(mats.length>1?' / '+(o.x.fm==='SS316'?'316':'304'):''),fmtLen(o.it),o.it.qty,trunc(o.it.tags||'-',80)]});
