@@ -480,6 +480,11 @@ function bspRate(dn,bm){const B=CFG.bsp,i=B.dn.indexOf(dn);if(i<0)return null;co
 function calcHose(it){
   const R=CFG.rates,S=CFG.set,i=ix(it.dn),miss=[];
   const pick=(k,label)=>{const v=R[k][i];if(v==null||v===''||!isFinite(v)){miss.push(label)}return num(v)};
+  if(it.lonly){ /* PTFE lining only: party's own ready hose assembly, we do only the lining and flaring */
+    const lin=pick('liner','liner rate')*(it.len+S.flare),lb=pick('linerLab','liner labour');
+    const cost=lin+lb,m=(Q.type==='End User'?S.endUser:S.trader)/100,sell=cost/(1-m)*(1+num(Q.inc)/100),ov=num(it.override),auto=Math.round(sell/10)*10;
+    return{cost,sell,unit:ov>0?ov:auto,auto,miss,over:ov>0,ok:miss.length===0||ov>0,parts:{hose:0,liner:lin,flange:0,stub:0,lab:lb,ends:0}};
+  }
   const m316=it.moc==='SS316';
   const E=effEnds(it);const nFl=E.filter(x=>x==='sw'||x==='fx').length;
   const hr=pick(m316?'hose316':'hose304',(m316?'SS316':'SS304')+' hose rate');
@@ -591,6 +596,10 @@ function endText(it,ml){
 }
 function descLines(it){
   const nps=ASME.NPS[it.dn];const ml=mocLabel(it.moc);
+  if(it.lonly){const L=['PTFE LINING WORK ON CUSTOMER\'S CORRUGATED FLEXIBLE HOSE'];
+    L.push('Size: DN '+it.dn+' ('+nps+') x '+fmtLen(it)+(it.spec?'  |  Piping Spec: '+it.spec:''));
+    L.push('PTFE liner ('+fl(CFG.rates.linerThk[ix(it.dn)])+' mm thk) fitted and flared over flange sealing face. Hose assembly supplied by customer.');
+    if(it.tags)L.push('Tag Nos: '+it.tags);return L}
   const L=[ml+' CORRUGATED FLEXIBLE HOSE ASSEMBLY'+(it.lined?' WITH PTFE LINING':'')];
   L.push('Size: DN '+it.dn+' ('+nps+') x '+fmtLen(it)+' OAL'+(it.spec?'  |  Piping Spec: '+it.spec:''));
   L.push(it.braid+' braided (SS 304 braid)  |  '+endText(it,ml));
@@ -602,7 +611,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0,it.lonly?1:0].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -623,7 +632,7 @@ function itemLines(){ // rows for quotation
 }
 function groups(){
   const g={};
-  mergedItems().filter(i=>i.kind==='hose'&&!effEnds(i).includes('pf')&&!isTbl(i)&&lineInfo(i).unit!=null).forEach(it=>{
+  mergedItems().filter(i=>i.kind==='hose'&&!effEnds(i).includes('pf')&&!isTbl(i)&&!i.lonly&&lineInfo(i).unit!=null).forEach(it=>{
     const E=endsS(it);const bm=E.includes('bsp')?(it.bm||'SS304'):'';const k=[it.lined?1:0,it.moc,it.cls,E.join(''),bm,flMoc(it)].join('|');(g[k]=g[k]||{lined:it.lined,moc:it.moc,fm:flMoc(it),cls:it.cls,e1:E[0],e2:E[1],bm,one:E[0]==='sw'&&E[1]==='fx',items:[]}).items.push(it)});
   return Object.values(g);
 }
@@ -646,7 +655,7 @@ function renderItems(){
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+it.lined+'">PTFE lined</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':(it.kind==='fl'?'<span class="chip">Plate flange</span>':'<span class="chip">Other item</span>'))))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined&&!it.lonly)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+(it.lined&&!it.lonly)+'">PTFE lined</button><button data-a="lined" data-v="2" aria-pressed="'+(!!it.lonly)+'" title="Party gives a ready hose assembly, we do only PTFE lining and flaring">PTFE lining only</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':(it.kind==='fl'?'<span class="chip">Plate flange</span>':'<span class="chip">Other item</span>'))))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
       '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
@@ -1404,7 +1413,7 @@ function bindForm(){
     let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
     if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
-    if(a==='lined'){Q.items[n].lined=b.dataset.v==='1'}
+    if(a==='lined'){Q.items[n].lined=b.dataset.v!=='0';Q.items[n].lonly=b.dataset.v==='2'}
     else if(a==='autotxt'){Q.items[n].cdesc=autoDescOf(Q.items[n]).join('\n')}
     else if(a==='clrtxt'){delete Q.items[n].cdesc}
     else if(a==='savemine'){const it=Q.items[n];if(!String(it.desc||'').trim()){toast('Type the item description first');return}
@@ -1884,7 +1893,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v48-pdfname';
+const APP_BUILD='v49-ptfeonly';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

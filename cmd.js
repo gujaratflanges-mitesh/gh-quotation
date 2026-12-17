@@ -61,6 +61,7 @@ function cmdOps(line){ /* returns {ops, rest} read from one instruction (without
   take(/\bms\s*flanges?\b/,()=>{ops.fmat='MS'});
   if(take(/\b316l?\b/,()=>{ops.moc='SS316'}))0;else take(/\b304l?\b/,()=>{ops.moc='SS304'});
   if(!take(/\b(?:double|dwb)\b/,()=>{ops.braid='Double'}))take(/\b(?:single|swb)\b/,()=>{ops.braid='Single'});
+  take(/\b(?:lining\s+only|ptfe\s+only|only\s+(?:ptfe|lining)|flaring\s+only)\b/,()=>{ops.lined=true;ops.lonly=true});
   if(!take(/\b(?:plain|unlined|without\s+ptfe|no\s+ptfe)\b/,()=>{ops.lined=false}))take(/\b(?:ptfe|lined|lining)\b/,()=>{ops.lined=true});
   take(/\b(r1|r2|r5|r6|r4|4sp|4sh)\b/,mm=>{ops.series=mm[1].toUpperCase().replace(/^4S[PH]$/,'4SP/4SH')});
   if(!Object.keys(ops).length&&(m=r.match(/^\s*(?:\w+\s+)?(\d+)\s*(?:nos)?\s*$/))&&!/\b(?:rate|size|length|tag)\b/.test(r))ops.qty=+m[1];
@@ -128,7 +129,7 @@ function cmdApply(text){
       if(ops.moc&&isH){it.moc=ops.moc;ch.push(mocLabel(ops.moc))}
       if(ops.moc&&isU){it.fm=ops.moc;ch.push('fittings '+ops.moc)}
       if(ops.braid&&isH){it.braid=ops.braid;ch.push(ops.braid+' braid')}
-      if(ops.lined!=null&&isH){it.lined=ops.lined;ch.push(ops.lined?'PTFE lined':'plain hose')}
+      if(ops.lined!=null&&isH){it.lined=ops.lined;it.lonly=!!ops.lonly;ch.push(ops.lined?'PTFE lined':'plain hose')}
       if(ops.cls&&isH){it.cls=ops.cls;ch.push(typeof ops.cls==='string'?'Table '+ops.cls:'#'+ops.cls)}
       if(ops.ends&&isH&&!ops.bsp){it.ends=ops.ends;delete it.e1;delete it.e2;ch.push(ops.ends==='one'?'one side swivel + fixed flange':'both side swivel')}
       if(ops.bsp&&isH){const cur=endsOf(it);if(ops.ends==='one'){it.e1='bsp';it.e2=cur[1]==='bsp'?'sw':cur[1]}else{it.e1='bsp';it.e2='bsp'}it.ends='both';if(!it.bm)it.bm='SS304';ch.push(ops.ends==='one'?'one side BSP female':'both side BSP female')}
