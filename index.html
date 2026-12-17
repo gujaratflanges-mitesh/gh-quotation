@@ -480,7 +480,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <script src="lib/pdf-lib.min.js"></script>
 <script src="flcalc.js"></script>
 <script src="hyd.js"></script>
-<script src="uhdraw.js?v=56a"></script>
+<script src="uhdraw.js?v=56b"></script>
 <script src="cmd.js"></script>
 <script src="mail.js"></script>
 <script src="sync.js"></script>
@@ -1388,8 +1388,8 @@ function dFinal(raw,forEdit){
   if(add){const p=out.lastIndexOf('</svg>');out=out.slice(0,p)+add+out.slice(p)}
   return out.replace('<svg ','<svg data-sig="'+sig+'" ');
 }
-(function(){const o=drawingSVG;drawingSVG=function(g,i,t){return dFinal(o(g,i,t))};
-  if(typeof hyDrawingSVG==='function'){const h=hyDrawingSVG;hyDrawingSVG=function(g,i,t){return dFinal(h(g,i,t))}}})();
+/* every auto drawing (SS hose, hydraulic, UHMWPE, any future *DrawingSVG) gets the text/notes editor automatically */
+(function(){Object.getOwnPropertyNames(window).filter(n=>/DrawingSVG$/.test(n)&&typeof window[n]==='function'&&!window[n].__dw).forEach(n=>{const o=window[n];const w=function(g,i,t,x){return dFinal(o(g,i,t,x))};w.__dw=1;window[n]=w})})();
 function dDecorate(box){box.querySelectorAll('.draw').forEach(d=>{const sv=d.querySelector('svg');const sg=sv&&sv.getAttribute('data-sig');if(!sg||d.querySelector('[data-ed]'))return;
   const b=document.createElement('button');b.className='btn sm';b.dataset.ed='1';b.textContent='Edit drawing text / notes';b.style.margin='2px 0 6px';b.onclick=()=>dOpen(sg);d.insertBefore(b,d.firstChild)})}
 let dZ=1;
@@ -1970,7 +1970,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v56a-uhdraw';
+const APP_BUILD='v56b-uhdraw';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
