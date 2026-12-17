@@ -257,6 +257,23 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 :root[data-theme="dark"] .item .fields input,:root[data-theme="dark"] .item .fields select,:root[data-theme="dark"] .item .fields textarea{background:#0d1420;color:#f1f5fb;border-color:#5d7090;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
 :root[data-theme="dark"] .item .fields select{background-image:none}
 :root[data-theme="dark"] .item .fields input:focus,:root[data-theme="dark"] .item .fields select:focus,:root[data-theme="dark"] .item .fields textarea:focus{background:#1a1410;border-color:#ff7a3d;box-shadow:0 0 0 3px rgba(255,122,61,.3)}
+
+/* v53 whole-app field look */
+.panel{background:#eaeff7}
+.panel label{color:#1d3557;font-weight:700}
+.panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),.panel select,.panel textarea{background:#fff;color:#0f1b2d;border:1.5px solid #7f8fab;border-radius:7px;box-shadow:inset 0 1px 2px rgba(22,41,77,.12),0 1px 0 #fff;font-weight:600}
+.panel input::placeholder,.panel textarea::placeholder{color:#8a96aa;font-weight:400}
+.panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):hover,.panel select:hover,.panel textarea:hover{border-color:#2d4a7a}
+.panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,.panel select:focus,.panel textarea:focus{outline:0;border-color:#e8500e;background:#fff8f3;box-shadow:0 0 0 3px rgba(232,80,14,.25)}
+.panel input[type=checkbox]{accent-color:#e8500e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .panel{background:#1a2434}
+:root:not([data-theme="light"]) .panel label{color:#c9d6ee}
+:root:not([data-theme="light"]) .panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),:root:not([data-theme="light"]) .panel select,:root:not([data-theme="light"]) .panel textarea{background:#0d1420;color:#f1f5fb;border-color:#5d7090;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+:root:not([data-theme="light"]) .panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,:root:not([data-theme="light"]) .panel select:focus,:root:not([data-theme="light"]) .panel textarea:focus{background:#1a1410;border-color:#ff7a3d;box-shadow:0 0 0 3px rgba(255,122,61,.3)}}
+:root[data-theme="dark"] .panel{background:#1a2434}
+:root[data-theme="dark"] .panel label{color:#c9d6ee}
+:root[data-theme="dark"] .panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),:root[data-theme="dark"] .panel select,:root[data-theme="dark"] .panel textarea{background:#0d1420;color:#f1f5fb;border-color:#5d7090;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+:root[data-theme="dark"] .panel input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,:root[data-theme="dark"] .panel select:focus,:root[data-theme="dark"] .panel textarea:focus{background:#1a1410;border-color:#ff7a3d;box-shadow:0 0 0 3px rgba(255,122,61,.3)}
 </style></head><body>
 <script>
 /* start-up guard: if the app does not start (error or stuck on "Starting..."), show the reason and a Repair button. Repair clears only the app files cache, never saved quotations, parties or settings. */
@@ -1951,7 +1968,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v52-fieldlook';
+const APP_BUILD='v53-allfields';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
