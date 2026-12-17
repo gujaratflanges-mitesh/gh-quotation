@@ -962,11 +962,12 @@ function quoteDoc(k,pf){
   // To box
   const toLines=[];doc.setFontSize(9);
   const kb=Math.max(k,.82);const addrL=doc.splitTextToSize(Q.addr||'',CW*0.56-10);
-  const boxH=Math.max(24*kb,(14+addrL.length*4.2+(Q.gst?4.5:0)+(Q.ref?4.5:0))*kb);
+  doc.setFont('helvetica','bold');doc.setFontSize(10.5);const nameL=doc.splitTextToSize((Q.name||'Customer').toUpperCase(),CW-72);const nameX=(nameL.length-1)*5;doc.setFont('helvetica','normal');
+  const boxH=Math.max(24*kb,(14+addrL.length*4.2+(Q.gst?4.5:0)+(Q.ref?4.5:0))*kb+nameX);
   doc.setFillColor(244,246,249);doc.setDrawColor(...NAVY);doc.setLineWidth(.4);doc.rect(LM,51,CW,boxH,'FD');
   doc.setTextColor(...GREY);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('TO',LM+4,56);
-  doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text((Q.name||'Customer').toUpperCase(),LM+4,51+4.5+5.5*kb);
-  doc.setFont('helvetica','normal');doc.setFontSize(9*kb);let yy=51+10.5*kb+4;addrL.forEach(l=>{doc.text(l,LM+4,yy);yy+=4.2*kb});
+  doc.setTextColor(20,24,32);doc.setFont('helvetica','bold');doc.setFontSize(10.5);nameL.forEach((nl,i)=>doc.text(nl,LM+4,51+4.5+5.5*kb+i*5));
+  doc.setFont('helvetica','normal');doc.setFontSize(9*kb);let yy=51+10.5*kb+4+nameX;addrL.forEach(l=>{doc.text(l,LM+4,yy);yy+=4.2*kb});
   if(Q.gst){doc.text('GSTIN: '+Q.gst,LM+4,yy);yy+=4.5*kb}
   if(Q.ref){const rl=doc.splitTextToSize('Ref: '+Q.ref,CW*0.56-10);doc.text(rl,LM+4,yy);yy+=4.5*rl.length}
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(DOCL+': ',W-RM-4-doc.getTextWidth(DOCNO)-1,57,{align:'right'});
@@ -1883,7 +1884,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v47-seqno';
+const APP_BUILD='v48-pdfname';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
