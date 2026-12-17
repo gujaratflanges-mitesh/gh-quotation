@@ -141,20 +141,19 @@ function uhDrawingSVG(g,idx,total){
   const titleT=(x,y,t)=>T(x,y,t,3,'start',400);
   const qty=g.items.reduce((a,i)=>a+num(i.qty),0);
   let t1end=171;
-  if(nSms){s+=titleT(15,168,'END CONNECTION');
-    const t1=table(15,171,[14,16,60,26,20],['DN','NPS','CONNECTION','MATERIAL','HOSES\n(Nos)'],[[P.dn,P.nps,'SMS UNION (NUT + LINER)',mat,qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
-  if(nFl){const y0=t1end+(nSms?5:-0);s+=titleT(15,nSms?y0+3:168,'FLANGE SIZE TABLE - ASME B16.5 CLASS 150 RF (mm)');
-    const t1=table(15,(nSms?y0+6:171),[14,16,22,18,18,16,18,20],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','HOSES\n(Nos)'],[[P.dn,P.nps,FL[0],FL[1],FL[2],FL[3],FL[4],qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
+  if(nFl){s+=titleT(15,168,'FLANGE SIZE TABLE - ASME B16.5 CLASS 150 RF (mm)');
+    const t1=table(15,171,[14,16,22,18,18,16,18,20],['DN','NPS','FLANGE\nOD','THK\n(T)','PCD','HOLES','HOLE\nDIA','HOSES\n(Nos)'],[[P.dn,P.nps,FL[0],FL[1],FL[2],FL[3],FL[4],qty]],5.6,2.3,9);s+=t1.o;t1end=t1.end}
+  const mx0=nFl?203:15,dx0=nFl?313:135;
   const ml=[[1,'HOSE - UHMWPE FOOD GRADE','UHMWPE / BLUE COVER',1]];
   const madd=(d,m,q)=>ml.push([ml.length+1,d,m,q]);
   if(nSms){madd('SMS UNION NUT (SLOTTED)',mat,nSms);madd('SMS LINER (WELD TYPE)',mat,nSms)}
   if(nFl)madd('FLANGE ASME B16.5 CL.150',mat,nFl);
   madd('FERRULE (CRIMPED)',mat,2);
-  s+=titleT(203,168,'MATERIAL LIST (PER HOSE)');
-  const tm=table(203,171,[8,48,31,9],['NO','DESCRIPTION','MATERIAL','QTY'],ml,5.6,2.3,6,['c','l','l','c']);s+=tm.o;
-  s+=titleT(313,168,'DESIGN DATA / STANDARDS');
+  s+=titleT(mx0,168,'MATERIAL LIST (PER HOSE)');
+  const tm=table(mx0,171,[8,48,31,9],['NO','DESCRIPTION','MATERIAL','QTY'],ml,5.6,2.3,6,['c','l','l','c']);s+=tm.o;
+  s+=titleT(dx0,168,'DESIGN DATA / STANDARDS');
   const dd=[['HOSE TYPE','UHMWPE FOOD GRADE HOSE'],['END CONNECTION',E1===E2?'BOTH SIDE '+endS(E1):endS(E1)+' + '+endS(E2)],['FITTINGS MATL.',mat]];
-  const td2=table(313,171,[30,64],['ITEM','DETAIL'],dd.map(r=>[r[0],trunc(r[1],46)]),5.6,2.1,6,['l','l']);s+=td2.o;
+  const td2=table(dx0,171,[30,64],['ITEM','DETAIL'],dd.map(r=>[r[0],trunc(r[1],46)]),5.6,2.1,6,['l','l']);s+=td2.o;
   const sy=Math.max(t1end,tm.end,td2.end,201)+8;
   s+=titleT(15,sy-2.5,'HOSE SCHEDULE - SIZE / LENGTH WISE');
   const rows=g.items.map((it,i)=>[i+1,P.nps+' ('+P.dn+' NB)',fmtLen(it),it.qty,trunc(it.tags||'-',80)]);
