@@ -212,11 +212,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .fields>.cdl{flex:0 0 100%;min-width:100%!important;display:flex;flex-direction:column;gap:2px}
 .fields>.cdl{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px}
 .cdl .cdh{font-size:10px;line-height:1.15;color:var(--muted);font-weight:500;flex:0 0 124px;max-width:100%}
-.cdl .cdh .lnk{margin-right:4px;white-space:nowrap;font-size:9.5px}
+.cdl .cdh .lnk{margin:0 6px 0 0;padding:0;white-space:nowrap;font-size:9.5px}
 .cdl textarea{flex:1 1 220px;min-width:0;width:auto}
-.cdl .calc{margin:0 0 0 auto;padding:0!important;border:0!important;background:transparent!important;display:flex;flex:0 0 auto!important;flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 12px;white-space:nowrap}
+.cdl .calc{margin:0 0 0 auto;padding:0!important;border:0!important;background:transparent!important;display:flex;flex:0 0 auto!important;flex-direction:column!important;justify-content:center;align-items:flex-end;gap:0;line-height:1.25;white-space:nowrap}
 .cdl .calc .big{font-size:12px;font-weight:700;color:var(--ink)}
 .cdl .calc .small,.cdl .calc .w{font-size:11px}
+.cdl .calc .small.au{display:none}
 .cdl textarea{height:30px;min-height:30px;resize:vertical;padding:4px 6px;font-size:12px;line-height:1.25}
 .lnk{border:0;background:none;color:var(--acc,#e8500e);font:600 10px var(--f-body);cursor:pointer;padding:0 4px;text-decoration:underline}
 label.req-bad{background:#ffebee;outline:2px solid #d32f2f;border-radius:8px;padding:5px;animation:rqs .4s}
@@ -748,7 +749,7 @@ function updCalc(n){
   if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
-    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
+    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small'+(c.over?'':' au')+'">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
   }else if(it.kind==='hyd'){
     hyCalcHtml(it,card,el);
   }else{
@@ -1927,7 +1928,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v51f-pricecorner';
+const APP_BUILD='v51g-pricecorner';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
