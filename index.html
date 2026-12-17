@@ -1346,16 +1346,16 @@ function dOpen(sig){
   $('deClose').onclick=()=>{m.remove();document.body.style.overflow='';draftSave();renderSummary()};
 }
 const REQ=[['cName','Customer name'],['cType','Client type (Trader / End user)'],['cGstMode','GST type (CGST+SGST / IGST)']];
-function reqCheck(){
+function reqCheck(only){
   document.querySelectorAll('label.req-bad').forEach(e=>e.classList.remove('req-bad'));
-  const miss=REQ.filter(([id])=>!String($(id).value||'').trim());
+  const miss=REQ.filter(([id])=>(!only||only.includes(id))&&!String($(id).value||'').trim());
   if(!miss.length)return true;
   const cp=$('cName').closest('.panel');if(cp)cp.classList.remove('collapsed');
   const gp=$('cGstMode').closest('.panel');if(gp)gp.classList.remove('collapsed');
   miss.forEach(([id])=>{const l=$(id).closest('label');if(l)l.classList.add('req-bad')});
   const old=$('reqPop');if(old)old.remove();
   const d=document.createElement('div');d.id='reqPop';
-  d.innerHTML='<div class="bx"><h3>Please select first</h3><div>These are required before the quotation can be made:</div><ul>'+miss.map(m=>'<li>'+m[1]+'</li>').join('')+'</ul><button class="btn pri" id="reqOk" style="width:100%">OK, I will select</button></div>';
+  d.innerHTML='<div class="bx"><h3>Please select first</h3><div>'+(only?'Select this before adding items:':'These are required before the quotation can be made:')+'</div><ul>'+miss.map(m=>'<li>'+m[1]+'</li>').join('')+'</ul><button class="btn pri" id="reqOk" style="width:100%">OK, I will select</button></div>';
   document.body.appendChild(d);
   $('reqOk').onclick=()=>{d.remove();const el=$(miss[0][0]);try{el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}catch(e){}};
   return false;
@@ -1372,14 +1372,14 @@ function bindForm(){
   $('pfNo').addEventListener('input',()=>{Q.pfNo=$('pfNo').value;draftSave()});$('pfDate').addEventListener('input',()=>{Q.pfDate=$('pfDate').value;draftSave()});
   $('advList').addEventListener('input',e=>{const r=e.target.closest('.advrow');if(!r||!e.target.dataset.k)return;Q.adv[+r.dataset.i][e.target.dataset.k]=e.target.value;const t=Q.adv.reduce((s,x)=>s+(parseFloat(x.amt)||0),0);$('advSum').textContent=t>0?'Advance total Rs '+inr(t)+' | Balance payable Rs '+inr(Math.max(0,totals().total-t)):'';draftSave()});
   $('advList').addEventListener('click',e=>{if(e.target.dataset.del){const r=e.target.closest('.advrow');Q.adv.splice(+r.dataset.i,1);renderAdv();draftSave()}});
-  $('addHose').onclick=()=>{const l=Q.items.filter(i=>i.kind==='hose').slice(-1)[0];const n=blankHose();if(l){n.lined=l.lined;n.moc=l.moc;n.cls=l.cls}Q.items.push(n);renderItems();renderSummary();draftSave()};
-  $('addHyd').onclick=()=>{const h=blankHyd();Q.items.push(h);hySync(h);renderItems();renderSummary();draftSave()};
+  $('addHose').onclick=()=>{if(!reqCheck(['cType']))return;const l=Q.items.filter(i=>i.kind==='hose').slice(-1)[0];const n=blankHose();if(l){n.lined=l.lined;n.moc=l.moc;n.cls=l.cls}Q.items.push(n);renderItems();renderSummary();draftSave()};
+  $('addHyd').onclick=()=>{if(!reqCheck(['cType']))return;const h=blankHyd();Q.items.push(h);hySync(h);renderItems();renderSummary();draftSave()};
   $('btnHydDxf').onclick=hyDxf;
   _sy('hyInit');_sy('cmdInit');_sy('mailInit');
-  $('addMine').onchange=()=>{const m=mine.find(x=>x.id===$('addMine').value);if(!m)return;Q.items.push(mineToItem(m));renderItems();renderSummary();draftSave();fillMine()};
-  $('addUhm').onclick=()=>{Q.items.push(blankUhm());renderItems();renderSummary();draftSave()};
-  $('addFl').onclick=()=>{const l=Q.items.filter(i=>i.kind==='fl').slice(-1)[0];const f=blankFl();if(l){f.std=l.std;f.mat=l.mat}Q.items.push(f);renderItems();renderSummary();draftSave()};
-  $('addOther').onclick=()=>{Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
+  $('addMine').onchange=()=>{if(!reqCheck(['cType'])){$('addMine').value='';return}const m=mine.find(x=>x.id===$('addMine').value);if(!m)return;Q.items.push(mineToItem(m));renderItems();renderSummary();draftSave();fillMine()};
+  $('addUhm').onclick=()=>{if(!reqCheck(['cType']))return;Q.items.push(blankUhm());renderItems();renderSummary();draftSave()};
+  $('addFl').onclick=()=>{if(!reqCheck(['cType']))return;const l=Q.items.filter(i=>i.kind==='fl').slice(-1)[0];const f=blankFl();if(l){f.std=l.std;f.mat=l.mat}Q.items.push(f);renderItems();renderSummary();draftSave()};
+  $('addOther').onclick=()=>{if(!reqCheck(['cType']))return;Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
   const box=$('items');
   box.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const n=+e.target.closest('.item').dataset.n;const it=Q.items[n];
     if(['fstd','fdn','fmt','fthk','fbl'].includes(f)){
@@ -1801,6 +1801,7 @@ function parseInquiry(text){
   return{items,bad};
 }
 function runInquiry(replace,fromPhoto){
+  if(!reqCheck(['cType']))return {items:[],bad:[],blocked:true};
   const _raw=$('inqText').value,_ai=(typeof _inqAi!=='undefined'&&_inqAi&&_inqAi.src===_raw)?_inqAi.out:null;
   const r=parseInquiry(_ai||_raw);if(fromPhoto)r.items.forEach(i=>i.chk=true);
   if(r.items.length){
@@ -1875,7 +1876,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v45-sez';
+const APP_BUILD='v46-typegate';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

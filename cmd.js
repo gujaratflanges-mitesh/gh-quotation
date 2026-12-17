@@ -100,7 +100,8 @@ function cmdApply(text){
     if(/^\s*igst\b/.test(low)){Q.gstMode='i';fillForm();log.push('GST type: IGST');return}
     if(/^\s*(?:cgst|sgst|cgst\s*\+\s*sgst)\b/.test(low)){Q.gstMode='cs';fillForm();log.push('GST type: CGST + SGST');return}
     if(/^\s*(?:end\s*user|trader)\b/.test(low)){Q.type=/end\s*user/.test(low)?'End User':'Trader';fillForm();log.push('Client type: '+Q.type);return}
-    if((m=rawLine.match(/^\s*(?:add|navo|nava|ek\s*vadhu|vadhavo)\s+(.+)$/i))){const r=parseInquiry(m[1]);if(r.items.length){const blank=!Q.items.length;Q.items=Q.items.concat(r.items);log.push('Added '+r.items.length+' item(s): '+r.items.map(i=>itemSummary(i)).join(' ; '))}else log.push('Could not add: need a size and a length. Example: add 50nb 3m 5 nos');return}
+    if((m=rawLine.match(/^\s*(?:add|navo|nava|ek\s*vadhu|vadhavo)\s+(.+)$/i))){if(!Q.type){reqCheck(['cType']);log.push('Select Client type (Trader / End user) first');return}
+    const r=parseInquiry(m[1]);if(r.items.length){const blank=!Q.items.length;Q.items=Q.items.concat(r.items);log.push('Added '+r.items.length+' item(s): '+r.items.map(i=>itemSummary(i)).join(' ; '))}else log.push('Could not add: need a size and a length. Example: add 50nb 3m 5 nos');return}
     const T=cmdTargets(low,Q.items.length);
     if(!Q.items.length){log.push('There are no items yet.');return}
     if(T.bad.length)log.push('No item number '+T.bad.join(', ')+'.');
