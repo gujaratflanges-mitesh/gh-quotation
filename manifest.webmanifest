@@ -1,10 +1,10 @@
 {
- "id": "./",
+ "id": "/gh-quotation/",
  "name": "Gujarat Hose Quotation",
  "short_name": "GH Quotation",
  "description": "Quotation maker for Gujarat Hose & Pipe Fittings Co. Works offline on phone and computer.",
- "start_url": "./",
- "scope": "./",
+ "start_url": "/gh-quotation/",
+ "scope": "/gh-quotation/",
  "display": "standalone",
  "display_override": ["window-controls-overlay", "standalone"],
  "orientation": "any",
