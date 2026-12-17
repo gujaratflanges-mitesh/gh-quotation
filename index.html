@@ -150,6 +150,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--field);color:var(--muted);font:600 12px var(--f-body);padding:6px 10px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--navy);color:var(--navy-ink)}
+.item .hd .seg{border:1px solid #fff}.item .hd .seg button{background:#fff;color:#44506a;font-weight:600}.item .hd .seg button[aria-pressed="true"]{background:#e8500e;color:#fff;font-weight:800;box-shadow:inset 0 0 0 1px #b83d08}
 .calc{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);align-items:baseline}
 .calc .big{font:700 16px var(--f-head);font-variant-numeric:tabular-nums}
 .calc .small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
@@ -1893,7 +1894,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v49-ptfeonly';
+const APP_BUILD='v49b-seg';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
