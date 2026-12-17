@@ -858,7 +858,7 @@ function drawingSVG(g,idx,total){
   s+=Ln(48,yc,312,yc,.2,'#c00','6 1.5 1.2 1.5');
   // liner
   if(lined){
-    sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.6:o)+'" y="'+(yc-19)+'" width="2.6" height="38" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
+    sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.5:o)+'" y="'+(yc-19)+'" width="2.5" height="38" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=14.4,RC=17.9,BR1=17.7,RO=19.6,RL=12.9;
@@ -897,17 +897,17 @@ function drawingSVG(g,idx,total){
     s+=R(plain?12:40,plain?38:64,yc-RO,yc+RO,'#fff',.45);
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
-      s+=R(4.2,40,yc-RP,yc+RP,'#fff',.45)+R(0,4.2,yc-19,yc+19,'#fff',.45);
-      s+=R(5.4,19.4,yc-32,yc+32,'#fff',.5);
+      s+=R(2.5,40,yc-RP,yc+RP,'#fff',.45)+R(0,2.5,yc-19,yc+19,'#fff',.45);
+      s+=R(3.9,17.9,yc-32,yc+32,'#fff',.5);
       s+=Ln(X(-3),yc-24,X(23),yc-24,.2,'#c00','5 1 1 1')+Ln(X(-3),yc+24,X(23),yc+24,.2,'#c00','5 1 1 1');   /* bolt-hole centre lines */
       /* hidden lines: pipe barrel passes through the flange bore with clearance = flange is loose */
-      [1,-1].forEach(m=>{s+=Ln(X(5.4),yc+m*RP,X(19.4),yc+m*RP,.2,'#555','1.4 .8')+Ln(X(5.4),yc+m*15.2,X(19.4),yc+m*15.2,.2,'#555','1.4 .8')});
+      [1,-1].forEach(m=>{s+=Ln(X(3.9),yc+m*RP,X(17.9),yc+m*RP,.2,'#555','1.4 .8')+Ln(X(3.9),yc+m*15.2,X(17.9),yc+m*15.2,.2,'#555','1.4 .8')});
       /* rotation arrow (flange swivels freely on the stub end) */
       const GG='#1c7a4a',y0=yc+37,P=q=>X(q[0]).toFixed(2)+','+(q[1]).toFixed(2);
-      s+='<path d="M'+P([4,y0])+' Q'+P([12.4,y0+8])+' '+P([20.8,y0])+'" fill="none" stroke="'+GG+'" stroke-width=".35"/>'
-        +'<polygon points="'+P([4,y0])+' '+P([6.6,y0+.8])+' '+P([4.8,y0+2.6])+'" fill="'+GG+'"/>'
-        +'<polygon points="'+P([20.8,y0])+' '+P([20,y0+2.6])+' '+P([18.2,y0+.8])+'" fill="'+GG+'"/>'
-        +T(X(12.4),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
+      s+='<path d="M'+P([2.5,y0])+' Q'+P([10.9,y0+8])+' '+P([19.3,y0])+'" fill="none" stroke="'+GG+'" stroke-width=".35"/>'
+        +'<polygon points="'+P([2.5,y0])+' '+P([5.1,y0+.8])+' '+P([3.3,y0+2.6])+'" fill="'+GG+'"/>'
+        +'<polygon points="'+P([19.3,y0])+' '+P([18.5,y0+2.6])+' '+P([16.7,y0+.8])+'" fill="'+GG+'"/>'
+        +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
     if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
@@ -1983,7 +1983,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v58c-shortring';
+const APP_BUILD='v58d-thinlip';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
