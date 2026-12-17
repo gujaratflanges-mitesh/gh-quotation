@@ -1,6 +1,6 @@
 {
- "version": 24,
- "updated": "16 Dec 2026",
+ "version": 25,
+ "updated": "17 Dec 2026",
  "rates": {
   "hose304": [
    90,
@@ -103,8 +103,8 @@
   "stub304": [
    null,
    null,
-   null,
-   null,
+   35,
+   45,
    50,
    75,
    80,
