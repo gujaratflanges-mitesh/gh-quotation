@@ -151,6 +151,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item .hd{flex:0 0 138px!important}
   .item .calc{flex:0 0 128px!important;padding:8px 8px}
   .item .calc .big{font-size:14.5px}
+  .item.k-hose,.item.k-uhm,.item.k-fl,.item.k-other{display:grid;grid-template-columns:138px minmax(0,1fr);grid-template-rows:1fr auto}
+  .item.k-hose>.hd,.item.k-uhm>.hd,.item.k-fl>.hd,.item.k-other>.hd{grid-column:1;grid-row:1/3}
+  .item.k-hose>:not(.hd):not(.calc),.item.k-uhm>:not(.hd):not(.calc),.item.k-fl>:not(.hd):not(.calc),.item.k-other>:not(.hd):not(.calc){grid-column:2;grid-row:1}
+  .item.k-hose>.calc,.item.k-uhm>.calc,.item.k-fl>.calc,.item.k-other>.calc{grid-column:2;grid-row:2;flex:none!important;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 14px;padding:0 12px 5px!important;border-left:0;background:transparent}
+  .item.k-hose>.calc .big,.item.k-uhm>.calc .big,.item.k-fl>.calc .big,.item.k-other>.calc .big{font-size:12px;font-weight:700}
+  .item.k-hose>.calc .small,.item.k-uhm>.calc .small,.item.k-fl>.calc .small,.item.k-other>.calc .small{font-size:11px}
   .item label{font-size:11px}
   .item .fields input,.item .fields select,.item .fields textarea{font-size:14px}
 }
@@ -160,6 +166,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item.k-hose .fields>label:nth-child(1),.item.k-hose .fields>label:nth-child(9){min-width:62px!important;flex:1.3 1 0}
 }
 @media(min-width:1600px){
+  .item.k-hose .fields>label:nth-child(1){flex:1.5 1 0!important}
   .item.k-hose .fields input,.item.k-hose .fields select{padding:9px 7px;font-size:15px}
   .item .fields input,.item .fields select,.item .fields textarea{font-size:15px}
   .item label{font-size:12px}
@@ -1911,7 +1918,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v50c-bigfields';
+const APP_BUILD='v51-pricecorner';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
