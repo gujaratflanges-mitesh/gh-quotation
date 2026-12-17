@@ -1,5 +1,5 @@
 {
- "version": 25,
+ "version": 26,
  "updated": "17 Dec 2026",
  "rates": {
   "hose304": [
@@ -241,6 +241,34 @@
    null
   ],
   "fltH": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "tc304": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "tc316": [
    null,
    null,
    null,
