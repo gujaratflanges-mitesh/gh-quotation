@@ -14,10 +14,13 @@ function uhGroups(){
   mergedItems().filter(i=>i.kind==='uhm'&&UH_SMS[i.sz]&&lineInfo(i).unit!=null).forEach(it=>{
     const k=[it.sz,it.fm==='SS316'?'316':'304',it.e1,it.e2].join('|');
     (g[k]=g[k]||{sz:it.sz,fm:it.fm==='SS316'?'SS316':'SS304',e1:it.e1,e2:it.e2,items:[]}).items.push(it)});
-  const all=Object.values(g);if(!all.length)return[];
-  const sm=all.filter(x=>x.e1==='sms'||x.e2==='sms'),pool=sm.length?sm:all;
-  const rp=pool.reduce((a,b)=>parseFloat(b.sz)>parseFloat(a.sz)?b:a);
-  return[Object.assign({},rp,{all:all})];
+  const sub=Object.values(g);if(!sub.length)return[];
+  /* one drawing per end-connection combination (SMS x SMS, SMS x FLANGE, FLANGE x FLANGE) */
+  const bk={};sub.forEach(x=>{const k=[x.e1,x.e2].sort().join('|');(bk[k]=bk[k]||[]).push(x)});
+  const ord=k=>k==='sms|sms'?0:k==='fl|fl'?2:1;
+  return Object.keys(bk).sort((p,q)=>ord(p)-ord(q)||(p<q?-1:1)).map(k=>{const all=bk[k];
+    const rp=all.reduce((a,b)=>parseFloat(b.sz)>parseFloat(a.sz)?b:a);
+    return Object.assign({},rp,{all:all})});
 }
 function uhDrawingSVG(g,idx,total){
   const AL=g.all||[g],multi=AL.length>1;
