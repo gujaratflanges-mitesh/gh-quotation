@@ -26,7 +26,7 @@ function uhDrawingSVG(g,idx,total){
   const Ci=(x,y,r,fill,w,c,d)=>'<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+f(r)+'" fill="'+(fill||'none')+'" stroke="'+(c||'#111')+'" stroke-width="'+(w||.3)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
   const Pg=(pts,fill,w)=>'<polygon points="'+pts.map(q=>f(q[0])+','+f(q[1])).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.35)+'" stroke-linejoin="round"/>';
   /* geometry (mm, real size); k = drawing scale so that the largest radius is <= 40 */
-  const ro=P.hOD/2,ri=P.hID/2,rt=ri+P.tw,rcv=ro-1.2,rfo=ro+3,rs=P.linOD/2,rc=P.linID/2,ra=P.colOD/2;
+  const ro=P.hOD/2,ri=P.hID/2,rt=ri+P.tw,rcv=ro-1.2,rfo=ro+3,rs=P.linOD/2,rc=Math.min(P.linID/2,P.linOD/2-2.6),ra=P.colOD/2;
   const rn=P.nutOD/2,L=P.nutH,hr=rs+1.6,rF=P.F/2,td=2.3,LF=P.lf;
   const Rmax=Math.max(rn,rfo,nFl?FL[0]/2:0),k=Math.min(1,44/Rmax);
   const yc=104,xa=38,xb=322,xm=180;
@@ -48,20 +48,20 @@ function uhDrawingSVG(g,idx,total){
     const X=d=>x0+sg*d*k,Y=r=>yc+r*k;
     const both=(pts)=>[pts.map(q=>[X(q[0]),Y(-q[1])]),pts.map(q=>[X(q[0]),Y(q[1])])];
     const poly=(pts,fill,w)=>both(pts).map(a=>Pg(a,fill,w)).join('');
-    let df0,dEnd,dh0;
+    let df0,dEnd,collarD=10;
     if(ty==='fl'){
       const T0=FL[1];df0=T0+3;
       s+=poly([[0,rs],[0,FL[0]/2],[T0,FL[0]/2],[T0,rs]],'url(#uhB)',.45);
       const ph=FL[2]/2,hd=FL[4]/2;[1,-1].forEach(sy=>{s+=Ln(X(0),Y(sy*(ph-hd)),X(T0),Y(sy*(ph-hd)),.2,'#555','1.6 .8')+Ln(X(0),Y(sy*(ph+hd)),X(T0),Y(sy*(ph+hd)),.2,'#555','1.6 .8')});
       [1,-1].forEach(sy=>{s+=Pg([[X(T0),Y(sy*rs)],[X(T0+2.6),Y(sy*rs)],[X(T0),Y(sy*(rs+2.6))]],'#111',.2)});
-      dEnd=df0+4+LF-10;
+      dEnd=df0+4+LF*.6;
       s+=poly([[0,rc],[0,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.4);
     }else{
-      const dc0=3,dc1=L-6;df0=L+2;dEnd=df0+4+LF-10;
+      const Ld=L*1.4,tc=L*.35,dc1=Ld-6,dc0=dc1-tc;df0=Ld+12;dEnd=df0+4+LF*.6;collarD=Ld-6-tc/2;
       /* nut with thread teeth */
-      const p=4.23,nT=Math.max(2,Math.round((L-6)/p)),pitch=(L-6)/nT;
-      const nutPts=[[0,rF-td],[0,rn-1.2],[1.2,rn],[L-1.2,rn],[L,rn-1.2],[L,hr],[L-6,hr],[L-6,rF-td]];
-      for(let i=0;i<nT;i++){const dd=L-6-i*pitch;nutPts.push([dd-pitch/2,rF],[dd-pitch,rF-td])}
+      const p=4.23,nT=Math.max(2,Math.round((Ld-6)/p)),pitch=(Ld-6)/nT;
+      const nutPts=[[0,rF-td],[0,rn-1.2],[1.2,rn],[Ld-1.2,rn],[Ld,rn-1.2],[Ld,hr],[Ld-6,hr],[Ld-6,rF-td]];
+      for(let i=0;i<nT;i++){const dd=Ld-6-i*pitch;nutPts.push([dd-pitch/2,rF],[dd-pitch,rF-td])}
       s+=poly(nutPts,'url(#uhB)',.45);
       s+=poly([[dc0,rc],[dc0,ra],[dc1,ra],[dc1,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.45);
     }
@@ -70,7 +70,7 @@ function uhDrawingSVG(g,idx,total){
     s+=poly(fer,'#d9dde2',.45);
     s+=poly([[df0,rs],[df0,rfo],[df0+4,rfo],[df0+4,rs]],'url(#uhB)',0);
     for(let i=1;i<=5;i++){const dd=df0+4+(LF-4)*i/6;[1,-1].forEach(sy=>{s+=Ln(X(dd),Y(sy*ro),X(dd),Y(sy*rfo),.25,'#555')})}
-    [1,-1].forEach(sy=>{s+=Pg([[X(df0),Y(sy*rs)],[X(df0-2.6),Y(sy*rs)],[X(df0),Y(sy*(rs+2.6))]],'#111',.2)});
+    [1,-1].forEach(sy=>{s+=Pg([[X(df0),Y(sy*rs)],[X(df0-3.4),Y(sy*rs)],[X(df0),Y(sy*(rs+3.4))]],'#111',.2)});
     /* hose layers: from ferrule front plate towards the break */
     const xs=X(df0+4),xe=sg>0?xbL:xbR;
     const band=(r1,r2,fill,w)=>[1,-1].map(sy=>Rc(Math.min(xs,xe),Y(sy>0?r1:-r2),Math.abs(xe-xs),(r2-r1)*k,fill,w||.3)).join('');
@@ -79,7 +79,7 @@ function uhDrawingSVG(g,idx,total){
     s+=poly([[df0+4,rc],[df0+4,rs],[dEnd,rs],[dEnd,rc]],'url(#uhA)',.4);
     const lbl=sg>0;
     /* end view data kept for later */
-    rowsTxt.push({sg,x0,ty,df0,dEnd,X,Y});
+    rowsTxt.push({sg,x0,ty,df0,dEnd,X,Y,collarD});
   });
   /* hose break marks and centre section between */
   [xbL,xbR].forEach(bx=>{let pts=[];for(let i=0;i<=8;i++){const r=-ro*k+(2*ro*k)*i/8;pts.push([bx+(i%2?1.8:-1.8)*(bx<xm?1:-1),yc+r])}s+='<polyline points="'+pts.map(q=>f(q[0])+','+f(q[1])).join(' ')+'" fill="none" stroke="#111" stroke-width=".4"/>'});
@@ -92,7 +92,7 @@ function uhDrawingSVG(g,idx,total){
   const X1=A.X,Y1=A.Y;
   if(A.ty==='sms'){
     s+=tcall(1,X1(L*.55),Y1(-rn),xa-22,topY,[mat+' SMS UNION NUT'],true);
-    s+=tcall(2,X1(10),Y1((rc+ra)/2),X1(2)-4,botY+0,[mat+' SMS LINER (WELD TYPE)'],false);
+    s+=tcall(2,X1(A.collarD||10),Y1((rc+ra)/2),X1(2)-4,botY+0,[mat+' SMS LINER (WELD TYPE)'],false);
   }else{
     s+=tcall(1,X1(FL[1]*.5),Y1(-FL[0]/2),xa-22,topY,[mat+' FLANGE ASME B16.5 CL.150','THK '+FL[1]+', OD '+FL[0]],true);
     s+=tcall(2,X1(FL[1]*.4),Y1(rs-(rs-rc)*.5),X1(2)-4,botY,[mat+' LINER / STUB (WELDED)'],false);
