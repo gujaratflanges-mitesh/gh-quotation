@@ -879,7 +879,7 @@ function drawingSVG(g,idx,total){
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d;const R=(d1,d2,y1,y2,fill,w)=>Rc(Math.min(X(d1),X(d2)),y1,Math.abs(X(d2)-X(d1)),y2-y1,fill,w);
     const ty=sg>0?E1:E2;const plain=ty==='fx';const thr=ty==='bsp'||ty==='oth';
-    if(ty!=='bsp'&&ty!=='sw')s+=R(0,40,yc-14.5,yc+14.5,'#fff',.35);            // fixed-flange neck / threaded barrel
+    if(ty!=='bsp'&&ty!=='sw'&&ty!=='fx')s+=R(0,40,yc-14.5,yc+14.5,'#fff',.35);            // fixed-flange neck / threaded barrel
     if(plain){s+=R(0,12,yc-32,yc+32,'url(#hat)',.45);s+=Ln(X(0),yc-24,X(12),yc-24,.2,'#c00','2 1')+Ln(X(0),yc+24,X(12),yc+24,.2,'#c00','2 1')}
     if(ty==='bsp'){ /* full section like a hose data sheet: hatched swivel nut with thread band, hatched weld nipple, ferrule, braid */
       const NL=30,PL=19;const P=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.45)+'" stroke-linejoin="round"/>';
@@ -894,7 +894,7 @@ function drawingSVG(g,idx,total){
     const rb=ty==='sw'?RP:14.5;
     const Pd=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.4)+'" stroke-linejoin="round"/>';
     /* braid collar (end ring) */
-    s+=R(40,64,yc-RO,yc+RO,'#fff',.45)+Ln(X(52),yc-RO,X(52),yc+RO,.15,'#888');
+    s+=R(plain?12:40,64,yc-RO,yc+RO,'#fff',.45)+Ln(X(plain?38:52),yc-RO,X(plain?38:52),yc+RO,.15,'#888');
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
       s+=R(4.2,40,yc-RP,yc+RP,'#fff',.45)+R(0,4.2,yc-19,yc+19,'#fff',.45);
@@ -910,7 +910,7 @@ function drawingSVG(g,idx,total){
         +T(X(12.4),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
   const G='#1c7a4a';
@@ -1983,7 +1983,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v58-sshose';
+const APP_BUILD='v58a-fxweld';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
