@@ -1,5 +1,5 @@
 {
- "version": 28,
+ "version": 29,
  "updated": "17 Dec 2026",
  "rates": {
   "hose304": [
@@ -393,6 +393,11 @@
    "Suction R6 7/8\"": 440
   },
   "fit": {
+   "SS304 Flange Cl.150 1\" Flange": 620,
+   "SS304 Flange Cl.150 1.1/2\" Flange": 1100,
+   "SS304 Flange Cl.150 2\" Flange": 1885,
+   "SS304 Flange Cl.150 2.1/2\" Flange": 3000,
+   "SS304 Flange Cl.150 3\" Flange": 5500,
    "Metric R2 1/4x12x1.5 Straight": 30,
    "Metric R2 1/4x12x1.5 Bend": 52,
    "Metric R2 1/4x12x1.5 Male": 42,
