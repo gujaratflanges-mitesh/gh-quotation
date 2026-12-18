@@ -650,7 +650,7 @@ function lineInfo(it){
 }
 function totals(){
   let sub=0,cost=0,miss=0,pieces=0,hyd=0;
-  Q.items.forEach(it=>{const L=lineInfo(it);sub+=L.amt;if(it.kind==='hyd')hyd+=L.amt;pieces+=num(it.qty);if(L.unit==null)miss++;if(L.c&&L.c.ok)cost+=L.c.cost*it.qty});
+  Q.items.forEach(it=>{const L=lineInfo(it);sub+=L.amt;if(it.kind==='hyd')hyd+=L.amt;pieces+=num(it.qty);if(L.unit==null)miss++;if(L.c&&L.c.ok)cost+=L.c.cost*it.qty;if(it.kind==='hyd'&&L.hyd&&L.hyd.c&&L.hyd.c.ok&&!L.hyd.c.manual)cost+=L.hyd.c.exact*(L.hyd.qtyShown!=null?L.hyd.qtyShown:num(it.qty))});
   const disc=sub*num(Q.disc)/100;const trans=num(Q.trans);
   const taxable=sub-disc+trans;const gp=CFG.set.gstPct/100;
   const sez=Q.gstMode==='sez';const half=sez?0:Math.round(taxable*gp/2*100)/100, igst=sez?0:Math.round(taxable*gp*100)/100;
@@ -1349,10 +1349,11 @@ function costShow(){
     }else if(it.kind==='hyd'){
       const d=(typeof hyDesc==='function'?hyDesc(it)[0]:'Hydraulic')||'Hydraulic';
       if(L.unit==null){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+'</td><td colspan="9" style="color:var(--warn)">Check this item</td></tr>';return}
-      let hosePart='-',endPart='-';
-      try{const c=hyCalc(it);if(!c.manual){const H=hy();hosePart=nf((c.perM||0)*(it.hose?(it.len||0):0));endPart=nf((H.fit[it.a]||0)+(H.fit[it.b]||0))}}catch(e){}
+      let hosePart='-',endPart='-',costT='-',mgT='-',pcT='-';
       const qq=L.hyd&&L.hyd.qtyShown!=null?L.hyd.qtyShown:q;ts+=L.amt;
-      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+' <span class="note">(hydraulic: list less '+esc(String(hy().disc))+'%)</span></td><td class="r">'+qq+'</td><td class="r">'+hosePart+'</td><td class="r">-</td><td class="r">'+endPart+'</td><td class="r">-</td><td class="r">-</td><td class="r">'+nf(L.unit)+'</td><td class="r">-</td><td class="r">-</td></tr>';
+      try{const c=hyCalc(it);if(!c.manual){const H=hy();if(!c.loose){hosePart=nf((c.perM||0)*(it.hose?(it.len||0):0));endPart=nf((H.fit[it.a]||0)+(H.fit[it.b]||0))}
+        const cs=L.hyd.c.exact;costT='<b>'+nf(cs)+'</b>';mgT=nf((L.unit-cs)*qq);pcT=(L.unit>0?Math.round((L.unit-cs)/L.unit*100):0)+'%';tc+=cs*qq}}catch(e){}
+      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(d)+' <span class="note">(hydraulic: list less '+esc(String(hy().disc))+'% + margin)</span></td><td class="r">'+qq+'</td><td class="r">'+hosePart+'</td><td class="r">-</td><td class="r">'+endPart+'</td><td class="r">-</td><td class="r">'+costT+'</td><td class="r">'+nf(L.unit)+'</td><td class="r">'+mgT+'</td><td class="r">'+pcT+'</td></tr>';
     }else{
       const mm=mine.find(x=>x.id===it.mid),oc=mm&&num(mm.cost)>0?num(mm.cost):0;ts+=L.amt;
       if(oc&&L.unit){oS+=L.amt;oC+=oc*num(it.qty);rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc((it.desc||'Item'))+'</td><td class="r">'+num(it.qty)+'</td><td colspan="3" class="note">my item</td><td class="r">-</td><td class="r"><b>'+nf(oc)+'</b></td><td class="r">'+nf(L.unit)+'</td><td class="r">'+nf((L.unit-oc)*num(it.qty))+'</td><td class="r">'+Math.round((L.unit-oc)/L.unit*100)+'%</td></tr>'}
@@ -1360,7 +1361,7 @@ function costShow(){
     }
   });
   const mg=ts-tc;
-  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm'||it.kind==='fl')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0),0);
+  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm'||it.kind==='fl')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0)+(it.kind==='hyd'&&lineInfo(it).hyd&&lineInfo(it).hyd.c&&lineInfo(it).hyd.c.ok&&!lineInfo(it).hyd.c.manual?lineInfo(it).amt:0),0);
   const hm=hoseSell-tc;
   b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><button class="btn sm" id="costChg" style="margin-left:6px">Change password</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
    (rows?'<div class="scroll"><table><tr><th>No</th><th>Item</th><th>Qty</th><th>Hose</th><th>PTFE liner</th><th>Ends</th><th>Labour</th><th>Your cost</th><th>Sell rate</th><th>Margin Rs</th><th>%</th></tr>'+rows+'</table></div>':'<p class="note">No items yet.</p>')+
@@ -2005,7 +2006,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v63-hydflange-dwg';
+const APP_BUILD='v64-hydmargin';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

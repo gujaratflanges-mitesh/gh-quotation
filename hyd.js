@@ -56,11 +56,13 @@ function hyCalc(it){
   return{miss:[...new Set(miss)],r,perM,ok:!miss.length,loose:!!(it.hose&&it.only)||(!it.a&&!it.b&&!!it.hose)};
 }
 const hyR10=v=>v>0?Math.max(10,Math.round(v/10)*10):0; /* every rate per piece / per metre is a multiple of 10 */
+/* every rate typed in here is his cost: add Trader / End user margin (on selling price) and Rate Increase %, same as SS hose and UHMWPE */
+const hyFactor=()=>{const S=CFG.set||{},m=(Q.type==='End User'?num(S.endUser):num(S.trader))/100;return(1/(1-m))*(1+num(Q.inc)/100)};
 function hyLine(it){ /* {unit, amt, qtyShown, unitTxt} */
   const c=hyCalc(it);if(!c.ok)return{unit:null,amt:0,c};
   const q=num(it.qty);
-  if(c.loose&&!c.manual){const u=hyR10(c.perM),mq=(it.len||0)*q;c.exact=c.perM;return{unit:u,amt:u*mq,qtyShown:mq,unitTxt:'mt',c}}
-  const u=c.manual?c.r:hyR10(c.r);c.exact=c.r;
+  if(c.loose&&!c.manual){const u=hyR10(c.perM*hyFactor()),mq=(it.len||0)*q;c.exact=c.perM;return{unit:u,amt:u*mq,qtyShown:mq,unitTxt:'mt',c}}
+  const u=c.manual?c.r:hyR10(c.r*hyFactor());c.exact=c.r;
   return{unit:u,amt:u*q,qtyShown:q,unitTxt:'nos',c};
 }
 /* ---- text ---- */
