@@ -1448,7 +1448,7 @@ function dFinal(raw,forEdit){
   return out.replace('<svg ','<svg data-sig="'+sig+'" ');
 }
 /* every auto drawing (SS hose, hydraulic, UHMWPE, any future *DrawingSVG) gets the text/notes editor automatically */
-(function(){Object.getOwnPropertyNames(window).filter(n=>/DrawingSVG$/.test(n)&&typeof window[n]==='function'&&!window[n].__dw).forEach(n=>{const o=window[n];const w=function(g,i,t,x){return dFinal(o(g,i,t,x))};w.__dw=1;window[n]=w})})();
+(function(){Object.getOwnPropertyNames(window).filter(n=>/[dD]rawingSVG$/.test(n)&&typeof window[n]==='function'&&!window[n].__dw).forEach(n=>{const o=window[n];const w=function(g,i,t,x){return dFinal(o(g,i,t,x))};w.__dw=1;window[n]=w})})();
 function dDecorate(box){box.querySelectorAll('.draw').forEach(d=>{const sv=d.querySelector('svg');const sg=sv&&sv.getAttribute('data-sig');if(!sg||d.querySelector('[data-ed]'))return;
   const b=document.createElement('button');b.className='btn sm';b.dataset.ed='1';b.textContent='Edit drawing text / notes';b.style.margin='2px 0 6px';b.onclick=()=>dOpen(sg);d.insertBefore(b,d.firstChild)})}
 let dZ=1;
@@ -2034,7 +2034,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v65-camlock';
+const APP_BUILD='v65a-sseditfix';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
