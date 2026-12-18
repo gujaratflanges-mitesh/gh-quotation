@@ -178,20 +178,29 @@ function hyParse(raw){
   return out;
 }
 /* ---- drawings (schematic + data sheet) ---- */
-const HY_NAME={Bend:'90° bend',Male:'Male',Straight:'Straight'};
-const hyShape=k=>/bend/i.test(k)?'Bend':/\bmale\b/i.test(k)?'Male':'Straight';
+const HY_NAME={Bend:'90° bend',Male:'Male',Straight:'Straight',Flange:'Swivel flange'};
+const hyShape=k=>/flange/i.test(k)?'Flange':/bend/i.test(k)?'Bend':/\bmale\b/i.test(k)?'Male':'Straight';
 function hyGroups(){
   const G={};const h=hy();
-  Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Male'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
+  Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Male','Flange'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
   return Object.entries(G);
 }
 function hyGeo(sa,sb,rows){
-  const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
+  const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];if(sh==='Flange')return v.length===1?v[0].replace('SS304 Flange','SS304 Swivel Flange').replace(/ Flange$/,'')+' on stub end':'Swivel flange Cl.150 on stub end, sizes in table';return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
   const S=[],L=[],T=[];let dim=[];
   for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){
     const poly=(p,c)=>S.push([p.map(q=>[m(q[0]),q[1]]),c]),box=(x,y,w,h,c='#c9ced3')=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),ln=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111']);
+    const lg=(a,b,c,d,col)=>L.push([m(a),b,m(c),d,col||'#777']);
     box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
-    if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
+    if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
+      box(50,58,18,104,'#c9ced3');[70,150].forEach(yy=>{lg(50,yy-7,68,yy-7);lg(50,yy+7,68,yy+7)});
+      box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');poly([[105,98],[105,91],[98,98]],'#111');poly([[105,122],[105,129],[98,122]],'#111');
+      {const P=[];for(let t=0;t<=8;t++){const g=(25+t*16.9)*Math.PI/180;P.push([59+13*Math.cos(g),164+13*Math.sin(g)])}
+        for(let t=0;t<8;t++)lg(P[t][0],P[t][1],P[t+1][0],P[t+1][1],'#1a7f37');
+        lg(P[0][0],P[0][1],P[0][0]+1,P[0][1]-6,'#1a7f37');lg(P[0][0],P[0][1],P[0][0]+6,P[0][1]-2,'#1a7f37');
+        lg(P[8][0],P[8][1],P[8][0]-1,P[8][1]-6,'#1a7f37');lg(P[8][0],P[8][1],P[8][0]-6,P[8][1]-2,'#1a7f37')}
+      dim.push(m(40))}
+    else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
       poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
     else{if(sh==='Male'){box(40,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x,98,x-3,122);box(70,90,22,40);ln(70,100,92,100);ln(70,120,92,120)}else{box(40,91,34,38);ln(40,101,74,101);ln(40,119,74,119);box(74,98,14,24,'#dde1e4')}box(sh==='Male'?92:88,100,sh==='Male'?13:17,20,'#dde1e4');dim.push(m(40))}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
