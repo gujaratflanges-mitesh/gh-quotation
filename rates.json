@@ -1,5 +1,5 @@
 {
- "version": 29,
+ "version": 30,
  "updated": "17 Dec 2026",
  "rates": {
   "hose304": [
@@ -393,6 +393,8 @@
    "Suction R6 7/8\"": 440
   },
   "fit": {
+   "SS304 Flange Cl.150 1/2\" Flange": 280,
+   "SS304 Flange Cl.150 3/4\" Flange": 540,
    "SS304 Flange Cl.150 1\" Flange": 620,
    "SS304 Flange Cl.150 1.1/2\" Flange": 1100,
    "SS304 Flange Cl.150 2\" Flange": 1885,
