@@ -17,6 +17,7 @@ function hyOptsEnd(it,p){ /* returns {types,sizes,shapes} for End A (p='a') or E
   let r=FT.filter(x=>x[0]===it[p+'f']);
   const n=r.filter(x=>x[1].startsWith(z+'x'));
   if(z&&n.length&&(!it[p+'s']||n.some(x=>x[1]===it[p+'s'])))r=n;
+  if(it.hs&&!n.length){const e=r.filter(x=>x[1]===it.hs);if(e.length)r=e} /* size-wise fittings (e.g. flange 3/4" for 3/4" hose) */
   const sizes=[...new Set(r.map(x=>x[1]))];
   const shapes=[...new Set(r.filter(x=>x[1]===it[p+'s']).map(x=>x[2]))];
   return{types,sizes,shapes,rows:r};
