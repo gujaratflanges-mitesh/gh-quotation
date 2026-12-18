@@ -132,7 +132,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item.k-hose .fields>label:nth-child(7),.item.k-hose .fields>label:nth-child(8){flex:2 1 0;min-width:128px}
   .item .fields{align-items:center}
   .item.k-hyd .fields,.item.k-hyd>div:not(.hd):not(.calc){flex:1 1 auto;min-width:0}
-  .item.k-hyd .fields,.item.k-other .fields,.item.k-uhm .fields{flex-wrap:wrap}
+  .item.k-hyd .fields,.item.k-other .fields,.item.k-uhm .fields,.item.k-cam .fields{flex-wrap:wrap}
   .item .calc{flex:0 0 180px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:8px 12px;border-top:0;border-left:1px dashed var(--line);background:var(--soft)}
   .item.col .sumline{padding:12px;flex:1}
   .item label{font-size:10px}
@@ -154,12 +154,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .item .hd .btn{padding:2px 7px!important}
   .item .calc{flex:0 0 128px!important;padding:8px 8px}
   .item .calc .big{font-size:14.5px}
-  .item.k-hose,.item.k-uhm,.item.k-fl,.item.k-other{display:grid;grid-template-columns:138px minmax(0,1fr);grid-template-rows:1fr auto}
-  .item.k-hose>.hd,.item.k-uhm>.hd,.item.k-fl>.hd,.item.k-other>.hd{grid-column:1;grid-row:1/3}
-  .item.k-hose>:not(.hd):not(.calc),.item.k-uhm>:not(.hd):not(.calc),.item.k-fl>:not(.hd):not(.calc),.item.k-other>:not(.hd):not(.calc){grid-column:2;grid-row:1}
-  .item.k-hose>.calc,.item.k-uhm>.calc,.item.k-fl>.calc,.item.k-other>.calc{grid-column:2;grid-row:2;flex:none!important;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 14px;padding:0 12px 5px!important;border-left:0;background:transparent}
-  .item.k-hose>.calc .big,.item.k-uhm>.calc .big,.item.k-fl>.calc .big,.item.k-other>.calc .big{font-size:12px;font-weight:700}
-  .item.k-hose>.calc .small,.item.k-uhm>.calc .small,.item.k-fl>.calc .small,.item.k-other>.calc .small{font-size:11px}
+  .item.k-hose,.item.k-uhm,.item.k-fl,.item.k-cam,.item.k-other{display:grid;grid-template-columns:138px minmax(0,1fr);grid-template-rows:1fr auto}
+  .item.k-hose>.hd,.item.k-uhm>.hd,.item.k-fl>.hd,.item.k-cam>.hd,.item.k-other>.hd{grid-column:1;grid-row:1/3}
+  .item.k-hose>:not(.hd):not(.calc),.item.k-uhm>:not(.hd):not(.calc),.item.k-fl>:not(.hd):not(.calc),.item.k-cam>:not(.hd):not(.calc),.item.k-other>:not(.hd):not(.calc){grid-column:2;grid-row:1}
+  .item.k-hose>.calc,.item.k-uhm>.calc,.item.k-fl>.calc,.item.k-cam>.calc,.item.k-other>.calc{grid-column:2;grid-row:2;flex:none!important;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:2px 14px;padding:0 12px 5px!important;border-left:0;background:transparent}
+  .item.k-hose>.calc .big,.item.k-uhm>.calc .big,.item.k-fl>.calc .big,.item.k-cam>.calc .big,.item.k-other>.calc .big{font-size:12px;font-weight:700}
+  .item.k-hose>.calc .small,.item.k-uhm>.calc .small,.item.k-fl>.calc .small,.item.k-cam>.calc .small,.item.k-other>.calc .small{font-size:11px}
   .item label{font-size:11px}
   .item .fields input,.item .fields select,.item .fields textarea{font-size:14px}
 }
@@ -374,6 +374,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
       <button class="btn" id="addHyd">+ Add hydraulic hose</button>
       <button class="btn" id="addUhm">+ Add UHMWPE food grade hose</button>
       <button class="btn" id="addFl">+ Add flange</button>
+      <button class="btn" id="addCam">+ Add camlock coupling</button>
       <button class="btn" id="addOther">+ Add other item (coupling, fitting)</button>
       <select id="addMine" class="btn" style="max-width:260px"></select>
     </div>
@@ -443,6 +444,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 
 <section id="pRates" class="hide">
   <div class="panel"><h2>Rates version</h2><div id="verInfo"></div></div>
+  <div class="panel"><h2>SS304 camlock coupling rates</h2><div class="scroll"><table id="camTbl"></table></div><p class="note">List price (Rs per piece) by type and size. Cost = list less the discount below; then Trader / End user margin is added in the quotation.</p></div>
   <div class="panel"><h2>UHMWPE food grade hose rates</h2><div class="scroll"><table id="uhTbl"></table></div><p class="note">Hose rate is per metre; fittings are per piece (2 per hose). SS316 fittings = SS304 + 40%, rounded up to 10. Same margin as SS hoses.</p></div>
   <div class="panel"><h2>SS304 TC (Tri-Clover) end rates</h2><div class="scroll"><table id="tcpTbl"></table></div><p class="note">Rs per end, by hose size and TC ferrule OD (mm). SS316 TC rate is in the table below (per size).</p></div>
   <div class="panel"><h2>Margin and calculation</h2>
@@ -541,6 +543,15 @@ let db=null, saved=[];
 
 /* ---------- pricing ---------- */
 const ix=dn=>DNS.indexOf(dn);
+const DEF_CAM={"disc":35,"sizes":["1/2\"","3/4\"","1\"","1.1/4\"","1.1/2\"","2\"","2.1/2\"","3\"","4\"","5\"","6\""],"types":{"A":[150,150,294,370,430,555,885,1200,1680,4160,5520],"B":[null,null,554,null,830,1080,null,2400,null,null,null],"C":[null,440,506,680,750,945,1800,2050,2750,null,null],"D":[380,390,470,610,820,960,1350,1660,2546,6000,6600],"E":[null,null,330,550,600,930,1515,1980,2460,null,null],"F":[null,290,330,520,575,830,null,1660,null,null,null],"DC":[null,545,640,null,862,1030,null,2076,2800,null,null],"DP":[null,null,null,null,708,880,null,1850,2600,null,null]}}; /* SS304 camlock coupling LIST prices (Rs); cost = list less disc% */
+const CAM_TY={A:'Male Adapter x Female Thread',B:'Female Coupler x Male Thread',C:'Female Coupler x Hose Shank',D:'Female Coupler x Female Thread',E:'Male Adapter x Hose Shank',F:'Male Adapter x Male Thread',DC:'Dust Cap',DP:'Dust Plug'};
+const camT=()=>(CFG.cam&&CFG.cam.types&&CFG.cam.sizes)?CFG.cam:DEF_CAM;
+const camSizes=ty=>{const C=camT(),a=C.types[ty]||[];return C.sizes.filter((z,i)=>a[i]!=null)};
+function blankCam(){return{kind:'cam',ty:'A',sz:'1"',qty:1,override:'',tags:''}}
+function calcCam(it){const C=camT(),i=C.sizes.indexOf(it.sz),a=C.types[it.ty]||[],miss=[];const list=i>=0?a[i]:null;if(!(list>0))miss.push('rate for type '+it.ty+' '+(it.sz||'size'));
+  const cost=(list>0?num(list):0)*(1-num(C.disc)/100),m=(Q.type==='End User'?CFG.set.endUser:CFG.set.trader)/100,sell=cost/(1-m)*(1+num(Q.inc)/100),ov=num(it.override),auto=Math.round(sell/10)*10;
+  return{list:list>0?num(list):0,cost,sell,unit:ov>0?ov:auto,auto,miss,over:ov>0,ok:miss.length===0||ov>0,parts:{hose:cost,liner:0,flange:0,stub:0,lab:0,ends:0}}}
+function camDesc(it){return['SS304 CAMLOCK COUPLING - TYPE '+it.ty,(CAM_TY[it.ty]||'')+', Size: '+(it.sz||'')]}
 const END_RANK={sw:0,fx:1,pf:1.5,tc:1.8,bsp:2,oth:3};
 const DEF_TCP={"15":{"35":70,"50":100},"20":{"50":150},"25":{"50":150},"32":{"50":200},"40":{"50":200,"64":250},"50":{"64":250,"75":300},"65":{"90":350},"80":{"90":400,"104":500}}; /* SS304 TC end rate per DN and ferrule OD (mm), Rs per end */
 const tcTbl=()=>(CFG.tcp&&typeof CFG.tcp==='object')?CFG.tcp:DEF_TCP;
@@ -643,6 +654,7 @@ function uhDesc(it){
 }
 function lineInfo(it){
   if(it.kind==='uhm'){const c=calcUhm(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
+  if(it.kind==='cam'){const c=calcCam(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
   if(it.kind==='fl'){const c=calcFl(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
   if(it.kind==='hose'){const c=calcHose(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*it.qty:0,c}}
   if(it.kind==='hyd'){const L=hyLine(it);return{unit:L.unit,amt:L.amt,c:null,hyd:L}}
@@ -707,6 +719,7 @@ function itemLines(){ // rows for quotation
     if(it.kind==='hose'){out.push({desc:descLines(it),hsn:CFG.set.hsn,qty:it.qty,unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else if(it.kind==='hyd'){out.push(hyItemLine(it,L.hyd))}
     else if(it.kind==='uhm'){out.push({desc:uhDesc(it),hsn:CFG.set.hsnUhm||'3917',qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
+    else if(it.kind==='cam'){out.push({desc:camDesc(it),hsn:CFG.set.hsnCam||'7307',qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else if(it.kind==='fl'){out.push({desc:flDesc(it),hsn:flHsn(),qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:'nos'})}
     else{out.push({desc:[(it.desc||'Item').toUpperCase()],hsn:it.hsn||CFG.set.hsn,qty:num(it.qty),unit:L.unit,amt:L.amt,unitTxt:it.unit||'nos'})}
     const cd=String(it.cdesc||'').trim();if(cd&&out.length)out[out.length-1].desc=cd.split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -739,7 +752,7 @@ function renderItems(){
   if(!Q.items.length){box.innerHTML='<p class="muted" style="padding:10px 2px">No items yet. Use the inquiry reader above, or press + Add SS hose.</p>';return}
   box.innerHTML=Q.items.map((it,n)=>{
     const head='<div class="hd"><span class="grip" draggable="true" title="Drag with mouse to move this item up or down">&#10303;</span><span class="no">ITEM '+(n+1)+'</span>'+(it.kind==='hose'?
-      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined&&!it.lonly)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+(it.lined&&!it.lonly)+'">PTFE lined</button><button data-a="lined" data-v="2" aria-pressed="'+(!!it.lonly)+'" title="Party gives a ready hose assembly, we do only PTFE lining and flaring">Lining only</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':(it.kind==='fl'?'<span class="chip">Plate flange</span>':'<span class="chip">Other item</span>'))))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
+      '<div class="seg" role="group" aria-label="Lining"><button data-a="lined" data-v="0" aria-pressed="'+(!it.lined&&!it.lonly)+'">Plain hose</button><button data-a="lined" data-v="1" aria-pressed="'+(it.lined&&!it.lonly)+'">PTFE lined</button><button data-a="lined" data-v="2" aria-pressed="'+(!!it.lonly)+'" title="Party gives a ready hose assembly, we do only PTFE lining and flaring">Lining only</button></div>':(it.kind==='hyd'?'<span class="chip">Hydraulic hose</span>':(it.kind==='uhm'?'<span class="chip">UHMWPE food grade hose</span>':(it.kind==='cam'?'<span class="chip">Camlock coupling</span>':it.kind==='fl'?'<span class="chip">Plate flange</span>':'<span class="chip">Other item</span>'))))+(it.chk?'<span class="chip" style="background:var(--warn);color:#fff">Check</span>':'')+
       '<span style="flex:1"></span><button class="btn sm" data-a="up" title="Move up">&#9650;</button><button class="btn sm" data-a="down" title="Move down">&#9660;</button><button class="btn sm" data-a="col">'+(it.col?'Edit':'Hide')+'</button>'+(it.kind==='other'?'<button class="btn sm" data-a="savemine" title="Save this item in my item list">Save to my list</button>':'')+'<button class="btn sm" data-a="dup">Copy</button><button class="btn sm del" data-a="del">Remove</button></div>';
     let body;
     if(it.kind==='hose'){
@@ -769,6 +782,13 @@ function renderItems(){
       '<label>End 2<select data-f="ue2">'+opt(['sms','tc','fl'],it.e2,v=>UH_END[v])+'</select></label>'+
       '<label>Rate override (Rs, optional)<input data-f="override" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.override||'')+'"></label>'+
       '<label class="wide">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags||'')+'"></label></div>';
+    }else if(it.kind==='cam'){
+      body='<div class="fields">'+
+      '<label>Camlock type<select data-f="camty">'+opt(Object.keys(camT().types),it.ty,k=>k+' - '+CAM_TY[k])+'</select></label>'+
+      '<label>Size<select data-f="camsz">'+opt(camSizes(it.ty),it.sz)+'</select></label>'+
+      '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
+      '<label>Rate override (Rs, optional)<input data-f="override" type="number" step="any" min="0" inputmode="decimal" value="'+esc(it.override||'')+'"></label>'+
+      '<label class="wide">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags||'')+'"></label></div>';
     }else if(it.kind==='fl'){
       const F=typeof FLC!=='undefined'?FLC:null;const rows=F&&F.D[it.std]?F.D[it.std].rows:[];const ri=F?F.rowIdx(it.std,it.dn):-1;const tStd=ri>=0?rows[ri].t:'';
       body='<div class="fields">'+
@@ -795,7 +815,7 @@ function renderItems(){
 }
 function updCalc(n){
   const it=Q.items[n];const el=$('calc'+n);if(!el)return;const L=lineInfo(it);const card=el.closest(".item");
-  if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'){
+  if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'||it.kind==='cam'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
     else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small'+(c.over?'':' au')+'">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
@@ -1341,6 +1361,11 @@ function costShow(){
       if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
       const p=c.parts,cost=c.cost,sell=L.unit,mg=(sell-cost)*q;tc+=cost*q;ts+=sell*q;nCost++;
       rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td class="r">'+q+'</td><td class="r">'+nf(p.hose)+'</td><td class="r">-</td><td class="r">'+nf(p.ends)+'</td><td class="r">-</td><td class="r"><b>'+nf(cost)+'</b></td><td class="r">'+nf(sell)+'</td><td class="r">'+nf(mg)+'</td><td class="r">'+(sell>0?Math.round((sell-cost)/sell*100):0)+'%</td></tr>';
+    }else if(it.kind==='cam'){
+      const c=L.c,dl=camDesc(it),ds=dl[0]+' '+(it.sz||'');
+      if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
+      const cost=c.cost,sell=L.unit,mg=(sell-cost)*q;tc+=cost*q;ts+=sell*q;nCost++;
+      rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+' <span class="note">(list '+nf(c.list)+' less '+esc(String(camT().disc))+'%)</span></td><td class="r">'+q+'</td><td class="r">'+nf(cost)+'</td><td class="r">-</td><td class="r">-</td><td class="r">-</td><td class="r"><b>'+nf(cost)+'</b></td><td class="r">'+nf(sell)+'</td><td class="r">'+nf(mg)+'</td><td class="r">'+(sell>0?Math.round((sell-cost)/sell*100):0)+'%</td></tr>';
     }else if(it.kind==='fl'){
       const c=L.c,dl=flDesc(it),ds=dl[0]+' '+String(dl[1]||'').replace(/^Size: /,'');
       if(!c.ok){rows+='<tr><td class="c">'+(n+1)+'</td><td>'+esc(ds)+'</td><td colspan="9" style="color:var(--warn)">Rate missing: '+esc(c.miss.join(', '))+'</td></tr>';return}
@@ -1361,7 +1386,7 @@ function costShow(){
     }
   });
   const mg=ts-tc;
-  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm'||it.kind==='fl')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0)+(it.kind==='hyd'&&lineInfo(it).hyd&&lineInfo(it).hyd.c&&lineInfo(it).hyd.c.ok&&!lineInfo(it).hyd.c.manual?lineInfo(it).amt:0),0);
+  const hoseSell=Q.items.reduce((a,it)=>a+((it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'||it.kind==='cam')&&lineInfo(it).c&&lineInfo(it).c.ok?lineInfo(it).amt:0)+(it.kind==='hyd'&&lineInfo(it).hyd&&lineInfo(it).hyd.c&&lineInfo(it).hyd.c.ok&&!lineInfo(it).hyd.c.manual?lineInfo(it).amt:0),0);
   const hm=hoseSell-tc;
   b.innerHTML='<div class="row" style="margin-bottom:8px"><button class="btn sm" id="costHide">Hide cost</button><button class="btn sm" id="costChg" style="margin-left:6px">Change password</button><span class="note" style="margin-left:8px">Per piece (Rs). Hose = hose + braid x length. Ends = flange + stub end / BSP / other. Not printed anywhere.</span></div>'+
    (rows?'<div class="scroll"><table><tr><th>No</th><th>Item</th><th>Qty</th><th>Hose</th><th>PTFE liner</th><th>Ends</th><th>Labour</th><th>Your cost</th><th>Sell rate</th><th>Margin Rs</th><th>%</th></tr>'+rows+'</table></div>':'<p class="note">No items yet.</p>')+
@@ -1405,7 +1430,7 @@ function plateBind(){
     Q.items.forEach((_,n)=>updCalc(n));renderSummary();_sy('syAuto');$('pMsg').textContent='Saved. Rates updated.';costShow()};
 }
 /* ---- own item description for the quotation (to match the customer's inquiry wording) ---- */
-function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):it.kind==='fl'?flDesc(it):[it.desc||'']}
+function autoDescOf(it){return it.kind==='hose'?descLines(it):it.kind==='hyd'?hyDesc(it):it.kind==='uhm'?uhDesc(it):it.kind==='fl'?flDesc(it):it.kind==='cam'?camDesc(it):[it.desc||'']}
 /* ---- drawing text editor: change, delete or add any text / note in a drawing ---- */
 const DRAWRAW={};const D_RE=/<text\b([^>]*)>([\s\S]*?)<\/text>/g;
 const dWm=a=>/fill-opacity/.test(a); /* watermark texts are never editable */
@@ -1505,6 +1530,7 @@ function bindForm(){
   $('btnHydDxf').onclick=hyDxf;
   _sy('hyInit');_sy('cmdInit');_sy('mailInit');
   $('addMine').onchange=()=>{if(!reqCheck(['cType'])){$('addMine').value='';return}const m=mine.find(x=>x.id===$('addMine').value);if(!m)return;Q.items.push(mineToItem(m));renderItems();renderSummary();draftSave();fillMine()};
+  $('addCam').onclick=()=>{if(!reqCheck(['cType']))return;const l=Q.items.filter(i=>i.kind==='cam').slice(-1)[0];const c=blankCam();if(l){c.ty=l.ty}Q.items.push(c);renderItems();renderSummary();draftSave()};
   $('addUhm').onclick=()=>{if(!reqCheck(['cType']))return;Q.items.push(blankUhm());renderItems();renderSummary();draftSave()};
   $('addFl').onclick=()=>{if(!reqCheck(['cType']))return;const l=Q.items.filter(i=>i.kind==='fl').slice(-1)[0];const f=blankFl();if(l){f.std=l.std;f.mat=l.mat}Q.items.push(f);renderItems();renderSummary();draftSave()};
   $('addOther').onclick=()=>{if(!reqCheck(['cType']))return;Q.items.push(blankOther());renderItems();renderSummary();draftSave()};
@@ -1514,6 +1540,7 @@ function bindForm(){
       if(f==='fstd'){it.std=e.target.value;if(typeof FLC!=='undefined'&&FLC.rowIdx(it.std,it.dn)<0){const r=FLC.D[it.std].rows;it.dn=(r.find(x=>x.dn>=it.dn)||r[r.length-1]).dn}if(it.std[0]==='t')it.mat='MS';renderItems()}
       else if(f==='fdn'){it.dn=+e.target.value;renderItems()}else if(f==='fmt')it.mat=e.target.value;else if(f==='fthk')it.thk=e.target.value;else if(f==='fbl')it.blind=e.target.checked;
       delete it.chk;updCalc(n);renderSummary();draftSave();return}
+    if(f==='camty'||f==='camsz'){if(f==='camty'){it.ty=e.target.value;const z=camSizes(it.ty);if(!z.includes(it.sz))it.sz=z[0]||'';renderItems()}else{it.sz=e.target.value;updCalc(n)}delete it.chk;renderSummary();draftSave();return}
     if(f==='usz'||f==='ue1'||f==='ue2'||f==='ufm'){it[{usz:'sz',ue1:'e1',ue2:'e2',ufm:'fm'}[f]]=e.target.value;updCalc(n);renderSummary();draftSave();return}
     if(f==='pickmine'){const m=mine.find(x=>x.id===e.target.value);if(m){Object.assign(it,{desc:m.name,rate:m.rate||'',unit:m.unit||'nos',hsn:m.hsn||'',mid:m.id});renderItems();renderSummary();draftSave()}return}
     if(f==='e1'||f==='e2'){const E=endsOf(it);it.e1=E[0];it.e2=E[1];it[f]=e.target.value;it.ends=(it.e1==='sw'&&it.e2==='fx')||(it.e1==='fx'&&it.e2==='sw')?'one':'both';delete it.chk;renderItems();renderSummary();draftSave();return}
@@ -1574,6 +1601,7 @@ $('savedList').addEventListener('click',async e=>{const b=e.target.closest('butt
 const RT=[['hose304','SS304 hose /m'],['braid304','SS304 braid only /m'],['hose316','SS316 hose /m'],['fl150_304','SS304 flange 150#'],['fl150_316','SS316 flange 150#'],['fl150_ms','MS flange 150#'],['fltD','MS flange Table D'],['fltE','MS flange Table E'],['fltF','MS flange Table F'],['fltH','MS flange Table H'],['fl300_304','SS304 flange 300#'],['fl300_316','SS316 flange 300#'],['stub304','SS304 stub end Sch10'],['stub316','SS316 stub end Sch10'],['tc316','SS316 TC end (ferrule set)'],['labour','Hose labour / hose']];
 function renderRates(){
   const R=CFG.rates;setTimeout(lockRates,0);
+  try{const C=camT(),ks=Object.keys(C.types);$('camTbl').innerHTML='<tr><th>Size</th>'+ks.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+C.sizes.map((z,i)=>'<tr><td><b>'+z+'</b></td>'+ks.map(k=>'<td>'+(C.types[k][i]!=null?C.types[k][i]:'-')+'</td>').join('')+'</tr>').join('')+'<tr><td colspan="'+(ks.length+1)+'">Discount on list = '+C.disc+'% (this is your cost)</td></tr>'}catch(e){}
   try{const U=uhm();$('uhTbl').innerHTML='<tr><th>Size</th><th>Hose /m</th><th>SS304 SMS union</th><th>SS304 flange #150</th><th>SS316 SMS union</th><th>SS316 flange #150</th><th>SS304 TC</th><th>SS316 TC</th></tr>'+U.sizes.map((z,i)=>'<tr><td><b>'+UH_LBL[z]+'</b></td><td>'+U.hose[i]+'</td><td>'+U.sms[i]+'</td><td>'+U.fl150[i]+'</td><td>'+(U.sms316?U.sms316[i]:'-')+'</td><td>'+(U.fl150_316?U.fl150_316[i]:'-')+'</td><td>'+(U.tc&&U.tc[i]!=null?U.tc[i]:'-')+'</td><td>'+(U.tc316&&U.tc316[i]!=null?U.tc316[i]:'-')+'</td></tr>').join('')}catch(e){}
   try{const T=tcTbl();$('tcpTbl').innerHTML='<tr><th>Size</th><th>TC OD (mm)</th><th>Rate Rs</th></tr>'+Object.keys(T).map(Number).sort((a,b)=>a-b).map(d=>Object.keys(T[d]).map((o,j)=>'<tr><td>'+(j?'':'<b>'+ASME.NPS[d]+'</b>')+'</td><td>'+o+'</td><td>'+T[d][o]+'</td></tr>').join('')).join('')}catch(e){}
   $('hyRates').innerHTML=hyRatesHtml();hyRatesRender();$('hySearch').addEventListener('input',hyRatesRender);
@@ -1966,7 +1994,7 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{selTab(b.
 
 /* ---------- boot ---------- */
 let RV={version:0,updated:''};
-function mergeCfg(c){if(!c)return;try{if(c.rates)Object.keys(DEF_RATES).forEach(k=>{{let a=c.rates[k];if(Array.isArray(a)&&a.length===DNS.length-4)a=[null,null,null,null].concat(a);if(Array.isArray(a)&&a.length===DNS.length)CFG.rates[k]=a}});if(c.wp&&Array.isArray(c.wp.dn)&&c.wp.single&&c.wp.double)CFG.wp=Object.assign(clone(DEF_WP),c.wp);if(c.bsp&&Array.isArray(c.bsp.dn)&&c.bsp.ss304&&c.bsp.ms)CFG.bsp=Object.assign(clone(DEF_BSP),c.bsp);if(c.set)Object.assign(CFG.set,c.set);if(c.co)Object.assign(CFG.co,c.co);if(c.hyd&&c.hyd.hose&&c.hyd.fit&&Object.keys(c.hyd.hose).length&&Object.keys(c.hyd.fit).length)CFG.hyd=c.hyd;if(c.uhm&&c.uhm.hose&&c.uhm.sizes)CFG.uhm=c.uhm;if(c.tcp&&typeof c.tcp==='object'&&Object.keys(c.tcp).length)CFG.tcp=c.tcp}catch(e){}}
+function mergeCfg(c){if(!c)return;try{if(c.rates)Object.keys(DEF_RATES).forEach(k=>{{let a=c.rates[k];if(Array.isArray(a)&&a.length===DNS.length-4)a=[null,null,null,null].concat(a);if(Array.isArray(a)&&a.length===DNS.length)CFG.rates[k]=a}});if(c.wp&&Array.isArray(c.wp.dn)&&c.wp.single&&c.wp.double)CFG.wp=Object.assign(clone(DEF_WP),c.wp);if(c.bsp&&Array.isArray(c.bsp.dn)&&c.bsp.ss304&&c.bsp.ms)CFG.bsp=Object.assign(clone(DEF_BSP),c.bsp);if(c.set)Object.assign(CFG.set,c.set);if(c.co)Object.assign(CFG.co,c.co);if(c.hyd&&c.hyd.hose&&c.hyd.fit&&Object.keys(c.hyd.hose).length&&Object.keys(c.hyd.fit).length)CFG.hyd=c.hyd;if(c.uhm&&c.uhm.hose&&c.uhm.sizes)CFG.uhm=c.uhm;if(c.tcp&&typeof c.tcp==='object'&&Object.keys(c.tcp).length)CFG.tcp=c.tcp;if(c.cam&&c.cam.types&&c.cam.sizes)CFG.cam=c.cam}catch(e){}}
 function devNext(){try{const n=parseInt(localStorage.getItem('ghq_next')||'0',10);if(n>CFG.set.nextNo)CFG.set.nextNo=n}catch(e){}}
 function showVer(online){
   $('dbState').textContent=(RV.version?'Rates v'+RV.version:'Rates')+(RV.updated?' | '+RV.updated:'')+(online?'':' | offline');
@@ -2006,7 +2034,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v64-hydmargin';
+const APP_BUILD='v65-camlock';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
