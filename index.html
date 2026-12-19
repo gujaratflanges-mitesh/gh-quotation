@@ -559,7 +559,8 @@ const CAMDN={8:'1/4"',10:'3/8"',15:'1/2"',20:'3/4"',25:'1"',32:'1.1/4"',40:'1.1/
 const CAM_HOSE_TY=['A','B','C','D','E','F'];
 const CAMK=.122,CAMTOP={B:1,C:1,D:1},CAMLEN={A:27.6,B:53.4,C:64,D:50.5,E:68,F:46.4},CAMRB={A:17,B:14.5,C:13.4,D:16,E:13.4,F:15.9};
 const CAMBK={B:.735,D:.787};
-const camGeo=t=>{const L=CAMLEN[t]||60,N=/^[ABDF]$/.test(t)?13.5:0,Lb=L*(CAMBK[t]||1),rb=CAMRB[t]||14;return{L,Lb,N,E:Lb+N,rb,nr:N?rb+1.2:rb,top:!!CAMTOP[t]}};
+const CAMSC={A:1.153};
+const camGeo=t=>{const sc=CAMSC[t]||1,L=(CAMLEN[t]||60)*sc,N=/^[BDF]$/.test(t)?13.5:0,Lb=L*(CAMBK[t]||1),rb=(CAMRB[t]||14)*sc;return{sc,L,Lb,N,E:Lb+N,rb,nr:N?rb+1.2:rb,top:!!CAMTOP[t]}};
 const camTyOf=(it,k)=>it['ct'+k]||(k===2?'E':'C');
 function camSeq(it){const E=effEnds(it);const a=E.map((t,k)=>({t,ty:t==='cam'?camTyOf(it,k+1):''}));a.sort((x,y)=>END_RANK[x.t]-END_RANK[y.t]);return a.map(x=>x.ty)}
 function camEndCost(it,ty){const C=camT(),sz=CAMDN[it.dn],i=C.sizes.indexOf(sz),l=i>=0?(C.types[ty]||[])[i]:null;if(!(l>0))return null;const up=it.moc==='SS316'?1+(C.up316==null?50:num(C.up316))/100:1;return l*up*(1-num(C.disc)/100)}
@@ -953,8 +954,8 @@ function drawingSVG(g,idx,total){
     }
     if(ty==='cam'){ /* camlock: the owner's cam & groove line drawing (Type A-F), rotated so the sealing face is outward and the hose end butts on the braid ring */
       const ct=(g.cam&&g.cam[sg>0?0:1])||'C',cg=camGeo(ct);
-      if(typeof CAMIMG!=='undefined'&&CAMIMG[ct]){const im=CAMIMG[ct],W=im.w*CAMK,H=im.h*CAMK,th=(cg.top?(sg>0?-90:90):(sg>0?90:-90));
-        s+='<g transform="translate('+X(cg.L/2).toFixed(2)+','+yc+') rotate('+th+') translate('+(-W/2).toFixed(2)+','+(-H/2).toFixed(2)+')"><g transform="scale('+CAMK+')"><path d="'+im.d+'" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+(im.f||'')+'" fill="#111"/></g></g>'}
+      if(typeof CAMIMG!=='undefined'&&CAMIMG[ct]){const im=CAMIMG[ct],W=im.w*CAMK*cg.sc,H=im.h*CAMK*cg.sc,th=(cg.top?(sg>0?-90:90):(sg>0?90:-90));
+        s+='<g transform="translate('+X(cg.L/2).toFixed(2)+','+yc+') rotate('+th+') translate('+(-W/2).toFixed(2)+','+(-H/2).toFixed(2)+')"><g transform="scale('+(CAMK*cg.sc)+')"><path d="'+im.d+'" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+(im.f||'')+'" fill="#111"/></g></g>'}
       if(cg.N){ /* threaded camlock (A, B, D, F): a 15-20 mm weld nipple (distance piece) is screwed in and touches the camlock body, then it is welded to the braid ring */
         const nr=cg.nr;s+='<rect x="'+Math.min(X(cg.Lb-4),X(cg.E))+'" y="'+(yc-nr)+'" width="'+(cg.N+4)+'" height="'+(2*nr)+'" fill="#fff" stroke="#111" stroke-width=".4"/>'
           +Ln(X(cg.Lb),yc-nr,X(cg.Lb),yc+nr,.2,'#777','1 .7');for(let t=cg.Lb-3.2;t<cg.Lb;t+=1.1)s+=Ln(X(t),yc-nr,X(t),yc-nr+1.2,.15)+Ln(X(t),yc+nr,X(t),yc+nr-1.2,.15)}
@@ -984,7 +985,7 @@ function drawingSVG(g,idx,total){
   const cal=(x,y,lines,tx,ty,side)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(side==='r'?Ln(x+w+1,y+(lines.length-1)*3.2-.8,tx,ty,.2):Ln(x+w/2,y+(lines.length-1)*3.2+1.2,tx,ty,.2))+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(x+w/2,y-2.6,tx,ty,.2)+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const camSz=[...new Set(g.items.map(i=>CAMDN[i.dn]||'').filter(Boolean))].join(' / ');
-  const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[ABDF]$/.test(t)?['WITH WELD NIPPLE 15 mm LONG']:[])};
+  const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[BDF]$/.test(t)?['WITH WELD NIPPLE 15 mm LONG']:t==='A'?['BACK FACE WELDED DIRECT TO BRAID RING']:[])};
   const FLM='MATL: '+flN+flSpec;
   if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (FREE TO ROTATE)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+12.4,yc-32,'r');
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
@@ -2072,7 +2073,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v70b-nipple15';
+const APP_BUILD='v70c-typeA';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
