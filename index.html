@@ -558,7 +558,8 @@ const END_RANK={sw:0,fx:1,pf:1.5,tc:1.8,cam:1.9,bsp:2,oth:3};
 const CAMDN={8:'1/4"',10:'3/8"',15:'1/2"',20:'3/4"',25:'1"',32:'1.1/4"',40:'1.1/2"',50:'2"',65:'2.1/2"',80:'3"',100:'4"',125:'5"',150:'6"'};
 const CAM_HOSE_TY=['A','B','C','D','E','F'];
 const CAMK=.122,CAMTOP={B:1,C:1,D:1},CAMLEN={A:27.6,B:53.4,C:64,D:50.5,E:68,F:46.4},CAMRB={A:17,B:14.5,C:13.4,D:16,E:13.4,F:15.9};
-const camGeo=t=>{const L=CAMLEN[t]||60,N=/^[ABDF]$/.test(t)?18:0;return{L,N,E:L+N,rb:CAMRB[t]||14,top:!!CAMTOP[t]}};
+const CAMBK={B:.735,D:.787};
+const camGeo=t=>{const L=CAMLEN[t]||60,N=/^[ABDF]$/.test(t)?18:0,Lb=L*(CAMBK[t]||1),rb=CAMRB[t]||14;return{L,Lb,N,E:Lb+N,rb,nr:N?rb+1.2:rb,top:!!CAMTOP[t]}};
 const camTyOf=(it,k)=>it['ct'+k]||(k===2?'E':'C');
 function camSeq(it){const E=effEnds(it);const a=E.map((t,k)=>({t,ty:t==='cam'?camTyOf(it,k+1):''}));a.sort((x,y)=>END_RANK[x.t]-END_RANK[y.t]);return a.map(x=>x.ty)}
 function camEndCost(it,ty){const C=camT(),sz=CAMDN[it.dn],i=C.sizes.indexOf(sz),l=i>=0?(C.types[ty]||[])[i]:null;if(!(l>0))return null;const up=it.moc==='SS316'?1+(C.up316==null?50:num(C.up316))/100:1;return l*up*(1-num(C.disc)/100)}
@@ -954,9 +955,9 @@ function drawingSVG(g,idx,total){
       const ct=(g.cam&&g.cam[sg>0?0:1])||'C',cg=camGeo(ct);
       if(typeof CAMIMG!=='undefined'&&CAMIMG[ct]){const im=CAMIMG[ct],W=im.w*CAMK,H=im.h*CAMK,th=(cg.top?(sg>0?-90:90):(sg>0?90:-90));
         s+='<g transform="translate('+X(cg.L/2).toFixed(2)+','+yc+') rotate('+th+') translate('+(-W/2).toFixed(2)+','+(-H/2).toFixed(2)+')"><g transform="scale('+CAMK+')"><path d="'+im.d+'" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+(im.f||'')+'" fill="#111"/></g></g>'}
-      if(cg.N){ /* threaded camlock (A, B, D, F): a 15-20 mm weld nipple (distance piece) is screwed in and welded to the braid ring */
-        const nr=cg.rb*.8;s+='<rect x="'+Math.min(X(cg.L-4),X(cg.E))+'" y="'+(yc-nr)+'" width="'+(cg.N+4)+'" height="'+(2*nr)+'" fill="#fff" stroke="#111" stroke-width=".4"/>'
-          +Ln(X(cg.L),yc-nr,X(cg.L),yc+nr,.2,'#777','1 .7');for(let t=cg.L-3.2;t<cg.L;t+=1.1)s+=Ln(X(t),yc-nr,X(t),yc-nr+1.2,.15)+Ln(X(t),yc+nr,X(t),yc+nr-1.2,.15)}
+      if(cg.N){ /* threaded camlock (A, B, D, F): a 15-20 mm weld nipple (distance piece) is screwed in and touches the camlock body, then it is welded to the braid ring */
+        const nr=cg.nr;s+='<rect x="'+Math.min(X(cg.Lb-4),X(cg.E))+'" y="'+(yc-nr)+'" width="'+(cg.N+4)+'" height="'+(2*nr)+'" fill="#fff" stroke="#111" stroke-width=".4"/>'
+          +Ln(X(cg.Lb),yc-nr,X(cg.Lb),yc+nr,.2,'#777','1 .7');for(let t=cg.Lb-3.2;t<cg.Lb;t+=1.1)s+=Ln(X(t),yc-nr,X(t),yc-nr+1.2,.15)+Ln(X(t),yc+nr,X(t),yc+nr-1.2,.15)}
       s+=Ln(X(0),yc,X(cg.E),yc,.2,'#c00','6 1.5 1.2 1.5');
     }
     s+=R(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:64,yc-RO,yc+RO,'#fff',.45);
@@ -975,7 +976,7 @@ function drawingSVG(g,idx,total){
         +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=cg.rb;s+=Pd([[cg.E,-wr],[cg.E,-wr-3.6],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+3.6],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=cg.nr;s+=Pd([[cg.E,-wr],[cg.E,-wr-3.6],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+3.6],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
   const G='#1c7a4a';
@@ -2071,7 +2072,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v70-camnipple';
+const APP_BUILD='v70a-camnipple2';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
