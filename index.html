@@ -963,10 +963,10 @@ function drawingSVG(g,idx,total){
         }
       s+=Ln(X(0),yc,X(44),yc,.2,'#c00','6 1.5 1.2 1.5');
       /* the two cam arms (closed position, lying along the body) with pivot pin and finger ring */
-      if(fem)[-1,1].forEach(m=>{const A=(d,y)=>X(d).toFixed(2)+','+(yc+m*y).toFixed(2);
-        s+='<path d="M'+A(7.5,21)+' C'+A(10,24.6)+' '+A(14,26.8)+' '+A(20,26.8)+' L'+A(30,26.8)+' L'+A(30,23.4)+' L'+A(20,23.4)+' C'+A(15,23.4)+' '+A(12.5,22.4)+' '+A(11.5,21)+' Z" fill="#fff" stroke="#111" stroke-width=".45" stroke-linejoin="round"/>'
-          +'<circle cx="'+X(33)+'" cy="'+(yc+m*25.1)+'" r="3.4" fill="#fff" stroke="#111" stroke-width=".45"/><circle cx="'+X(33)+'" cy="'+(yc+m*25.1)+'" r="1.5" fill="#fff" stroke="#111" stroke-width=".35"/>'
-          +'<circle cx="'+X(9.6)+'" cy="'+(yc+m*21.6)+'" r="1" fill="#111"/>'});
+      if(fem)[-1,1].forEach(m=>{const P=[[5,21],[5.6,24.2],[9,26.2],[36,26.2],[44.2,32.2],[46.6,29.4],[37.6,22.9],[10.6,22.9],[8.4,22.3],[8.4,21]];
+        s+='<polygon points="'+P.map(q=>X(q[0]).toFixed(2)+','+(yc+m*q[1]).toFixed(2)).join(' ')+'" fill="#fff" stroke="#111" stroke-width=".45" stroke-linejoin="round"/>'
+          +'<circle cx="'+X(6.8)+'" cy="'+(yc+m*23.6)+'" r="2.7" fill="#fff" stroke="#111" stroke-width=".45"/><circle cx="'+X(6.8)+'" cy="'+(yc+m*23.6)+'" r="1" fill="#fff" stroke="#111" stroke-width=".35"/>'
+          +Ln(X(12),yc+m*24.5,X(35),yc+m*24.5,.15,'#888')});
       else{s+=Ln(X(12.4),yc-19,X(12.4),yc-15.2,.2,'#555');}
     }
     s+=R(plain?12:ty==='tc'?24:ty==='cam'?44:40,plain?38:ty==='tc'?50:ty==='cam'?66:64,yc-RO,yc+RO,'#fff',.45);
@@ -2081,7 +2081,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v68a-camdraw';
+const APP_BUILD='v68b-camarms';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
