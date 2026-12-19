@@ -1,5 +1,5 @@
 {
- "version": 31,
+ "version": 32,
  "updated": "18 Dec 2026",
  "rates": {
   "hose304": [
@@ -872,6 +872,7 @@
   }
  },
  "cam": {
+  "up316": 50,
   "disc": 35,
   "sizes": [
    "1/2\"",
