@@ -559,7 +559,7 @@ const CAMDN={8:'1/4"',10:'3/8"',15:'1/2"',20:'3/4"',25:'1"',32:'1.1/4"',40:'1.1/
 const CAM_HOSE_TY=['A','B','C','D','E','F'];
 const CAMK=.122,CAMTOP={B:1,C:1,D:1},CAMLEN={A:27.6,B:53.4,C:64,D:50.5,E:68,F:46.4},CAMRB={A:17,B:14.5,C:13.4,D:16,E:13.4,F:15.9};
 const CAMBK={B:.735,D:.787};
-const camGeo=t=>{const L=CAMLEN[t]||60,N=/^[ABDF]$/.test(t)?18:0,Lb=L*(CAMBK[t]||1),rb=CAMRB[t]||14;return{L,Lb,N,E:Lb+N,rb,nr:N?rb+1.2:rb,top:!!CAMTOP[t]}};
+const camGeo=t=>{const L=CAMLEN[t]||60,N=/^[ABDF]$/.test(t)?13.5:0,Lb=L*(CAMBK[t]||1),rb=CAMRB[t]||14;return{L,Lb,N,E:Lb+N,rb,nr:N?rb+1.2:rb,top:!!CAMTOP[t]}};
 const camTyOf=(it,k)=>it['ct'+k]||(k===2?'E':'C');
 function camSeq(it){const E=effEnds(it);const a=E.map((t,k)=>({t,ty:t==='cam'?camTyOf(it,k+1):''}));a.sort((x,y)=>END_RANK[x.t]-END_RANK[y.t]);return a.map(x=>x.ty)}
 function camEndCost(it,ty){const C=camT(),sz=CAMDN[it.dn],i=C.sizes.indexOf(sz),l=i>=0?(C.types[ty]||[])[i]:null;if(!(l>0))return null;const up=it.moc==='SS316'?1+(C.up316==null?50:num(C.up316))/100:1;return l*up*(1-num(C.disc)/100)}
@@ -984,7 +984,7 @@ function drawingSVG(g,idx,total){
   const cal=(x,y,lines,tx,ty,side)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(side==='r'?Ln(x+w+1,y+(lines.length-1)*3.2-.8,tx,ty,.2):Ln(x+w/2,y+(lines.length-1)*3.2+1.2,tx,ty,.2))+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(x+w/2,y-2.6,tx,ty,.2)+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const camSz=[...new Set(g.items.map(i=>CAMDN[i.dn]||'').filter(Boolean))].join(' / ');
-  const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[ABDF]$/.test(t)?['WITH WELD NIPPLE 15-20 mm LONG']:[])};
+  const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[ABDF]$/.test(t)?['WITH WELD NIPPLE 15 mm LONG']:[])};
   const FLM='MATL: '+flN+flSpec;
   if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (FREE TO ROTATE)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+12.4,yc-32,'r');
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
@@ -2072,7 +2072,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v70a-camnipple2';
+const APP_BUILD='v70b-nipple15';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
