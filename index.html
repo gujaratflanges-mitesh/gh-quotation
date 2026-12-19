@@ -96,6 +96,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .panel.collapsed>h2{margin-bottom:-6px;border-bottom:0}
 .item .grip{cursor:grab;color:#fff;opacity:.8;font-size:18px;line-height:1;padding:0 4px;user-select:none}
 .item.dragging{opacity:.45}
+.idisc{padding:2px 12px 6px}.idisc label{display:inline-flex;align-items:center;gap:8px;font-size:12.5px}.idisc input{width:90px}
 .item.over-top{box-shadow:0 -5px 0 0 var(--accent)}
 .item.over-bottom{box-shadow:0 5px 0 0 var(--accent)}
 .ittot{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:flex-start;margin-top:16px;padding:14px;border:2px solid var(--navy);border-radius:10px;background:var(--soft)}
@@ -653,6 +654,12 @@ function uhDesc(it){
   if(it.tags)L.push('Tag Nos: '+it.tags);return L;
 }
 function lineInfo(it){
+  const L=lineInfo0(it);
+  if(it.kind==='hyd'||!(num(it.idisc)>0)||L.unit==null)return L;
+  const auto=!!(L.c&&L.c.ok&&!L.c.over);const u=idApply(it,L.unit,auto);
+  return Object.assign({},L,{unit:u,amt:u*num(it.qty)});
+}
+function lineInfo0(it){
   if(it.kind==='uhm'){const c=calcUhm(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
   if(it.kind==='cam'){const c=calcCam(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
   if(it.kind==='fl'){const c=calcFl(it);return{unit:c.ok?c.unit:null,amt:c.ok?c.unit*num(it.qty):0,c}}
@@ -706,7 +713,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):'')+(endsOf(it).includes('tc')?'|tc'+tcodOf(it):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0,it.lonly?1:0].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):'')+(endsOf(it).includes('tc')?'|tc'+tcodOf(it):''),it.ffr||'',it.braid,it.cls,it.spec||'',it.override||'',it.idisc||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0,it.lonly?1:0].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -809,7 +816,8 @@ function renderItems(){
     }
     if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button>'+'</div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea>'+(it.kind!=='hyd'?'<span class="calc" id="calc'+n+'"></span>':'')+'</div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+(/id="calc/.test(body)?'':'<div class="calc" id="calc'+n+'"></div>')+'</div>';
+    const dsc='<div class="idisc"><label>Discount % on this item (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
+    return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+dsc+(/id="calc/.test(body)?'':'<div class="calc" id="calc'+n+'"></div>')+'</div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
 }
@@ -818,7 +826,7 @@ function updCalc(n){
   if(it.kind==='hose'||it.kind==='uhm'||it.kind==='fl'||it.kind==='cam'){
     const c=L.c;
     if(!c.ok){el.innerHTML='<span class="w">Rate missing: '+esc(c.miss.join(', '))+'. Add it in Rates and settings, or type a rate override.</span>';card.classList.add('pend')}
-    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small'+(c.over?'':' au')+'">'+(c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+'</span>'}
+    else{card.classList.remove('pend');el.innerHTML='<span class="big">Rs '+inr0(L.unit)+' each</span><span class="big">Rs '+inr0(L.amt)+'</span><span class="small'+(c.over?'':' au')+'">'+((c.over?'override (auto '+inr0(c.auto)+')':'auto rate')+(num(it.idisc)>0?' (after '+num(it.idisc)+'% discount)':''))+'</span>'}
   }else if(it.kind==='hyd'){
     hyCalcHtml(it,card,el);
   }else{
@@ -2034,7 +2042,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v65b-clientlabel';
+const APP_BUILD='v66-itemdisc';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

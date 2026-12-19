@@ -58,11 +58,12 @@ function hyCalc(it){
 const hyR10=v=>v>0?Math.max(10,Math.round(v/10)*10):0; /* every rate per piece / per metre is a multiple of 10 */
 /* every rate typed in here is his cost: add Trader / End user margin (on selling price) and Rate Increase %, same as SS hose and UHMWPE */
 const hyFactor=()=>{const S=CFG.set||{},m=(Q.type==='End User'?num(S.endUser):num(S.trader))/100;return(1/(1-m))*(1+num(Q.inc)/100)};
+function idApply(it,u,auto){const d=num(it.idisc);if(!(d>0&&d<100)||u==null)return u;const x=u*(1-d/100);return auto?Math.round(x/10)*10:Math.round(x*100)/100}
 function hyLine(it){ /* {unit, amt, qtyShown, unitTxt} */
   const c=hyCalc(it);if(!c.ok)return{unit:null,amt:0,c};
   const q=num(it.qty);
-  if(c.loose&&!c.manual){const u=hyR10(c.perM*hyFactor()),mq=(it.len||0)*q;c.exact=c.perM;return{unit:u,amt:u*mq,qtyShown:mq,unitTxt:'mt',c}}
-  const u=c.manual?c.r:hyR10(c.r*hyFactor());c.exact=c.r;
+  if(c.loose&&!c.manual){const u=idApply(it,hyR10(c.perM*hyFactor()),1),mq=(it.len||0)*q;c.exact=c.perM;return{unit:u,amt:u*mq,qtyShown:mq,unitTxt:'mt',c}}
+  const u=c.manual?idApply(it,c.r,0):idApply(it,hyR10(c.r*hyFactor()),1);c.exact=c.r;
   return{unit:u,amt:u*q,qtyShown:q,unitTxt:'nos',c};
 }
 /* ---- text ---- */
@@ -104,7 +105,7 @@ function hyCalcHtml(it,card,el){
   const L=hyLine(it),c=L.c;
   if(!c.ok){card.classList.add('pend');el.innerHTML='<span class="w">Check: '+esc(c.miss.join(', '))+'.</span>';return}
   card.classList.remove('pend');
-  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'auto rate')+'</span>';
+  el.innerHTML='<span class="big">Rs '+inr(L.unit)+(L.unitTxt==='mt'?' per metre':' each')+'</span><span class="big">Rs '+inr(L.amt)+'</span><span class="small">'+(c.manual?'manual rate':'auto rate')+(num(it.idisc)>0?' (after '+num(it.idisc)+'% discount)':'')+'</span>';
 }
 function hyInit(){
   const box=$('items');
