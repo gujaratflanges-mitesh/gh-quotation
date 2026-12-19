@@ -485,7 +485,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <script src="flcalc.js"></script>
 <script src="hyd.js"></script>
 <script src="uhdraw.js?v=60"></script>
-<script src="camimg.js?v=68"></script>
+<script src="camimg.js?v=71"></script>
 <script src="cmd.js"></script>
 <script src="mail.js"></script>
 <script src="sync.js"></script>
@@ -953,7 +953,7 @@ function drawingSVG(g,idx,total){
     if(ty==='cam'){ /* camlock: the owner's cam & groove line drawing (Type A-F), rotated so the sealing face is outward and the hose end butts on the braid ring */
       const ct=(g.cam&&g.cam[sg>0?0:1])||'C',cg=camGeo(ct);
       if(typeof CAMIMG!=='undefined'&&CAMIMG[ct]){const im=CAMIMG[ct],W=im.w*CAMK,H=im.h*CAMK,th=(cg.top?(sg>0?-90:90):(sg>0?90:-90));
-        s+='<g transform="translate('+X(cg.L/2).toFixed(2)+','+yc+') rotate('+th+') translate('+(-W/2).toFixed(2)+','+(-H/2).toFixed(2)+')"><image href="'+im.u+'" x="0" y="0" width="'+W.toFixed(2)+'" height="'+H.toFixed(2)+'" preserveAspectRatio="none"/></g>'}
+        s+='<g transform="translate('+X(cg.L/2).toFixed(2)+','+yc+') rotate('+th+') translate('+(-W/2).toFixed(2)+','+(-H/2).toFixed(2)+')"><g transform="scale('+CAMK+')"><path d="'+im.d+'" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+(im.f||'')+'" fill="#111"/></g></g>'}
       s+=Ln(X(0),yc,X(cg.L),yc,.2,'#c00','6 1.5 1.2 1.5');
     }
     s+=R(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').L:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').L+16:64,yc-RO,yc+RO,'#fff',.45);
@@ -2068,7 +2068,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v69-camimg';
+const APP_BUILD='v69b-camvector';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
