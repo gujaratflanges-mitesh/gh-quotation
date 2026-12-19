@@ -912,7 +912,7 @@ function drawingSVG(g,idx,total){
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d,rc=(d1,d2,r,fill,w,c)=>Rc(Math.min(X(d1),X(d2)),yc-r,Math.abs(X(d2)-X(d1)),2*r,fill,w,c);
-    const tyc=(sg>0?E1:E2),cEnd=tyc==='fx'?38:tyc==='tc'?50:tyc==='cam'?66:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
+    const tyc=(sg>0?E1:E2),cEnd=tyc==='fx'?38:tyc==='tc'?50:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
     s+=rc(dRb,lined?dRe:dB,RR,'#fff',.35);                                // corrugated tube (root)
     for(let k=0;k<nRib;k++){const d1=dRb+k*rp+.7,xx=Math.min(X(d1),X(d1+2.8));                 // exposed corrugation ribs
       s+='<rect x="'+xx+'" y="'+(yc-RC)+'" width="2.8" height="'+2*RC+'" rx="1.35" fill="#fff" stroke="#111" stroke-width=".4"/>'+Ln(X(d1+.8),yc-RC+1.6,X(d1+.8),yc+RC-1.6,.12,'#999')}
@@ -947,29 +947,30 @@ function drawingSVG(g,idx,total){
       [1,-1].forEach(m=>{s+=Ln(X(0),yc+m*11,X(24),yc+m*11,.2,'#555','1.4 .8')});                                                          /* bore (hidden) */
       s+=Ln(X(5),yc-FR,X(5),yc+FR,.2,'#888');
     }
-    if(ty==='cam'){ /* camlock (cam & groove, MIL-C-27487): upper half = outside view, lower half = section; hose shank welded to the braid ring */
+    if(ty==='cam'){ /* camlock drawn like the cam & groove line drawings (Dixon / MIL-C-27487): elevation, gasket cut-away on the coupler; hose shank welded to the braid ring */
       const ct=(g.cam&&g.cam[sg>0?0:1])||'C',fem=/^[BCD]$/.test(ct);
       const pg=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.4)+'" stroke-linejoin="round"/>';
+      const pl=(pts,w,c,d)=>'<polyline points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="none" stroke="'+(c||'#111')+'" stroke-width="'+(w||.3)+'"'+(d?' stroke-dasharray="'+d+'"':'')+' stroke-linejoin="round"/>';
       const mir=a=>a.map(q=>[q[0],-q[1]]);
-      /* outer half-profile (top, y negative) from the sealing face to the shank end, d = distance from the face */
-      const OUT=fem?[[0,-19],[1.6,-21],[19,-21],[19,-18.2],[23,-18.2],[23,-15.2],[27,-15.2],[27,-13],[31,-13],[31,-15.2],[33.4,-15.2],[33.4,-13],[39,-13],[39,-15.2],[41.4,-15.2],[41.4,-13],[44,-13]]
-                    :[[0,-12.8],[1.4,-14.6],[3.4,-14.6],[4,-11.6],[9.2,-11.6],[9.8,-15.2],[12.4,-15.2],[12.4,-19],[23,-19],[23,-15.2],[27,-15.2],[27,-13],[31,-13],[31,-15.2],[33.4,-15.2],[33.4,-13],[39,-13],[39,-15.2],[41.4,-15.2],[41.4,-13],[44,-13]];
-      const BORE=fem?[[44,-10.4],[10.5,-10.4],[10.5,-14.4],[0,-14.4]]:[[44,-10.4],[1.2,-10.4],[0,-11.8]];
-      /* silhouette (white), then section of the lower half (hatched wall) */
+      const OUT=fem?[[0,-19.4],[.9,-21.6],[2,-21.6],[2,-21],[14,-21],[14,-19.2],[16,-18.2],[18,-16.6],[20,-15.6],[21.5,-15.2],[33,-15.2],[33.4,-16.4],[35.6,-16.4],[36,-15.2],[46.6,-15.2],[47.2,-14.4],[48,-14.4]]
+                    :[[0,-14.4],[1,-16.7],[5.2,-16.7],[6.4,-14.4],[8.4,-12.9],[10.4,-14.4],[11.6,-16.1],[16.8,-16.1],[16.8,-17.1],[19,-17.1],[19,-13.6],[19.8,-13],[33.5,-13],[34.1,-13.9],[35.4,-13.9],[36,-13],[44.7,-13],[45.3,-13.9],[48,-13.9]];
       s+=pg(OUT.concat(mir(OUT).reverse()),'#fff',.45);
-      s+=pg(mir(OUT).concat(mir(BORE)),'url(#hat2)',.4);                        /* lower half = section (hatched wall) */
-      s+='<polyline points="'+BORE.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="none" stroke="#777" stroke-width=".25" stroke-dasharray="1.4 .8"/>';   /* upper half: bore as hidden line */
-      if(fem){s+=pg([[5.6,14.4],[10.5,14.4],[10.5,10.4],[7.4,10.4],[5.6,12.2]],'#222',.3);                 /* NBR gasket in its groove (section) */
-        }
-      s+=Ln(X(0),yc,X(44),yc,.2,'#c00','6 1.5 1.2 1.5');
-      /* the two cam arms (closed position, lying along the body) with pivot pin and finger ring */
-      if(fem)[-1,1].forEach(m=>{const P=[[5,21],[5.6,24.2],[9,26.2],[36,26.2],[44.2,32.2],[46.6,29.4],[37.6,22.9],[10.6,22.9],[8.4,22.3],[8.4,21]];
-        s+='<polygon points="'+P.map(q=>X(q[0]).toFixed(2)+','+(yc+m*q[1]).toFixed(2)).join(' ')+'" fill="#fff" stroke="#111" stroke-width=".45" stroke-linejoin="round"/>'
-          +'<circle cx="'+X(6.8)+'" cy="'+(yc+m*23.6)+'" r="2.7" fill="#fff" stroke="#111" stroke-width=".45"/><circle cx="'+X(6.8)+'" cy="'+(yc+m*23.6)+'" r="1" fill="#fff" stroke="#111" stroke-width=".35"/>'
-          +Ln(X(12),yc+m*24.5,X(35),yc+m*24.5,.15,'#888')});
-      else{s+=Ln(X(12.4),yc-19,X(12.4),yc-15.2,.2,'#555');}
+      if(fem){
+        /* cam arms: pivot ear with pin near the face, bar along the body, handle bent outwards */
+        [-1,1].forEach(m=>{const P=[[6,22.2],[8,26.6],[11,27.4],[28,27.4],[39.5,33.6],[42,31],[30.5,24],[11,24],[9.6,22.6]];
+          s+=pg(P.map(q=>[q[0],m*q[1]]),'#fff',.45)+'<circle cx="'+X(8.4)+'" cy="'+(yc+m*24.6)+'" r="2.7" fill="#fff" stroke="#111" stroke-width=".45"/><circle cx="'+X(8.4)+'" cy="'+(yc+m*24.6)+'" r="1" fill="#fff" stroke="#111" stroke-width=".35"/>'
+            +Ln(X(13),yc+m*25.7,X(27),yc+m*25.7,.15,'#888')+Ln(X(30),yc+m*28.6,X(37),yc+m*32.4,.15,'#888')});
+        /* cut-away of the lower half: recess, gasket and shank flare inside the body */
+        s+=pl([[0,17.7],[14,17.7],[14,12.2],[48,12.2]],.3)+pl([[14,19.2],[16,18.2],[18,16.6],[20,15.6]],.2,'#777')+'<polygon points="'+[[11.6,14.4],[14.4,14.4],[14.4,18.6],[11.6,18.6]].map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="#111"/>'
+          +pg([[14.4,12.2],[18.2,12.2],[18.2,18.6],[14.4,18.6]],'url(#hat2)',.3);
+        s+=pl([[0,-17.7],[14,-17.7],[14,-12.2],[48,-12.2]],.2,'#777','1.4 .8');
+      }else{
+        s+=pl([[0,11.8],[1.2,10.4],[48,10.4]],.2,'#777','1.4 .8')+pl([[0,-11.8],[1.2,-10.4],[48,-10.4]],.2,'#777','1.4 .8');
+        s+=Ln(X(16.8),yc-16.1,X(16.8),yc+16.1,.25)+'<circle cx="'+X(17.9)+'" cy="'+(yc-15.6)+'" r="1.2" fill="#fff" stroke="#111" stroke-width=".3"/><circle cx="'+X(17.9)+'" cy="'+(yc+15.6)+'" r="1.2" fill="#fff" stroke="#111" stroke-width=".3"/>';
+      }
+      s+=Ln(X(0),yc,X(48),yc,.2,'#c00','6 1.5 1.2 1.5');
     }
-    s+=R(plain?12:ty==='tc'?24:ty==='cam'?44:40,plain?38:ty==='tc'?50:ty==='cam'?66:64,yc-RO,yc+RO,'#fff',.45);
+    s+=R(plain?12:ty==='tc'?24:ty==='cam'?48:40,plain?38:ty==='tc'?50:64,yc-RO,yc+RO,'#fff',.45);
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
       s+=R(2.5,40,yc-RP,yc+RP,'#fff',.45)+R(0,2.5,yc-19,yc+19,'#fff',.45);
@@ -985,7 +986,7 @@ function drawingSVG(g,idx,total){
         +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam')s+=Pd([[44,-13],[44,-16.6],[40.4,-13]],'#111',.2)+Pd([[44,13],[44,16.6],[40.4,13]],'#111',.2);else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const wr=/^[BCD]$/.test((g.cam&&g.cam[sg>0?0:1])||'C')?14.4:13.9;s+=Pd([[48,-wr],[48,-wr-3.6],[44.4,-wr]],'#111',.2)+Pd([[48,wr],[48,wr+3.6],[44.4,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
   const G='#1c7a4a';
@@ -998,7 +999,7 @@ function drawingSVG(g,idx,total){
   if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (FREE TO ROTATE)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+12.4,yc-32,'r');
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
   else if(E1==='tc')s+=cal(14,48,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE','SEE SIZE TABLE','MATL: '+ml],xa+2.5,yc-24,'r');
-  else if(E1==='cam')s+=cal(14,48,camCall(0),xa+(/^[BCD]$/.test((g.cam||[])[0]||'C')?33:17),yc-(/^[BCD]$/.test((g.cam||[])[0]||'C')?28.5:19),'r');
+  else if(E1==='cam')s+=cal(14,48,camCall(0),xa+(/^[BCD]$/.test((g.cam||[])[0]||'C')?20:10),yc-(/^[BCD]$/.test((g.cam||[])[0]||'C')?27.4:16.7),'r');
   else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-19,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+14,yc+8.5)}
   else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8,yc-14.5,'r');
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
@@ -1011,7 +1012,7 @@ function drawingSVG(g,idx,total){
   if(E2==='sw')s+=calU(292,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xb-2,yc+19);
   else if(E2==='fx')s+=calU(292,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
   else if(E2==='tc')s+=calU(292,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
-  else if(E2==='cam')s+=calU(292,126,camCall(1),xb-(/^[BCD]$/.test((g.cam||[])[1]||'E')?33:17),yc+(/^[BCD]$/.test((g.cam||[])[1]||'E')?28.5:19));
+  else if(E2==='cam')s+=calU(292,126,camCall(1),xb-(/^[BCD]$/.test((g.cam||[])[1]||'E')?20:10),yc+(/^[BCD]$/.test((g.cam||[])[1]||'E')?27.4:16.7));
   else if(E2==='bsp')s+=calU(292,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-12,yc+19);
   else s+=calU(292,126,['OTHER CONNECTION','AS PER PARTY'],xb-8,yc+14.5);
   // OAL dimension
@@ -2081,7 +2082,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v68b-camarms';
+const APP_BUILD='v68c-camdixon';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
