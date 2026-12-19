@@ -315,13 +315,13 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
     <h2>Customer</h2>
     <div class="fields">
       <label class="w2" style="position:relative">Customer name <b class="rq">*</b> (tap to pick a saved party)<input id="cName" autocomplete="off"><div id="partyDd" class="hide" style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--navy);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);margin-top:2px"></div></label>
+      <label>Client type <b class="rq">*</b><select id="cType"><option value="">-- Select --</option><option value="Trader">Trader</option><option value="End User">End user</option></select></label>
       <label>Quotation no.<input id="qNo"></label>
       <label>Date<input id="qDate" type="date"></label>
       <label class="wide">Address<textarea id="cAddr" rows="2"></textarea></label>
       <label>Customer GSTIN<input id="cGst" autocomplete="off"></label>
       <label>Customer email (for sending)<input id="cEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@company.com"></label>
       <label class="w2">Project / inquiry reference<input id="cRef"></label>
-      <label>Client type <b class="rq">*</b><select id="cType"><option value="">-- Select --</option><option value="Trader">Trader</option><option value="End User">End user</option></select></label>
       <label>Rate increase %<input id="cInc" type="number" step="0.1" min="0" inputmode="decimal"></label>
     </div>
     <div class="row" style="margin-top:12px">
@@ -2073,7 +2073,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v70e-dia56';
+const APP_BUILD='v71-typeup';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
