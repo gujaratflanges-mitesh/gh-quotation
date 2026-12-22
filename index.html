@@ -827,7 +827,8 @@ function renderItems(){
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       '<label>Unit<input data-f="unit" value="'+esc(it.unit)+'"></label>'+
       '<label>Rate per unit (Rs)<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label>'+
-      '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
+      '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label>'+
+      '<label>Discount % (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
     }
     if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button>'+'</div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea>'+(it.kind!=='hyd'?'<span class="calc" id="calc'+n+'"></span>':'')+'</div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
@@ -2073,7 +2074,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v73-othdisc';
+const APP_BUILD='v73b-othdisc';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
