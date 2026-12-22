@@ -506,7 +506,7 @@ const DEF_RATES={
 };
 const DEF_WP={"dn":[8,10,15,20,25,32,40,50,65,80,100,150],"single":[98.1,88.3,78.5,62.8,49.0,39.2,29.4,27.5,23.5,17.7,15.7,9.8],"double":[156.9,141.2,125.5,100.0,78.5,62.8,47.1,43.1,37.3,27.5,25.5,15.7],"factor":0.8,"step":5,"fixed":{"dn":[40,50,65,80,100,150],"single":[30,25,22,17,15,10],"double":[48,40,35,27,24,16]}}; /* catalogue max working pressure (bar, Essem Works catalogue 2026, 20 C); drawing shows factor x catalogue rounded down to step */
 const DEF_BSP={dn:[8,10,15,20,25,32,40,50],ss304:[60,70,80,120,160,350,450,700],ms:[20,25,35,50,60,75,100,200],ss316:[90,100,120,170,230,490,630,980]};
-const DEF_UHM={sizes:['1','1.5','2','2.5','3'],hose:[700,900,1290,1660,1800],sms:[560,860,1590,2450,4000],fl150:[620,1100,1885,3000,5500],sms316:[790, 1210, 2230, 3430, 5600],fl150_316:[870, 1540, 2640, 4200, 7700],tc:[null,null,null,null,null],tc316:[null,null,null,null,null],margin:true};
+const DEF_UHM={sizes:['1','1.5','2','2.5','3'],hose:[700,900,1290,1660,1800],sms:[560,860,1590,2450,4000],fl150:[620,1100,1885,3000,5500],sms316:[790, 1210, 2230, 3430, 5600],fl150_316:[870, 1540, 2640, 4200, 7700],tc:[650,900,null,null,null],tc316:[null,null,null,null,null],margin:true};
 function uhm(){return CFG.uhm&&CFG.uhm.hose&&CFG.uhm.sizes?CFG.uhm:DEF_UHM}
 const UH_LBL={'1':'1"','1.5':'1-1/2"','2':'2"','2.5':'2-1/2"','3':'3"'},UH_END={sms:'SMS union',fl:'flange #150',tc:'TC (Tri-Clover)'};
 const uhE=(t,fm)=>(fm==='SS316'?'SS316 ':'SS304 ')+UH_END[t];
@@ -2073,7 +2073,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v71-typeup';
+const APP_BUILD='v72-uhtc';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;

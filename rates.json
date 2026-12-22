@@ -1,6 +1,6 @@
 {
- "version": 32,
- "updated": "18 Dec 2026",
+ "version": 33,
+ "updated": "22 Dec 2026",
  "rates": {
   "hose304": [
    90,
@@ -827,8 +827,8 @@
    7700
   ],
   "tc": [
-   null,
-   null,
+   650,
+   900,
    null,
    null,
    null
