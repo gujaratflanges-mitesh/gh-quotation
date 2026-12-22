@@ -831,7 +831,7 @@ function renderItems(){
     }
     if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button>'+'</div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea>'+(it.kind!=='hyd'?'<span class="calc" id="calc'+n+'"></span>':'')+'</div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    const dsc='<div class="idisc"><label>Discount % on this item (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
+    const dsc=it.kind==='other'?'':'<div class="idisc"><label>Discount % on this item (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
     return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+dsc+(/id="calc/.test(body)?'':'<div class="calc" id="calc'+n+'"></div>')+'</div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
@@ -2073,7 +2073,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v72-uhtc';
+const APP_BUILD='v73-othdisc';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
