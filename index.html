@@ -96,7 +96,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .panel.collapsed>h2{margin-bottom:-6px;border-bottom:0}
 .item .grip{cursor:grab;color:#fff;opacity:.8;font-size:18px;line-height:1;padding:0 4px;user-select:none}
 .item.dragging{opacity:.45}
-.idisc{padding:2px 12px 6px}.idisc label{display:inline-flex;align-items:center;gap:8px;font-size:12.5px}.idisc input{width:90px}
+.item.item .fields>label.idl{flex:0 0 78px;min-width:78px}
+.cdl>label.idl{flex:0 0 84px;min-width:0;margin:0}
 .item.over-top{box-shadow:0 -5px 0 0 var(--accent)}
 .item.over-bottom{box-shadow:0 5px 0 0 var(--accent)}
 .ittot{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:flex-start;margin-top:16px;padding:14px;border:2px solid var(--navy);border-radius:10px;background:var(--soft)}
@@ -827,12 +828,17 @@ function renderItems(){
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       '<label>Unit<input data-f="unit" value="'+esc(it.unit)+'"></label>'+
       '<label>Rate per unit (Rs)<input data-f="rate" type="number" step="1" min="0" inputmode="decimal" value="'+esc(it.rate)+'"></label>'+
-      '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label>'+
-      '<label>Discount % (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
+      '<label>HSN (optional)<input data-f="hsn" value="'+esc(it.hsn)+'" placeholder="'+esc(CFG.set.hsn)+'"></label></div>';
     }
     if(it.kind!=='other'&&!it.col)body=body.replace(/<\/div>$/,'<div class="cdl"><div class="cdh">Own description for quotation (optional) <button class="lnk" data-a="autotxt" title="Fill the box with the automatic text, then edit">copy auto text</button> <button class="lnk" data-a="clrtxt">clear</button>'+'</div><textarea data-f="cdesc" rows="1" title="Empty = automatic text. New line = new line in PDF, first line bold" placeholder="Empty = automatic text. Or type the description as in the customer inquiry">'+esc(it.cdesc||'')+'</textarea>'+(it.kind!=='hyd'?'<span class="calc" id="calc'+n+'"></span>':'')+'</div></div>');
     if(it.col)body='<div class="sumline">'+esc(itemSummary(it))+'</div>';
-    const dsc=it.kind==='other'?'':'<div class="idisc"><label>Discount % on this item (optional)<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label></div>';
+    /* per-item discount: one label inside the item's own .fields row, same for every kind, so each layout (grid, flex, mobile) places it like any other field */
+    if(!it.col){const dl='<label class="idl">Discount %<input data-f="idisc" type="number" step="any" min="0" max="99" inputmode="decimal" placeholder="0" value="'+esc(it.idisc||'')+'"></label>';
+      /* kinds with the "own description" row: discount sits in that row, just before the price; Other item has no such row, so it goes at the end of its fields */
+      if(body.indexOf('<span class="calc" id="calc')>=0)body=body.replace('<span class="calc" id="calc',dl+'<span class="calc" id="calc');
+      else if(body.lastIndexOf('<div class="cdl">')>=0){const ci=body.lastIndexOf('</textarea>')+11;body=body.slice(0,ci)+dl+body.slice(ci)}
+      else body=body.replace(/<\/div>$/,dl+'</div>')}
+    const dsc='';
     return '<div class="item k-'+it.kind+(it.col?' col':'')+'" data-n="'+n+'">'+head+body+dsc+(/id="calc/.test(body)?'':'<div class="calc" id="calc'+n+'"></div>')+'</div>';
   }).join('')||'<p class="muted">No items yet. Add a hose to start.</p>';
   Q.items.forEach((_,n)=>updCalc(n));
@@ -2074,7 +2080,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v73b-othdisc';
+const APP_BUILD='v74b-dscfix';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
