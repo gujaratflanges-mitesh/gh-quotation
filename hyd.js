@@ -197,7 +197,7 @@ function hyGeo(sa,sb,rows){
     box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
     if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
       box(50,58,13.5,104,'#c9ced3');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
-      box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');poly([[105,98],[105,91],[98,98]],'#111');poly([[105,122],[105,129],[98,122]],'#111');
+      box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');
       {const P=[];for(let t=0;t<=8;t++){const g=(25+t*16.9)*Math.PI/180;P.push([59+13*Math.cos(g),164+13*Math.sin(g)])}
         for(let t=0;t<8;t++)lg(P[t][0],P[t][1],P[t+1][0],P[t+1][1],'#1a7f37');
         lg(P[0][0],P[0][1],P[0][0]+1,P[0][1]-6,'#1a7f37');lg(P[0][0],P[0][1],P[0][0]+6,P[0][1]-2,'#1a7f37');
