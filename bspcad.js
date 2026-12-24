@@ -92,3 +92,35 @@ function bspCadSVG(g,o){
   s+=tx(xL-5,yB+D.ac*S/2+17,'ALL DIMENSIONS IN mm',2.2,'start');
   return s+'</g>';
 }
+
+/* one BSP female end (hex nut over the neck, conical nipple nose, dotted hidden lines) for the generic SS hose drawing: dn group size, S = drawing units per mm, x0 = end face, sg = +1 left / -1 right */
+function bspEndSVG(dn,S,x0,sg,yc){
+  const D=bspDims(dn),BK='#111';
+  const f=v=>(+v).toFixed(2);
+  const ln=(x1,y1,x2,y2,w,c,d)=>'<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+(c||BK)+'" stroke-width="'+(w||.18)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+  const rect=(x,y,w,h,fill,sw)=>'<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'#fff')+'" stroke="'+BK+'" stroke-width="'+(sw||.35)+'" stroke-linejoin="round"/>';
+  const poly=(pts,fill,sw)=>'<polygon points="'+pts.map(p=>f(p[0])+','+f(p[1])).join(' ')+'" fill="'+(fill||'#fff')+'" stroke="'+BK+'" stroke-width="'+(sw||.35)+'" stroke-linejoin="round"/>';
+  const end=(x0,sg,yc,asm)=>{
+    const X=d=>x0+sg*d*S,rc=(d1,d2,h,fill,sw)=>rect(Math.min(X(d1),X(d2)),yc-h*S/2,Math.abs(d2-d1)*S,h*S,fill,sw);
+    const nlE=D.ct+D.nl;let r='';
+    /* braid is drawn by the caller; ring, chamfer, neck, collar */
+    r+=rc(D.ct+D.nl+D.cham,D.tot,D.ring);
+    r+=poly([[X(nlE),yc-D.neck*S/2],[X(nlE+D.cham),yc-D.ring*S/2],[X(nlE+D.cham),yc+D.ring*S/2],[X(nlE),yc+D.neck*S/2]]);
+    r+=rc(D.ct,nlE,D.neck);
+    {const rf=D.bore/2+(D.collar/2-D.bore/2)*.4; /* conical nipple nose */
+    r+=poly([[X(0),yc-rf*S],[X(D.ct),yc-D.collar*S/2],[X(D.ct),yc+D.collar*S/2],[X(0),yc+rf*S]]);}
+    if(!asm){ /* hole of the nipple: hidden (dotted) lines */
+      r+=ln(X(0),yc-D.bore*S/2,X(nlE+D.cham),yc-D.bore*S/2,.15,BK,'1.1 .7')+ln(X(0),yc+D.bore*S/2,X(nlE+D.cham),yc+D.bore*S/2,.15,BK,'1.1 .7');
+    }else{ /* hex nut over the neck (PART-2): AF across the flats, seen across the corners (3 faces) */
+      const ac=D.ac*S,x1=X(D.ct),x2=X(nlE),xa=Math.min(x1,x2),xb=Math.max(x1,x2),yt=yc-ac/2,yb=yc+ac/2,y1=yc-ac/4,y2=yc+ac/4,cx=Math.min(3.5*S,(xb-xa)/4),cy=2.3*S;
+      r+=poly([[xa+cx,yt],[xb-cx,yt],[xb,yt+cy],[xb,yb-cy],[xb-cx,yb],[xa+cx,yb],[xa,yb-cy],[xa,yt+cy]],'#fff',.4);
+      r+=ln(xa,y1,xb,y1,.25)+ln(xa,y2,xb,y2,.25);
+      [[xa,1],[xb,-1]].forEach(([xe,dir])=>{const e=dir; /* chamfer arcs on the three faces */
+        r+='<path d="M'+f(xe+e*cx)+','+f(y1)+' Q'+f(xe-e*cx*.2)+','+f(yc)+' '+f(xe+e*cx)+','+f(y2)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>';
+        r+='<path d="M'+f(xe+e*cx)+','+f(y1)+' Q'+f(xe+e*cx*.2)+','+f((y1+yt)/2)+' '+f(xe+e*cx*.45)+','+f(yt+cy*.45)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>';
+        r+='<path d="M'+f(xe+e*cx)+','+f(y2)+' Q'+f(xe+e*cx*.2)+','+f((y2+yb)/2)+' '+f(xe+e*cx*.45)+','+f(yb-cy*.45)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>'});
+    }
+    if(asm){const h=['1.1 .7'];[-1,1].forEach(q=>{r+=ln(X(0),yc+q*D.bore*S/2,X(nlE+D.cham),yc+q*D.bore*S/2,.15,BK,h[0])+ln(X(D.ct),yc+q*D.neck*S/2,X(nlE),yc+q*D.neck*S/2,.15,BK,h[0])})}
+    return r};
+  return end(x0,sg,yc,true);
+}
