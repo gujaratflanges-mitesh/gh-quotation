@@ -181,8 +181,8 @@ function hyParse(raw){
   return out;
 }
 /* ---- drawings (schematic + data sheet) ---- */
-const HY_NAME={Bend:'90° bend',Male:'Male',Straight:'Straight',Flange:'Swivel flange',Nut:'BSP female nut'};
-const hyShape=k=>/flange/i.test(k)?'Flange':/bend/i.test(k)?'Bend':/\bmale\b/i.test(k)?'Male':/bsp female|nut crimp/i.test(k)?'Nut':'Straight';
+const HY_NAME={Bend:'90° bend',Male:'Male',Straight:'Straight',Flange:'Swivel flange',Nut:'Swivel female nut'};
+const hyShape=k=>/flange/i.test(k)?'Flange':/bend/i.test(k)?'Bend':/\bmale\b/i.test(k)?'Male':/grease|nipple|check nut/i.test(k)?'Straight':'Nut';
 function hyGroups(){
   const G={};const h=hy();
   Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Nut','Male','Flange'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
