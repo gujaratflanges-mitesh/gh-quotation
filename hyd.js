@@ -190,18 +190,21 @@ function hyGroups(){
 }
 function hyGeo(sa,sb,rows){
   const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];if(sh==='Flange')return v.length===1?v[0].replace('SS304 Flange','SS304 Swivel Flange').replace(/ Flange$/,'')+' on stub end':'Swivel flange Cl.150 on stub end, sizes in table';return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
-  const S=[],L=[],T=[];let dim=[];
-  for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){
+  const S=[],L=[],T=[];let dim=[];let si=-1;
+  for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){si++;
     const poly=(p,c)=>S.push([p.map(q=>[m(q[0]),q[1]]),c]),box=(x,y,w,h,c='#c9ced3')=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),ln=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111']);
     const lg=(a,b,c,d,col)=>L.push([m(a),b,m(c),d,col||'#777']);
     box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
     if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
-      box(50,58,18,104,'#c9ced3');[70,150].forEach(yy=>{lg(50,yy-7,68,yy-7);lg(50,yy+7,68,yy+7)});
+      box(50,58,13.5,104,'#c9ced3');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
       box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');poly([[105,98],[105,91],[98,98]],'#111');poly([[105,122],[105,129],[98,122]],'#111');
       {const P=[];for(let t=0;t<=8;t++){const g=(25+t*16.9)*Math.PI/180;P.push([59+13*Math.cos(g),164+13*Math.sin(g)])}
         for(let t=0;t<8;t++)lg(P[t][0],P[t][1],P[t+1][0],P[t+1][1],'#1a7f37');
         lg(P[0][0],P[0][1],P[0][0]+1,P[0][1]-6,'#1a7f37');lg(P[0][0],P[0][1],P[0][0]+6,P[0][1]-2,'#1a7f37');
         lg(P[8][0],P[8][1],P[8][0]-1,P[8][1]-6,'#1a7f37');lg(P[8][0],P[8][1],P[8][0]-6,P[8][1]-2,'#1a7f37')}
+      { /* stub end Sch 10 wall: dotted line along the bore side of the barrel */
+        const nps=((rows[0]&&rows[0][si?'b':'a'])||'').match(/(\d+(?:\.\d+\/\d+|\/\d+)?)"/),W={'1/2':[21.3,2.11],'3/4':[26.7,2.11],'1':[33.4,2.77],'1.1/4':[42.2,2.77],'1.1/2':[48.3,2.77],'2':[60.3,2.77],'2.1/2':[73,3.05],'3':[88.9,3.05]}[nps&&nps[1]]||[26.7,2.11],w=Math.max(1.8,24*W[1]/W[0]);
+        L.push([m(40),98+w,m(105),98+w,'#111','1.8 1.2'],[m(40),122-w,m(105),122-w,'#111','1.8 1.2'])}
       dim.push(m(40))}
     else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
       poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
@@ -224,7 +227,22 @@ function hyDrawingSVG(g,idx,total){
   let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
   s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#B03A2E" stroke-width=".6"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
-  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+p[1]+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+a[4]+'" stroke-width="1"/>').join('')+T.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
+  const kc=c=>c==='#d22'||c==='#1a7f37'?'#111':c;   /* AutoCAD style: black dimensions and arrows */
+  const Tdraw=T.filter(a=>!/^END [AB]: /.test(a[2])&&!/^Hose Assembly Length/.test(a[2]));
+  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+p[1]+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+kc(a[4])+'" stroke-width="1"'+(a[5]?' stroke-dasharray="'+a[5]+'"':'')+'/>').join('')+Tdraw.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
+  /* nomenclature: text close to the part, short leader with an arrow head; L dimension text; ASSEMBLY title */
+  {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
+   const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
+   const lab=(px,py,x,y,lines,anc)=>{const up=y<py,lx=anc==='end'?x-6:x+6,ly=up?y+(lines.length-1)*3.1+1.2:y-2.8;return lines.map((l,i)=>'<text x="'+x.toFixed(2)+'" y="'+(y+i*3.1).toFixed(2)+'" font-size="2.4"'+(anc?' text-anchor="'+anc+'"':'')+'>'+esc(l)+'</text>').join('')+'<line x1="'+lx.toFixed(2)+'" y1="'+ly.toFixed(2)+'" x2="'+px.toFixed(2)+'" y2="'+py.toFixed(2)+'" stroke="#111" stroke-width=".2"/>'+aro(px,py,lx,ly)};
+   const tg={Flange:[90,122,132],Straight:[57,129,124],Male:[81,130,124],Bend:[62,180,146]};
+   [0,1].forEach(i=>{const sh=shp[i],t=tg[sh]||tg.Straight,gx=i?800-t[0]:t[0],px=X(gx),py=Y(t[1]),nm=endT(i?'B':'A').replace(/^END [AB]: /,''),lines=['END '+(i?'B':'A')+': '+nm];
+     if(sh==='Flange')lines.push('STUB END SCH.10 - WALL THICKNESS DOTTED');
+     s+=lab(px,py,i?px+8:Math.max(12,px-8),t[2],lines,i?'end':undefined)});
+   const hn=[...new Set(rows.map(r=>String(r.x.hose||'').replace(/ (WRAP|SMOOTH)/,'').toUpperCase()))];
+   s+=lab(X(400),Y(129),X(400)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
+   s+=lab(X(135),Y(88),X(135)-4,76,['CRIMPED FERRULE'],undefined)+lab(X(665),Y(88),X(665)+4,76,['CRIMPED FERRULE'],'end');
+   const ln1=rows.length===1?'L = '+fmtLen(rows[0].x)+' (OAL)':'L (OAL) - SEE TABLE';
+   s+='<text x="210" y="'+Y(33).toFixed(2)+'" font-size="3" text-anchor="middle">'+esc(ln1)+'</text><text x="210" y="154" font-size="3.4" font-weight="700" text-anchor="middle">ASSEMBLY</text><line x1="201" y1="155.2" x2="219" y2="155.2" stroke="#111" stroke-width=".3"/>'}
   /* data sheet table */
   const cw=[12,88,22,60,60,16,22];let y=160;const x0=15;
   const trow=(cells,bold,fill)=>{let x=x0;const h=9;s+=fill?'<rect x="'+x0+'" y="'+y+'" width="'+cw.reduce((a,b)=>a+b,0)+'" height="'+h+'" fill="#d6e6f5"/>':'';cells.forEach((c,i)=>{s+='<rect x="'+x+'" y="'+y+'" width="'+cw[i]+'" height="'+h+'" fill="none" stroke="#111" stroke-width=".25"/>'+tx(x+1.5,y+5.8,String(c).length>(i===1?48:i>2&&i<5?40:16)?String(c).slice(0,(i===1?47:i>2&&i<5?39:15))+'..':c,2.6,0,bold?700:0);x+=cw[i]});y+=h};
