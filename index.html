@@ -923,8 +923,8 @@ function drawingSVG(g,idx,total){
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
-  /* BSP female end, from the owner's dimensioned sketch (mm): nut 30 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 8 (ring 50 -> 42). Drawing scale: ring R 19.6 = 25 mm */
-  const BK=RO/25,BN={nl:30*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*42/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=3;BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
+  /* BSP female end, from the owner's dimensioned sketch (mm): nut 40 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 10 (ring 50 -> 40). Drawing scale: ring R 19.6 = 25 mm */
+  const BK=RO/25,BN={nl:40*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*40/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=3;BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
   const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=(E1==='cam'||E2==='cam')?96:88,rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
@@ -2085,7 +2085,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v78-bsp42';
+const APP_BUILD='v79-bsp40';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
