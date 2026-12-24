@@ -195,7 +195,7 @@ function hyGeo(sa,sb,rows){
   for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){si++;
     const poly=(p,c)=>S.push([p.map(q=>[m(q[0]),q[1]]),c]),box=(x,y,w,h,c='#c9ced3')=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),ln=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111']);
     const lg=(a,b,c,d,col)=>L.push([m(a),b,m(c),d,col||'#777']);
-    box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
+    poly([[105,91],[108,88],[167,88],[170,91],[170,129],[167,132],[108,132],[105,129]],'#c9ced3');[99,121].forEach(yy=>lg(108,yy,167,yy,'#444'));
     if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
       box(50,58,13.5,104,'#c9ced4');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
       box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');
@@ -212,7 +212,7 @@ function hyGeo(sa,sb,rows){
       const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||'');   /* Metric: 24 deg cone hidden inside the nut; BSP / UNF: conical nose shown in front of the nut */
       box(88+s,100,17-s,20,'#dde1e4');if(!met)poly([[40+s,102],[50+s,97],[50+s,123],[40+s,118]],'#dde1e4');
       poly([[53+s,Y1],[85+s,Y1],[88+s,Y1+4],[88+s,Y2-4],[85+s,Y2],[53+s,Y2],[50+s,Y2-4],[50+s,Y1+4]],'#c9ced3');
-      ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
+      box(50+s,110-q,38,2*q,'#b3b9c0');ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
       if(met){{const D='1.6 1',x0=58.5+8,xc=x0+16,xk=xc+8;   /* nipple nose (cone, Metric 24 deg) sits INSIDE the nut: dotted hidden lines only */
        [-1,1].forEach(q=>{const c=110+q;L.push([m(x0),110+q*9,m(xc),110+q*12.5,'#111',D],[m(xc),110+q*12.5,m(xk),110+q*12.5,'#111',D],[m(xk),110+q*12.5,m(xk),110+q*8,'#111',D],[m(xk),110+q*8,m(105),110+q*8,'#111',D],[m(x0),110+q*5,m(105),110+q*5,'#111',D])});
        L.push([m(x0),101,m(x0),119,'#111',D])}
@@ -224,12 +224,12 @@ function hyGeo(sa,sb,rows){
         box(53,150,18,8,'#dde1e4');
         if(!met)poly([[cxx-13,192],[cxx+13,192],[cxx+8,200],[cxx-8,200]],'#dde1e4');
         poly([[x0+4,158],[x1-4,158],[x1,162],[x1,188],[x1-4,192],[x0+4,192],[x0,188],[x0,162]],'#c9ced4');
-        ln(cxx-q,158,cxx-q,192);ln(cxx+q,158,cxx+q,192);ln(x0,162,x1,162);ln(x0,188,x1,188);
+        box(cxx-q,158,2*q,34,'#b3b9c0');ln(cxx-q,158,cxx-q,192);ln(cxx+q,158,cxx+q,192);ln(x0,162,x1,162);ln(x0,188,x1,188);
         const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111',D]);
         [-1,1].forEach(z=>{dl(cxx+z*5,150,cxx+z*5,met?184:200);dl(cxx+z*8,158,cxx+z*8,192);if(met){dl(cxx+z*9,184,cxx+z*12.5,168);dl(cxx+z*12.5,168,cxx+z*12.5,160);dl(cxx+z*12.5,160,cxx+z*8,160)}});
         if(met)dl(cxx-9,184,cxx+9,184);
         dim.push(m(62))}}
-    else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;box(40+s,Y1,34,HXH);ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);box(74+s,98,6,24,'#dde1e4');box(80+s,100,9.5,20,'#dde1e4');dim.push(m(40+s))}}
+    else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);box(70+s,110-q,22,2*q,'#b3b9c0');ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;poly([[43+s,Y1],[71+s,Y1],[74+s,Y1+4],[74+s,Y1+HXH-4],[71+s,Y1+HXH],[43+s,Y1+HXH],[40+s,Y1+HXH-4],[40+s,Y1+4]],'#c9ced3');box(40+s,110-q,34,2*q,'#b3b9c0');ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);ln(43+s,Y1,43+s,Y1+HXH);ln(71+s,Y1,71+s,Y1+HXH);box(74+s,102,15.5,16,'#dde1e4');dim.push(m(40+s))}}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
   }
   S.push([[[170,91],[394,91],[382,129],[170,129]],'#151515'],[[[418,91],[630,91],[630,129],[406,129]],'#151515']);   /* hose with a centre break (long hose shown shortened) */
@@ -245,12 +245,12 @@ const hyRow=r=>[r.n,r.x.desc||r.x.hose.replace(/ (WRAP|SMOOTH)/,''),fmtLen(r.x),
 function hyDrawingSVG(g,idx,total){
   const[k,rows]=g;const{S,L,T}=hyGeo(...k.split('|'),rows);const co=CFG.co;
   const tx=(x,y,s,sz,anc,wt)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'"'+(anc?' text-anchor="'+anc+'"':'')+(wt?' font-weight="'+wt+'"':'')+'>'+esc(s)+'</text>';
-  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><defs><linearGradient id="hyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceef0"/><stop offset=".4" stop-color="#c9ced3"/><stop offset="1" stop-color="#9ca2a8"/></linearGradient><linearGradient id="hyV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eceef0"/><stop offset=".4" stop-color="#c9ced3"/><stop offset="1" stop-color="#9ca2a8"/></linearGradient></defs><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><defs><linearGradient id="hyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ea"/><stop offset=".35" stop-color="#bcc2c9"/><stop offset="1" stop-color="#858b94"/></linearGradient><linearGradient id="hyV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4e7ea"/><stop offset=".35" stop-color="#bcc2c9"/><stop offset="1" stop-color="#858b94"/></linearGradient><linearGradient id="hyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f2"/><stop offset=".5" stop-color="#cfd4d9"/><stop offset="1" stop-color="#a4aab2"/></linearGradient></defs><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
   s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#B03A2E" stroke-width=".6"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
   const kc=c=>c==='#d22'||c==='#1a7f37'?'#111':c;   /* AutoCAD style: black dimensions and arrows */
   const Tdraw=T.filter(a=>!/^END [AB]: /.test(a[2])&&!/^Hose Assembly Length/.test(a[2]));
-  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+(p[1]==='#c9ced3'?'url(#hyM)':p[1]==='#c9ced4'?'url(#hyV)':p[1])+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+kc(a[4])+'" stroke-width="1"'+(a[5]?' stroke-dasharray="'+a[5]+'"':'')+'/>').join('')+Tdraw.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
+  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+(p[1]==='#c9ced3'?'url(#hyM)':p[1]==='#c9ced4'?'url(#hyV)':p[1]==='#dde1e4'?'url(#hyL)':p[1])+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+kc(a[4])+'" stroke-width="1"'+(a[5]?' stroke-dasharray="'+a[5]+'"':'')+'/>').join('')+Tdraw.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
   /* nomenclature: text close to the part, short leader with an arrow head; L dimension text; ASSEMBLY title */
   {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
    const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
