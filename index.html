@@ -914,11 +914,12 @@ function drawingSVG(g,idx,total){
   else s+=Rc(355,8,52,44,'none',.4)+'<image href="'+(lined?IMG.ptfe:IMG.corr)+'" x="356" y="9" width="50" height="40" preserveAspectRatio="xMidYMid slice"/>'+T(381,50.5,'REF. PHOTO (INDICATIVE)',1.9,'middle');
   const MV0=s.length;
   // assembly
-  const yc=90,xa=65,xb=295,xm=180;
+  const NOEV=!(nOf('cam')&&!nOf('tc')&&!hasFl);   /* flange / TC / BSP: no separate end view, hose drawn longer */
+  const yc=90,xa=NOEV?42:65,xb=NOEV?378:295,xm=NOEV?210:180;
   const mx=x=>2*xm-x; // mirror
   const sides=[[1,xa],[-1,xb]];
   // centreline
-  s+=Ln(48,yc,312,yc,.2,'#c00','6 1.5 1.2 1.5');
+  s+=Ln(xa-17,yc,xb+17,yc,.2,'#c00','6 1.5 1.2 1.5');
   // liner
   if(lined){
     sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.5:o)+'" y="'+(yc-19)+'" width="2.5" height="38" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
@@ -927,7 +928,7 @@ function drawingSVG(g,idx,total){
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
   /* BSP female end, from the owner's dimensioned sketch (mm): nut 40 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 10 (ring 50 -> 40). Drawing scale: ring R 19.6 = 25 mm */
   const BK=RO/25,BN={nl:40*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*40/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=10*BK; /* nipple nose sits 10 mm inside the nut face */ BN.cx1=BN.nl-BN.lip-2.7*BK;BN.cx0=BN.nx+13*BK; /* cone head 13 mm long, then plain collar up to the nut lip */
-  const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=(E1==='cam'||E2==='cam')?96:88,rp=4.2;
+  const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=((E1==='cam'||E2==='cam')?96:88)+(NOEV?Math.round((xm-xa-115)*.45):0),rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d,rc=(d1,d2,r,fill,w,c)=>Rc(Math.min(X(d1),X(d2)),yc-r,Math.abs(X(d2)-X(d1)),2*r,fill,w,c);
@@ -999,8 +1000,8 @@ function drawingSVG(g,idx,total){
   const co_=(x,y,lines,tx,ty,anc)=>lines.map((l,i)=>T(x,y+i*3.3,l,2.5,anc||'start')).join('')+Ln(tx,ty,anc==='end'?x+0.5:x+Math.min(34,Math.max(...lines.map(l=>l.length))*1.3)/2,y+lines.length*3.3-2.2,.2);
   const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px+','+py+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
   /* nomenclature: text placed close to the part, short leader with an arrow head on the part */
-  const cal=(x,y,lines,tx,ty,side)=>{if(y<=52){x=Math.max(10,tx-14);y=ty-12-(lines.length-1)*3.2}const lx=x+Math.min(6,Math.max(...lines.map(l=>l.length))*.6),ly=y+(lines.length-1)*3.2+1.2;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(y<=ty-8||side!=='r'?Ln(lx,ly,tx,ty,.2)+aro(tx,ty,lx,ly):Ln(x+Math.max(...lines.map(l=>l.length))*1.25+1,y+(lines.length-1)*3.2-.8,tx,ty,.2)+aro(tx,ty,x+Math.max(...lines.map(l=>l.length))*1.25+1,y+(lines.length-1)*3.2-.8))};
-  const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25,lx=x+Math.min(8,w/2);return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(lx,y-2.6,tx,ty,.2)+aro(tx,ty,lx,y-2.6)};
+  const cal=(x,y,lines,tx,ty,side)=>{if(y<=52){x=Math.max(10,tx-14);y=ty-12-(lines.length-1)*3.2}x=Math.min(x,408-Math.max(...lines.map(l=>l.length))*1.25);const lx=x+Math.min(6,Math.max(...lines.map(l=>l.length))*.6),ly=y+(lines.length-1)*3.2+1.2;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(y<=ty-8||side!=='r'?Ln(lx,ly,tx,ty,.2)+aro(tx,ty,lx,ly):Ln(x+Math.max(...lines.map(l=>l.length))*1.25+1,y+(lines.length-1)*3.2-.8,tx,ty,.2)+aro(tx,ty,x+Math.max(...lines.map(l=>l.length))*1.25+1,y+(lines.length-1)*3.2-.8))};
+  const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;x=Math.min(x,408-w);const lx=x+Math.min(8,w/2);return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(lx,y-2.6,tx,ty,.2)+aro(tx,ty,lx,y-2.6)};
   const camSz=[...new Set(g.items.map(i=>CAMDN[i.dn]||'').filter(Boolean))].join(' / ');
   const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[BDF]$/.test(t)?['WITH WELD NIPPLE 15 mm LONG']:t==='A'?['BACK FACE WELDED DIRECT TO BRAID RING']:[])};
   const FLM='MATL: '+flN+flSpec;
@@ -1014,15 +1015,15 @@ function drawingSVG(g,idx,total){
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
   if(lined)s+=cal(14,86,['PTFE LINER FLARED','OVER SEALING FACE','THK: SEE SIZE TABLE'],xa-1.3,yc-9,'r');
   if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xa+2,yc+19);
-  s+=calU(105,128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],(E1==='fx'?xa+25:E1==='tc'?xa+37:xa+52),yc+RO);
-  if(lined)s+=calU(205,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
-  s+=calU(152,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
-  if(E2==='sw')s+=calU(292,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xb-2,yc+19);
-  else if(E2==='fx')s+=calU(292,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
-  else if(E2==='tc')s+=calU(292,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
-  else if(E2==='cam')s+=calU(292,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4,yc+(camGeo((g.cam||[])[1]||'E').top?24:12));
-  else if(E2==='bsp')s+=calU(292,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-12,yc+PLn);
-  else s+=calU(292,126,['OTHER CONNECTION','AS PER PARTY'],xb-8,yc+14.5);
+  s+=calU(105+(xa-65),128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],(E1==='fx'?xa+25:E1==='tc'?xa+37:xa+52),yc+RO);
+  if(lined)s+=calU(xm+25,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
+  s+=calU(xa+dRb+rp*.5-7,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
+  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xb-2,yc+19);
+  else if(E2==='fx')s+=calU(xb-3,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
+  else if(E2==='tc')s+=calU(xb-3,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
+  else if(E2==='cam')s+=calU(xb-3,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4,yc+(camGeo((g.cam||[])[1]||'E').top?24:12));
+  else if(E2==='bsp')s+=calU(xb-3,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-12,yc+PLn);
+  else s+=calU(xb-3,126,['OTHER CONNECTION','AS PER PARTY'],xb-8,yc+14.5);
   // OAL dimension
   const yd=146;s+=Ln(xa-2.6*(lined?1:0),yc+34,xa-2.6*(lined?1:0),yd+3,.2)+Ln(xb+2.6*(lined?1:0),yc+34,xb+2.6*(lined?1:0),yd+3,.2)+Ln(xa,yd,xb,yd,.3,G);
   s+='<polygon points="'+xa+','+yd+' '+(xa+3.5)+','+(yd-1)+' '+(xa+3.5)+','+(yd+1)+'" fill="'+G+'"/><polygon points="'+xb+','+yd+' '+(xb-3.5)+','+(yd-1)+' '+(xb-3.5)+','+(yd+1)+'" fill="'+G+'"/>';
@@ -1032,7 +1033,8 @@ function drawingSVG(g,idx,total){
     +Ln(xa-14,yc-19,xa+0,yc-19,.2,G)+Ln(xa-14,yc+19,xa+0,yc+19,.2,G)+Ln(xa-11,yc-19,xa-11,yc+19,.25,G)+'<polygon points="'+(xa-11)+','+(yc-19)+' '+(xa-11.9)+','+(yc-15.6)+' '+(xa-10.1)+','+(yc-15.6)+'" fill="'+G+'"/><polygon points="'+(xa-11)+','+(yc+19)+' '+(xa-11.9)+','+(yc+15.6)+' '+(xa-10.1)+','+(yc+15.6)+'" fill="'+G+'"/>'+'<text x="'+(xa-12.6)+'" y="'+yc+'" font-size="2.8" text-anchor="middle" fill="'+G+'" transform="rotate(-90 '+(xa-12.6)+' '+yc+')">\u00D8F (LAP / RF OD)</text>';
   // end view
   const ex=375,ey=105,Rr=29;
-  if(hasFl){
+  if(NOEV){}
+  else if(hasFl){
   let hn=Math.max(4,...g.items.map(i=>((cls===300?ASME.F300:ASME.F150)[i.dn]||[0,0,0,4])[3]));
   s+='<circle cx="'+ex+'" cy="'+ey+'" r="'+Rr+'" fill="#fff" stroke="#111" stroke-width=".4"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.78)+'" fill="none" stroke="#c00" stroke-width=".2" stroke-dasharray="3 1"/>';
   s+='<circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.5)+'" fill="none" stroke="#111" stroke-width=".3"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.4)+'" fill="none" stroke="'+(lined?'#0aa0b5':'#111')+'" stroke-width="'+(lined?.6:.3)+'"/>';
@@ -2093,7 +2095,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v86-allstyle';
+const APP_BUILD='v87-longhose';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
