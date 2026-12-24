@@ -1,0 +1,99 @@
+/* SS hose with BSP female swivel nut at BOTH ends: AutoCAD-style sheet area, PART-1 (hose + weld nipples, dimensioned) and ASSEMBLY (with the hex nuts).
+   Built from the owner's reference drawing (collar, neck, braid ring with chamfer, hex nut over the neck, aligned dimensions, leaders).
+   Sizes (mm), DN20 / G3/4 is the owner's own drawing: braid 27, ring 33, neck 24, collar 28 x 6, bore 14, neck 24 long, ring end 62 from the collar face, nut AF 36.
+   Other sizes follow the same proportions. Returns an SVG fragment in sheet units (mm, A3). */
+const BSPMAJ={8:13.157,10:16.662,15:20.955,20:26.441,25:33.249,32:41.910,40:47.803,50:59.614,65:75.184,80:87.884,100:113.03,150:163.83};
+function bspDims(dn){
+  const maj=BSPMAJ[dn]||26.441,pod=(typeof ASME!=='undefined'&&ASME.PIPEOD&&ASME.PIPEOD[dn])||26.7;
+  const braid=Math.round(pod),ring=braid+6,neck=ring-9,k=Math.max(1,ring/33);
+  const collar=Math.max(Math.round(maj+1.5),neck+3),ct=Math.round(6*k),nl=Math.round(24*k),cham=+(4.6*k).toFixed(1),tot=Math.round(62*k);
+  const af=Math.round(maj*1.36),bore=Math.max(6,neck-10);
+  return{dn,maj,braid,ring,neck,collar,ct,nl,cham,tot,af,ac:af*1.1547,bore,thread:'G '+((typeof ASME!=='undefined'&&ASME.NPS[dn])||'').replace('"','')};
+}
+/* values in the same order as the letters A..H used on the drawing */
+function bspRow(dn){const D=bspDims(dn);return[D.collar,D.bore,D.neck,D.ring,D.braid,D.ct,D.ct+D.nl,D.tot]}
+function bspCadSVG(g,o){
+  const esc2=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const sizes=[...new Set(g.items.map(i=>i.dn))].sort((a,b)=>a-b),single=sizes.length===1,D=bspDims(sizes[sizes.length-1]);
+  const S=Math.min(.8,26/D.ac),FF='Times New Roman, Liberation Serif, Times, serif',BK='#111',CL='#c00';
+  const f=v=>(+v).toFixed(2);
+  const ln=(x1,y1,x2,y2,w,c,d)=>'<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+(c||BK)+'" stroke-width="'+(w||.18)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+  const tx=(x,y,t,sz,anc,rot,wt)=>'<text x="'+f(x)+'" y="'+f(y)+'" font-family="'+FF+'" font-size="'+(sz||2.7)+'" text-anchor="'+(anc||'middle')+'"'+(wt?' font-weight="'+wt+'"':'')+(rot?' transform="rotate('+rot+' '+f(x)+' '+f(y)+')"':'')+' fill="'+BK+'">'+esc2(t)+'</text>';
+  const arr=(x,y,ang)=>{const a=ang*Math.PI/180,L=2.3,W=.42,dx=Math.cos(a),dy=Math.sin(a),bx=x-L*dx,by=y-L*dy;return '<polygon points="'+f(x)+','+f(y)+' '+f(bx-W*dy)+','+f(by+W*dx)+' '+f(bx+W*dy)+','+f(by-W*dx)+'" fill="'+BK+'"/>'};
+  const rect=(x,y,w,h,fill,sw)=>'<rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(h)+'" fill="'+(fill||'#fff')+'" stroke="'+BK+'" stroke-width="'+(sw||.35)+'" stroke-linejoin="round"/>';
+  const poly=(pts,fill,sw)=>'<polygon points="'+pts.map(p=>f(p[0])+','+f(p[1])).join(' ')+'" fill="'+(fill||'#fff')+'" stroke="'+BK+'" stroke-width="'+(sw||.35)+'" stroke-linejoin="round"/>';
+  /* dimension, horizontal line (measures along the axis); text above the line */
+  const dimH=(y,xa,xb,txt)=>{const lo=Math.min(xa,xb),hi=Math.max(xa,xb),sm=hi-lo<9;let r='';
+    if(!sm)r+=ln(lo,y,hi,y,.18)+arr(lo,y,180)+arr(hi,y,0)+tx((lo+hi)/2,y-.9,txt,2.7);
+    else r+=ln(lo-4.5,y,hi+4.5,y,.18)+arr(lo,y,0)+arr(hi,y,180)+tx(hi+6,y+.9,txt,2.7,'start');return r};
+  /* dimension, vertical line (measures across the axis); text rotated, left of the line */
+  const dimV=(x,ya,yb,txt,inside,tdx)=>{const lo=Math.min(ya,yb),hi=Math.max(ya,yb);let r=ln(x,lo-(inside?0:0),x,hi,.18);
+    r+=arr(x,lo,-90)+arr(x,hi,90);r+=tx(x+(tdx==null?-.9:tdx),(lo+hi)/2,txt,2.7,'middle',-90);return r};
+  const L=(k,v)=>single?String(v):k;                     /* number on a single-size sheet, letter (A-H) when several sizes share it */
+  const val=bspRow(D.dn),ix={A:0,B:1,C:2,D:3,E:4,F:5,G:6,H:7};
+  const dv=(k,pre)=>(pre||'')+L(k,val[ix[k]]);
+  const xL=50,xR=390,xm=(xL+xR)/2,yA=76,yB=137,sg0=1;
+  const hl=(g.items.length===1&&typeof fmtLen==='function')?fmtLen(g.items[0]):'';
+  let s='<g>';
+  const sc=v=>v*S;
+  /* one end: x0 = collar outer face, sg = +1 (left end) / -1 (right end) */
+  const end=(x0,sg,yc,asm,dims)=>{
+    const X=d=>x0+sg*d*S,rc=(d1,d2,h,fill,sw)=>rect(Math.min(X(d1),X(d2)),yc-h*S/2,Math.abs(d2-d1)*S,h*S,fill,sw);
+    const nlE=D.ct+D.nl;let r='';
+    /* braid is drawn by the caller; ring, chamfer, neck, collar */
+    r+=rc(D.ct+D.nl+D.cham,D.tot,D.ring);
+    r+=poly([[X(nlE),yc-D.neck*S/2],[X(nlE+D.cham),yc-D.ring*S/2],[X(nlE+D.cham),yc+D.ring*S/2],[X(nlE),yc+D.neck*S/2]]);
+    r+=rc(D.ct,nlE,D.neck);
+    r+=rc(0,D.ct,D.collar);
+    if(!asm){ /* hole of the nipple: hidden (dotted) lines */
+      r+=ln(X(0),yc-D.bore*S/2,X(nlE+D.cham),yc-D.bore*S/2,.15,BK,'1.1 .7')+ln(X(0),yc+D.bore*S/2,X(nlE+D.cham),yc+D.bore*S/2,.15,BK,'1.1 .7');
+    }else{ /* hex nut over the neck (PART-2): AF across the flats, seen across the corners (3 faces) */
+      const ac=D.ac*S,x1=X(D.ct),x2=X(nlE),xa=Math.min(x1,x2),xb=Math.max(x1,x2),yt=yc-ac/2,yb=yc+ac/2,y1=yc-ac/4,y2=yc+ac/4,cx=Math.min(3.5*S,(xb-xa)/4),cy=2.3*S;
+      r+=poly([[xa+cx,yt],[xb-cx,yt],[xb,yt+cy],[xb,yb-cy],[xb-cx,yb],[xa+cx,yb],[xa,yb-cy],[xa,yt+cy]],'#fff',.4);
+      r+=ln(xa,y1,xb,y1,.25)+ln(xa,y2,xb,y2,.25);
+      [[xa,1],[xb,-1]].forEach(([xe,dir])=>{const e=dir; /* chamfer arcs on the three faces */
+        r+='<path d="M'+f(xe+e*cx)+','+f(y1)+' Q'+f(xe-e*cx*.2)+','+f(yc)+' '+f(xe+e*cx)+','+f(y2)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>';
+        r+='<path d="M'+f(xe+e*cx)+','+f(y1)+' Q'+f(xe+e*cx*.2)+','+f((y1+yt)/2)+' '+f(xe+e*cx*.45)+','+f(yt+cy*.45)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>';
+        r+='<path d="M'+f(xe+e*cx)+','+f(y2)+' Q'+f(xe+e*cx*.2)+','+f((y2+yb)/2)+' '+f(xe+e*cx*.45)+','+f(yb-cy*.45)+'" fill="none" stroke="'+BK+'" stroke-width=".25"/>'});
+    }
+    return r};
+  /* hose body between the two ends with a break in the middle */
+  const body=(yc)=>{const hh=D.braid*S/2,xs=xL+D.tot*S,xe=xR-D.tot*S,b1=xm-5,b2=xm+5;let r='';
+    r+='<rect x="'+f(xs)+'" y="'+f(yc-hh)+'" width="'+f(b1-xs)+'" height="'+f(2*hh)+'" fill="url(#brd)" stroke="none"/><rect x="'+f(b2)+'" y="'+f(yc-hh)+'" width="'+f(xe-b2)+'" height="'+f(2*hh)+'" fill="url(#brd)" stroke="none"/>';
+    r+=ln(xs,yc-hh,b1,yc-hh,.35)+ln(xs,yc+hh,b1,yc+hh,.35)+ln(b2,yc-hh,xe,yc-hh,.35)+ln(b2,yc+hh,xe,yc+hh,.35);
+    [b1,b2].forEach(bx=>{r+='<path d="M'+f(bx)+','+f(yc-hh)+' C'+f(bx+2.2)+','+f(yc-hh/2)+' '+f(bx-2.2)+','+f(yc+hh/2)+' '+f(bx)+','+f(yc+hh)+'" fill="none" stroke="'+BK+'" stroke-width=".35"/>'});
+    return r};
+  const centre=(yc)=>ln(xL-9,yc,xR+9,yc,.2,CL,'7 1.6 1.4 1.6');
+  const leader=(px,py,tx0,ty,txt)=>ln(px,py,tx0,ty,.18)+ln(tx0,ty,tx0+3,ty,.18)+arr(px,py,Math.atan2(py-ty,px-tx0)*180/Math.PI+180*0)+tx(tx0+3.6,ty+.9,txt,2.6,'start');
+  /* ---- PART-1 ---- */
+  s+=body(yA)+end(xL,1,yA,false)+end(xR,-1,yA,false)+centre(yA);
+  const XL=d=>xL+d*S,rb=yA+D.ring*S/2;
+  /* diameters at the left end */
+  s+=ln(xL-.8,yA-D.collar*S/2,xL-10,yA-D.collar*S/2,.15)+ln(xL-.8,yA+D.collar*S/2,xL-10,yA+D.collar*S/2,.15)+dimV(xL-8,yA-D.collar*S/2,yA+D.collar*S/2,dv('A','\u00D8'));
+  s+=ln(xL,yA,xL-9,yA-12,.18)+ln(xL-9,yA-12,xL-12,yA-12,.18)+arr(xL,yA,Math.atan2(12,9)*180/Math.PI)+tx(xL-12.6,yA-11.1,dv('B','\u00D8')+' HOLE',2.6,'end');
+  s+=dimV(XL(D.ct+D.nl/2),yA-D.neck*S/2,yA+D.neck*S/2,dv('C','\u00D8'),true,1.9);
+  const xr=XL((D.ct+D.nl+D.cham+D.tot)/2);s+=dimV(xr,yA-D.ring*S/2,yA+D.ring*S/2,dv('D','\u00D8'),true,1.9);
+  const xb=XL(D.tot)+16;s+=dimV(xb,yA-D.braid*S/2,yA+D.braid*S/2,dv('E','\u00D8'),true,1.9);
+  /* axial dimensions under the left end: collar thickness, nipple length, collar face to braid; overall L */
+  const rows=[rb+5,rb+10,rb+15,rb+21];
+  const ext=(d,yFrom,yTo)=>ln(XL(d),yFrom+.8,XL(d),yTo+1.4,.15);
+  const bot=h=>yA+h*S/2;
+  s+=ext(0,bot(D.collar),rows[2])+ext(D.ct,bot(D.collar),rows[0])+ext(D.ct+D.nl,bot(D.neck),rows[1])+ext(D.tot,bot(D.ring),rows[2]);
+  s+=dimH(rows[0],XL(0),XL(D.ct),dv('F'))+dimH(rows[1],XL(0),XL(D.ct+D.nl),dv('G'))+dimH(rows[2],XL(0),XL(D.tot),dv('H'));
+  s+=ln(xL,bot(D.collar)+.8,xL,rows[3]+1.4,.15)+ln(xR,bot(D.collar)+.8,xR,rows[3]+1.4,.15)+dimH(rows[3],xL,xR,hl?'L = '+hl+' (OAL)':'L (OAL) - SEE HOSE SCHEDULE');
+  /* material leaders (above the hose) */
+  const tx0=XL(D.tot)+24,top=yA-D.braid*S/2;
+  s+=leader(XL(D.ct+D.nl/2),yA-D.neck*S/2,tx0,yA-31,'WELD NIPPLE - '+o.bmN);
+  s+=leader(xr,yA-D.ring*S/2,tx0,yA-25,'BRAID RING - '+o.ml+' (TIG WELDED)');
+  s+=leader(XL(D.tot)+8,top,tx0,yA-19,o.ml+' WIRE BRAID (SINGLE / DOUBLE - SEE SCHEDULE)');
+  s+=tx(xm,rows[3]+7.5,'PART-1',3.6,'middle',0,700)+ln(xm-9.5,rows[3]+8.6,xm+9.5,rows[3]+8.6,.3);
+  s+=tx(xR-6,yA-D.collar*S/2-3.2,'BOTH ENDS SAME',2.3,'end');
+  /* ---- ASSEMBLY ---- */
+  s+=body(yB)+end(xL,1,yB,true)+end(xR,-1,yB,true)+centre(yB);
+  const nutTop=yB-D.ac*S/2;
+  s+=leader(XL(D.ct+D.nl*.7),nutTop+1.2,tx0,yB-26,'PART-2: SWIVEL HEX NUT '+D.thread+' BSPP (F) - '+o.bmN);
+  s+=leader(XL(D.tot)+8,yB-D.braid*S/2,tx0,yB-20,'PART-1: HOSE WITH WELD NIPPLES');
+  s+=tx(xm,yB+D.ac*S/2+8,'ASSEMBLY',3.6,'middle',0,700)+ln(xm-10.5,yB+D.ac*S/2+9.1,xm+10.5,yB+D.ac*S/2+9.1,.3);
+  s+=tx(xL-5,yB+D.ac*S/2+8,'ALL DIMENSIONS IN mm',2.2,'start');
+  return s+'</g>';
+}
