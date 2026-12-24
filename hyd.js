@@ -197,7 +197,7 @@ function hyGeo(sa,sb,rows){
     const lg=(a,b,c,d,col)=>L.push([m(a),b,m(c),d,col||'#777']);
     box(105,88,65,44);for(let x=150;x<170;x+=6)ln(x,88,x,132);
     if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
-      box(50,58,13.5,104,'#c9ced3');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
+      box(50,58,13.5,104,'#c9ced4');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
       box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');
       {const P=[];for(let t=0;t<=8;t++){const g=(25+t*16.9)*Math.PI/180;P.push([59+13*Math.cos(g),164+13*Math.sin(g)])}
         for(let t=0;t<8;t++)lg(P[t][0],P[t][1],P[t+1][0],P[t+1][1],'#1a7f37');
@@ -218,12 +218,12 @@ function hyGeo(sa,sb,rows){
        L.push([m(x0),101,m(x0),119,'#111',D])}
       }else L.push([m(40+s),105,m(105),105,'#111','1.6 1'],[m(40+s),115,m(105),115,'#111','1.6 1'],[m(50+s),102,m(88+s),102,'#111','1.6 1'],[m(50+s),118,m(88+s),118,'#111','1.6 1']);
       dim.push(m(met?50+s:40+s))}
-    else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
-      poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
+    else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([88-39*Math.sin(g),136-39*Math.cos(g)]);n.push([88-13*Math.sin(g),136-13*Math.cos(g)])}
+      poly([[105,97],...o,[49,150],[75,150],...n.reverse(),[105,123]],'#dde1e4');ln(49,150,75,150);if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
         const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||''),cxx=62,x0=cxx-HXH/2,x1=cxx+HXH/2,q=HXH/4,D='1.6 1';
         box(53,150,18,8,'#dde1e4');
         if(!met)poly([[cxx-13,192],[cxx+13,192],[cxx+8,200],[cxx-8,200]],'#dde1e4');
-        poly([[x0+4,158],[x1-4,158],[x1,162],[x1,188],[x1-4,192],[x0+4,192],[x0,188],[x0,162]],'#c9ced3');
+        poly([[x0+4,158],[x1-4,158],[x1,162],[x1,188],[x1-4,192],[x0+4,192],[x0,188],[x0,162]],'#c9ced4');
         ln(cxx-q,158,cxx-q,192);ln(cxx+q,158,cxx+q,192);ln(x0,162,x1,162);ln(x0,188,x1,188);
         const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111',D]);
         [-1,1].forEach(z=>{dl(cxx+z*5,150,cxx+z*5,met?184:200);dl(cxx+z*8,158,cxx+z*8,192);if(met){dl(cxx+z*9,184,cxx+z*12.5,168);dl(cxx+z*12.5,168,cxx+z*12.5,160);dl(cxx+z*12.5,160,cxx+z*8,160)}});
@@ -232,7 +232,7 @@ function hyGeo(sa,sb,rows){
     else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;box(40+s,Y1,34,HXH);ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);box(74+s,98,6,24,'#dde1e4');box(80+s,100,9.5,20,'#dde1e4');dim.push(m(40+s))}}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
   }
-  S.push([[[170,91],[630,91],[630,129],[170,129]],'#151515']);
+  S.push([[[170,91],[394,91],[382,129],[170,129]],'#151515'],[[[418,91],[630,91],[630,129],[406,129]],'#151515']);   /* hose with a centre break (long hose shown shortened) */
   const[p,q]=dim,red='#d22';L.push([p,35,p,95,red],[q,35,q,95,red],[p,45,q,45,red]);
   for(const[x,d]of[[p,1],[q,-1]])L.push([x,45,x+d*14,40,red],[x,45,x+d*14,50,red]);
   for(let x=20;x<780;x+=24)L.push([x,110,x+14,110,'#888']);T.push([310,35,'Hose Assembly Length (L)']);
@@ -245,12 +245,12 @@ const hyRow=r=>[r.n,r.x.desc||r.x.hose.replace(/ (WRAP|SMOOTH)/,''),fmtLen(r.x),
 function hyDrawingSVG(g,idx,total){
   const[k,rows]=g;const{S,L,T}=hyGeo(...k.split('|'),rows);const co=CFG.co;
   const tx=(x,y,s,sz,anc,wt)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'"'+(anc?' text-anchor="'+anc+'"':'')+(wt?' font-weight="'+wt+'"':'')+'>'+esc(s)+'</text>';
-  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><defs><linearGradient id="hyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceef0"/><stop offset=".4" stop-color="#c9ced3"/><stop offset="1" stop-color="#9ca2a8"/></linearGradient><linearGradient id="hyV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eceef0"/><stop offset=".4" stop-color="#c9ced3"/><stop offset="1" stop-color="#9ca2a8"/></linearGradient></defs><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
   s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#B03A2E" stroke-width=".6"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
   const kc=c=>c==='#d22'||c==='#1a7f37'?'#111':c;   /* AutoCAD style: black dimensions and arrows */
   const Tdraw=T.filter(a=>!/^END [AB]: /.test(a[2])&&!/^Hose Assembly Length/.test(a[2]));
-  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+p[1]+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+kc(a[4])+'" stroke-width="1"'+(a[5]?' stroke-dasharray="'+a[5]+'"':'')+'/>').join('')+Tdraw.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
+  s+='<g transform="translate(10,40) scale(0.5125)">'+S.map(p=>'<polygon points="'+p[0].join(' ')+'" fill="'+(p[1]==='#c9ced3'?'url(#hyM)':p[1]==='#c9ced4'?'url(#hyV)':p[1])+'" stroke="#111" stroke-width="1"/>').join('')+L.map(a=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+a[2]+'" y2="'+a[3]+'" stroke="'+kc(a[4])+'" stroke-width="1"'+(a[5]?' stroke-dasharray="'+a[5]+'"':'')+'/>').join('')+Tdraw.map(a=>'<text x="'+a[0]+'" y="'+a[1]+'" font-size="13" fill="#111">'+esc(a[2])+'</text>').join('')+'</g>';
   /* nomenclature: text close to the part, short leader with an arrow head; L dimension text; ASSEMBLY title */
   {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
    const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
@@ -261,7 +261,7 @@ function hyDrawingSVG(g,idx,total){
      if(sh==='Nut'||(sh==='Bend'&&!/\bmale\b|100mm/i.test(rows[0][i?'b':'a']||'')))lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
      s+=lab(px,py,i?px+8:Math.max(12,px-8),t[2],lines,i?'end':undefined)});
    const hn=[...new Set(rows.map(r=>String(r.x.hose||'').replace(/ (WRAP|SMOOTH)/,'').toUpperCase()))];
-   s+=lab(X(400),Y(129),X(400)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
+   s+=lab(X(300),Y(129),X(300)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
    s+=lab(X(135),Y(88),X(135)-4,76,['CRIMPED FERRULE'],undefined)+lab(X(665),Y(88),X(665)+4,76,['CRIMPED FERRULE'],'end');
    const ln1=rows.length===1?'L = '+fmtLen(rows[0].x)+' (OAL)':'L (OAL) - SEE TABLE';
    s+='<text x="210" y="'+Y(33).toFixed(2)+'" font-size="3" text-anchor="middle">'+esc(ln1)+'</text><text x="210" y="154" font-size="3.4" font-weight="700" text-anchor="middle">ASSEMBLY</text><line x1="201" y1="155.2" x2="219" y2="155.2" stroke="#111" stroke-width=".3"/>'}
