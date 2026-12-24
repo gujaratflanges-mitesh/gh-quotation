@@ -188,6 +188,7 @@ function hyGroups(){
   Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Nut','Male','Flange'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
   return Object.entries(G);
 }
+const HXH=44+7/.5125;   /* hex (across corners) = crimped ferrule dia 44 + 7 mm on the sheet */
 function hyGeo(sa,sb,rows){
   const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];if(sh==='Flange')return v.length===1?v[0].replace('SS304 Flange','SS304 Swivel Flange').replace(/ Flange$/,'')+' on stub end':'Swivel flange Cl.150 on stub end, sizes in table';return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
   const S=[],L=[],T=[];let dim=[];let si=-1;
@@ -207,14 +208,15 @@ function hyGeo(sa,sb,rows){
         L.push([m(40),98+w,m(105),98+w,'#111','1.8 1.2'],[m(40),122-w,m(105),122-w,'#111','1.8 1.2'])}
       dim.push(m(40))}
     else if(sh==='Nut'){ /* BSP female swivel hex nut over the neck, conical nipple nose, dotted hidden lines (same look as the SS hose BSP end) */
-      poly([[40,102],[50,97],[50,123],[40,118]],'#dde1e4');box(88,100,17,20,'#dde1e4');
-      poly([[53,90],[85,90],[88,94],[88,126],[85,130],[53,130],[50,126],[50,94]],'#c9ced3');
-      ln(50,100,88,100);ln(50,120,88,120);ln(53,90,53,130);ln(85,90,85,130);
-      L.push([m(40),105,m(105),105,'#111','1.6 1'],[m(40),115,m(105),115,'#111','1.6 1'],[m(50),102,m(88),102,'#111','1.6 1'],[m(50),118,m(88),118,'#111','1.6 1']);
-      dim.push(m(40))}
+      const s=8.5,Y1=110-HXH/2,Y2=110+HXH/2,q=HXH/4;   /* hex 7 mm (sheet) bigger than the ferrule, gap to ferrule halved */
+      poly([[40+s,102],[50+s,97],[50+s,123],[40+s,118]],'#dde1e4');box(88+s,100,17-s,20,'#dde1e4');
+      poly([[53+s,Y1],[85+s,Y1],[88+s,Y1+4],[88+s,Y2-4],[85+s,Y2],[53+s,Y2],[50+s,Y2-4],[50+s,Y1+4]],'#c9ced3');
+      ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
+      L.push([m(40+s),105,m(105),105,'#111','1.6 1'],[m(40+s),115,m(105),115,'#111','1.6 1'],[m(50+s),102,m(88+s),102,'#111','1.6 1'],[m(50+s),118,m(88+s),118,'#111','1.6 1']);
+      dim.push(m(40+s))}
     else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
       poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
-    else{if(sh==='Male'){box(40,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x,98,x-3,122);box(70,90,22,40);ln(70,100,92,100);ln(70,120,92,120)}else{box(40,91,34,38);ln(40,101,74,101);ln(40,119,74,119);box(74,98,14,24,'#dde1e4')}box(sh==='Male'?92:88,100,sh==='Male'?13:17,20,'#dde1e4');dim.push(m(40))}
+    else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;box(40+s,Y1,34,HXH);ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);box(74+s,98,6,24,'#dde1e4');box(80+s,100,9.5,20,'#dde1e4');dim.push(m(40+s))}}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
   }
   S.push([[[170,91],[630,91],[630,129],[170,129]],'#151515']);
@@ -240,7 +242,7 @@ function hyDrawingSVG(g,idx,total){
   {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
    const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
    const lab=(px,py,x,y,lines,anc)=>{const up=y<py,lx=anc==='end'?x-6:x+6,ly=up?y+(lines.length-1)*3.1+1.2:y-2.8;return lines.map((l,i)=>'<text x="'+x.toFixed(2)+'" y="'+(y+i*3.1).toFixed(2)+'" font-size="2.4"'+(anc?' text-anchor="'+anc+'"':'')+'>'+esc(l)+'</text>').join('')+'<line x1="'+lx.toFixed(2)+'" y1="'+ly.toFixed(2)+'" x2="'+px.toFixed(2)+'" y2="'+py.toFixed(2)+'" stroke="#111" stroke-width=".2"/>'+aro(px,py,lx,ly)};
-   const tg={Nut:[69,130,124],Flange:[90,122,132],Straight:[57,129,124],Male:[81,130,124],Bend:[62,180,146]};
+   const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[62,180,146]};
    [0,1].forEach(i=>{const sh=shp[i],t=tg[sh]||tg.Straight,gx=i?800-t[0]:t[0],px=X(gx),py=Y(t[1]),nm=endT(i?'B':'A').replace(/^END [AB]: /,''),lines=['END '+(i?'B':'A')+': '+nm];
      if(sh==='Flange')lines.push('STUB END SCH.10 - WALL THICKNESS DOTTED');
      if(sh==='Nut')lines.push('SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
