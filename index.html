@@ -912,6 +912,8 @@ function drawingSVG(g,idx,total){
   s+=Rc(130,10,140,20,'none',.7,'#B03A2E')+T(200,24,'PRELIMINARY DRAWING',9,'middle');
   if((E1==='bsp'||E2==='bsp')&&IMG.bsp)s+=Rc(276,8,131,40,'none',.4)+'<image href="'+IMG.bsp+'" x="277" y="9" width="129" height="34.7" preserveAspectRatio="xMidYMid meet"/>'+T(341.5,46.5,'REF. PHOTO - BSP FEMALE SWIVEL NUT END (INDICATIVE)',1.9,'middle');
   else s+=Rc(355,8,52,44,'none',.4)+'<image href="'+(lined?IMG.ptfe:IMG.corr)+'" x="356" y="9" width="50" height="40" preserveAspectRatio="xMidYMid slice"/>'+T(381,50.5,'REF. PHOTO (INDICATIVE)',1.9,'middle');
+  const SCH10W={8:1.65,10:1.65,15:2.11,20:2.11,25:2.77,32:2.77,40:2.77,50:2.77,65:3.05,80:3.05,90:3.05,100:3.05,125:3.4,150:3.4,200:3.76,250:4.19,300:4.57};   /* ASME B36.19 Sch 10S wall (mm) */
+  const swDn=Math.max(...g.items.map(i=>i.dn)),swWall=SCH10W[swDn]||2.77,swWallU=Math.max(1.3,swWall/((ASME.PIPEOD&&ASME.PIPEOD[swDn])||60.3)*2*13.8);
   const MV0=s.length;
   // assembly
   const NOEV=!(nOf('cam')&&!nOf('tc')&&!hasFl);   /* flange / TC / BSP: no separate end view, hose drawn longer */
@@ -985,6 +987,8 @@ function drawingSVG(g,idx,total){
       s+=Ln(X(-3),yc-24,X(23),yc-24,.2,'#c00','5 1 1 1')+Ln(X(-3),yc+24,X(23),yc+24,.2,'#c00','5 1 1 1');   /* bolt-hole centre lines */
       /* hidden lines: pipe barrel passes through the flange bore with clearance = flange is loose */
       [1,-1].forEach(m=>{s+=Ln(X(3.9),yc+m*RP,X(14.4),yc+m*RP,.2,'#555','1.4 .8')+Ln(X(3.9),yc+m*15.2,X(14.4),yc+m*15.2,.2,'#555','1.4 .8')});
+      /* stub end Sch 10 wall thickness: dotted inner (bore) line of the barrel and lip */
+      [1,-1].forEach(m=>{s+=Ln(X(0),yc+m*(RP-swWallU),X(40),yc+m*(RP-swWallU),.25,'#111','1.2 .8')});
       /* rotation arrow (flange swivels freely on the stub end) */
       const GG='#111',y0=yc+37,P=q=>X(q[0]).toFixed(2)+','+(q[1]).toFixed(2);
       s+='<path d="M'+P([2.5,y0])+' Q'+P([10.9,y0+8])+' '+P([19.3,y0])+'" fill="none" stroke="'+GG+'" stroke-width=".35"/>'
@@ -1014,11 +1018,11 @@ function drawingSVG(g,idx,total){
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
   if(lined)s+=cal(14,86,['PTFE LINER FLARED','OVER SEALING FACE','THK: SEE SIZE TABLE'],xa-1.3,yc-9,'r');
-  if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xa+2,yc+19);
+  if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xa+2,yc+19);
   s+=calU(105+(xa-65),128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],(E1==='fx'?xa+25:E1==='tc'?xa+37:xa+52),yc+RO);
   if(lined)s+=calU(xm+25,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
   s+=calU(xa+dRb+rp*.5-7,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
-  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)'],xb-2,yc+19);
+  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xb-2,yc+19);
   else if(E2==='fx')s+=calU(xb-3,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
   else if(E2==='tc')s+=calU(xb-3,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
   else if(E2==='cam')s+=calU(xb-3,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4,yc+(camGeo((g.cam||[])[1]||'E').top?24:12));
@@ -2095,7 +2099,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v88-fl15';
+const APP_BUILD='v89-sch10';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
