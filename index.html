@@ -924,7 +924,7 @@ function drawingSVG(g,idx,total){
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
   /* BSP female end, from the owner's dimensioned sketch (mm): nut 40 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 10 (ring 50 -> 40). Drawing scale: ring R 19.6 = 25 mm */
-  const BK=RO/25,BN={nl:40*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*40/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=10*BK; /* nipple nose sits 10 mm inside the nut face */ BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
+  const BK=RO/25,BN={nl:40*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*40/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=10*BK; /* nipple nose sits 10 mm inside the nut face */ BN.cx1=BN.nl-BN.lip-2.7*BK;BN.cx0=BN.nx+13*BK; /* cone head 13 mm long, then plain collar up to the nut lip */
   const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=(E1==='cam'||E2==='cam')?96:88,rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
@@ -951,7 +951,8 @@ function drawingSVG(g,idx,total){
       [1,-1].forEach(m=>{let pts='';for(let t=.6;t<BN.nl-BN.lip-.6;t+=1.1){pts+=(pts?' ':'')+X(t).toFixed(2)+','+(yc+m*BN.ri).toFixed(2)+' '+X(t+.55).toFixed(2)+','+(yc+m*(BN.ri-1.5)).toFixed(2)}
         s+='<polyline points="'+pts+'" fill="none" stroke="#111" stroke-width=".25" stroke-linejoin="round"/>'});   /* female thread */
       const nip=m=>[[BN.nx,-BN.nose*m],[BN.cx0,-BN.rc*m],[BN.cx1,-BN.rc*m],[BN.cx1,-BN.rn*m],[BN.rb,-BN.rn*m],[BN.rb,-BN.bore*m],[BN.nx,-BN.bore*m]];
-      s+=P(nip(1),'url(#hat2)')+P(nip(-1),'url(#hat2)');
+      const NP=(pts,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="url(#hat2)" stroke="none"/>'+'<polyline points="'+[pts[6]].concat(pts.slice(0,5)).map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="none" stroke="#111" stroke-width=".45" stroke-linejoin="round"/>';
+      [1,-1].forEach(m=>{const pts=nip(m);s+=NP(pts.slice(0,6).concat([pts[6]]))+Ln(X(BN.nx),yc-m*BN.bore,X(BN.rb),yc-m*BN.bore,.3,'#111','1.6 .9')});   /* hole drawn as a dotted (hidden) line */
       s+=Ln(X(BN.nx),yc-BN.bore,X(BN.nx),yc+BN.bore,.2,'#111','1 .8');
     }
     const rb=ty==='sw'?RP:14.5;
@@ -2085,7 +2086,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v80-bspnose';
+const APP_BUILD='v81-bspdot';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
