@@ -209,13 +209,15 @@ function hyGeo(sa,sb,rows){
       dim.push(m(40))}
     else if(sh==='Nut'){ /* BSP female swivel hex nut over the neck, conical nipple nose, dotted hidden lines (same look as the SS hose BSP end) */
       const s=8.5,Y1=110-HXH/2,Y2=110+HXH/2,q=HXH/4;   /* hex 7 mm (sheet) bigger than the ferrule, gap to ferrule halved */
-      box(88+s,100,17-s,20,'#dde1e4');
+      const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||'');   /* Metric: 24 deg cone hidden inside the nut; BSP / UNF: conical nose shown in front of the nut */
+      box(88+s,100,17-s,20,'#dde1e4');if(!met)poly([[40+s,102],[50+s,97],[50+s,123],[40+s,118]],'#dde1e4');
       poly([[53+s,Y1],[85+s,Y1],[88+s,Y1+4],[88+s,Y2-4],[85+s,Y2],[53+s,Y2],[50+s,Y2-4],[50+s,Y1+4]],'#c9ced3');
       ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
-      {const D='1.6 1',x0=58.5+8,xc=x0+16,xk=xc+8;   /* nipple nose (cone, Metric 24 deg) sits INSIDE the nut: dotted hidden lines only */
+      if(met){{const D='1.6 1',x0=58.5+8,xc=x0+16,xk=xc+8;   /* nipple nose (cone, Metric 24 deg) sits INSIDE the nut: dotted hidden lines only */
        [-1,1].forEach(q=>{const c=110+q;L.push([m(x0),110+q*9,m(xc),110+q*12.5,'#111',D],[m(xc),110+q*12.5,m(xk),110+q*12.5,'#111',D],[m(xk),110+q*12.5,m(xk),110+q*8,'#111',D],[m(xk),110+q*8,m(105),110+q*8,'#111',D],[m(x0),110+q*5,m(105),110+q*5,'#111',D])});
        L.push([m(x0),101,m(x0),119,'#111',D])}
-      dim.push(m(50+s))}
+      }else L.push([m(40+s),105,m(105),105,'#111','1.6 1'],[m(40+s),115,m(105),115,'#111','1.6 1'],[m(50+s),102,m(88+s),102,'#111','1.6 1'],[m(50+s),118,m(88+s),118,'#111','1.6 1']);
+      dim.push(m(met?50+s:40+s))}
     else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
       poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
     else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;box(40+s,Y1,34,HXH);ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);box(74+s,98,6,24,'#dde1e4');box(80+s,100,9.5,20,'#dde1e4');dim.push(m(40+s))}}
@@ -247,7 +249,7 @@ function hyDrawingSVG(g,idx,total){
    const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[62,180,146]};
    [0,1].forEach(i=>{const sh=shp[i],t=tg[sh]||tg.Straight,gx=i?800-t[0]:t[0],px=X(gx),py=Y(t[1]),nm=endT(i?'B':'A').replace(/^END [AB]: /,''),lines=['END '+(i?'B':'A')+': '+nm];
      if(sh==='Flange')lines.push('STUB END SCH.10 - WALL THICKNESS DOTTED');
-     if(sh==='Nut')lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT, CONICAL NIPPLE NOSE INSIDE NUT');
+     if(sh==='Nut')lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
      s+=lab(px,py,i?px+8:Math.max(12,px-8),t[2],lines,i?'end':undefined)});
    const hn=[...new Set(rows.map(r=>String(r.x.hose||'').replace(/ (WRAP|SMOOTH)/,'').toUpperCase()))];
    s+=lab(X(400),Y(129),X(400)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
