@@ -188,6 +188,10 @@ function hyGroups(){
   Q.items.forEach((x,i)=>{if(x.kind!=='hyd'||!x.hose||!(x.a in h.fit)||!(x.b in h.fit)||!(x.len>0))return;let a=x.a,b=x.b;const rank=['Bend','Straight','Nut','Male','Flange'];if(rank.indexOf(hyShape(b))<rank.indexOf(hyShape(a)))[a,b]=[b,a];(G[hyShape(a)+'|'+hyShape(b)]=G[hyShape(a)+'|'+hyShape(b)]||[]).push({x,n:i+1,a,b})});
   return Object.entries(G);
 }
+/* nut hex size (SW, mm) for swivel female nuts: metric 24 deg cone (DIN 3861) by thread, BSP by size; unknown = no label */
+function hyAF(k){const m=String(k).match(/^(\w+) .*? (\S+) (?:Straight|Bend|Male)$/);if(!m)return 0;const z=m[2].split('x');
+  if(m[1]==='Metric')return{12:14,14:17,16:19,18:22,20:24,22:27,24:30,26:32,28:36,30:36,36:41,38:46,42:50,45:50,52:60}[parseFloat(z[1])]||0;
+  if(m[1]==='BSP')return{'1/4':19,'3/8':22,'1/2':27,'5/8':30,'3/4':32,'1':41,'1.1/4':50,'1.1/2':55,'2':70}[z[1]]||0;return 0}
 const HXH=44+7/.5125;   /* hex (across corners) = crimped ferrule dia 44 + 7 mm on the sheet */
 function hyGeo(sa,sb,rows){
   const endName=(side,sh)=>{const v=[...new Set(rows.map(r=>r[side]))];if(sh==='Flange')return v.length===1?v[0].replace('SS304 Flange','SS304 Swivel Flange').replace(/ Flange$/,'')+' on stub end':'Swivel flange Cl.150 on stub end, sizes in table';return v.length===1?hyFitName(v[0]):HY_NAME[sh]+' ('+[...new Set(v.map(k=>k.split(' ')[0]))].join(' / ')+', sizes in table)'};
@@ -195,7 +199,7 @@ function hyGeo(sa,sb,rows){
   for(const[sh,m]of[[sa,v=>v],[sb,v=>800-v]]){si++;
     const poly=(p,c)=>S.push([p.map(q=>[m(q[0]),q[1]]),c]),box=(x,y,w,h,c='#c9ced3')=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),ln=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111']);
     const lg=(a,b,c,d,col)=>L.push([m(a),b,m(c),d,col||'#777']);
-    poly([[105,91],[108,88],[167,88],[170,91],[170,129],[167,132],[108,132],[105,129]],'#c9ced3');[99,121].forEach(yy=>lg(108,yy,167,yy,'#444'));
+    poly([[105,91],[108,88],[167,88],[170,91],[170,129],[167,132],[108,132],[105,129]],'#c9ced3');[99,121].forEach(yy=>lg(108,yy,167,yy,'#2a2d33'));
     if(sh==='Flange'){ /* swivel (rotating) flange, loose on a lap-joint stub end welded to the nipple */
       box(50,58,13.5,104,'#c9ced4');[70,150].forEach(yy=>{lg(50,yy-7,63.5,yy-7);lg(50,yy+7,63.5,yy+7)});   /* flange 15 mm thick (was 20) */
       box(48,98,57,24,'#dde1e4');box(40,89,8,42,'#dde1e4');
@@ -205,47 +209,48 @@ function hyGeo(sa,sb,rows){
         lg(P[8][0],P[8][1],P[8][0]-1,P[8][1]-6,'#1a7f37');lg(P[8][0],P[8][1],P[8][0]-6,P[8][1]-2,'#1a7f37')}
       { /* stub end Sch 10 wall: dotted line along the bore side of the barrel */
         const nps=((rows[0]&&rows[0][si?'b':'a'])||'').match(/(\d+(?:\.\d+\/\d+|\/\d+)?)"/),W={'1/2':[21.3,2.11],'3/4':[26.7,2.11],'1':[33.4,2.77],'1.1/4':[42.2,2.77],'1.1/2':[48.3,2.77],'2':[60.3,2.77],'2.1/2':[73,3.05],'3':[88.9,3.05]}[nps&&nps[1]]||[26.7,2.11],w=Math.max(1.8,24*W[1]/W[0]);
-        L.push([m(40),98+w,m(105),98+w,'#111','1.8 1.2'],[m(40),122-w,m(105),122-w,'#111','1.8 1.2'])}
+        L.push([m(40),98+w,m(105),98+w,'#e9ecef','1.8 1.2'],[m(40),122-w,m(105),122-w,'#e9ecef','1.8 1.2'])}
       dim.push(m(40))}
     else if(sh==='Nut'){ /* BSP female swivel hex nut over the neck, conical nipple nose, dotted hidden lines (same look as the SS hose BSP end) */
       const s=8.5,Y1=110-HXH/2,Y2=110+HXH/2,q=HXH/4;   /* hex 7 mm (sheet) bigger than the ferrule, gap to ferrule halved */
       const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||'');   /* Metric: 24 deg cone hidden inside the nut; BSP / UNF: conical nose shown in front of the nut */
       box(88+s,100,17-s,20,'#dde1e4');if(!met)poly([[40+s,102],[50+s,97],[50+s,123],[40+s,118]],'#dde1e4');
       poly([[53+s,Y1],[85+s,Y1],[88+s,Y1+4],[88+s,Y2-4],[85+s,Y2],[53+s,Y2],[50+s,Y2-4],[50+s,Y1+4]],'#c9ced3');
-      box(50+s,110-q,38,2*q,'#b3b9c0');ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
+      box(50+s,110-q,38,2*q,'#4d525d');ln(50+s,110-q,88+s,110-q);ln(50+s,110+q,88+s,110+q);ln(53+s,Y1,53+s,Y2);ln(85+s,Y1,85+s,Y2);
       if(met){{const D='1.6 1',x0=58.5+8,xc=x0+16,xk=xc+8;   /* nipple nose (cone, Metric 24 deg) sits INSIDE the nut: dotted hidden lines only */
-       [-1,1].forEach(q=>{const c=110+q;L.push([m(x0),110+q*9,m(xc),110+q*12.5,'#111',D],[m(xc),110+q*12.5,m(xk),110+q*12.5,'#111',D],[m(xk),110+q*12.5,m(xk),110+q*8,'#111',D],[m(xk),110+q*8,m(105),110+q*8,'#111',D],[m(x0),110+q*5,m(105),110+q*5,'#111',D])});
-       L.push([m(x0),101,m(x0),119,'#111',D])}
-      }else L.push([m(40+s),105,m(105),105,'#111','1.6 1'],[m(40+s),115,m(105),115,'#111','1.6 1'],[m(50+s),102,m(88+s),102,'#111','1.6 1'],[m(50+s),118,m(88+s),118,'#111','1.6 1']);
+       [-1,1].forEach(q=>{const c=110+q;L.push([m(x0),110+q*9,m(xc),110+q*12.5,'#e9ecef',D],[m(xc),110+q*12.5,m(xk),110+q*12.5,'#e9ecef',D],[m(xk),110+q*12.5,m(xk),110+q*8,'#e9ecef',D],[m(xk),110+q*8,m(105),110+q*8,'#e9ecef',D],[m(x0),110+q*5,m(105),110+q*5,'#e9ecef',D])});
+       L.push([m(x0),101,m(x0),119,'#e9ecef',D])}
+      }else L.push([m(40+s),105,m(105),105,'#e9ecef','1.6 1'],[m(40+s),115,m(105),115,'#e9ecef','1.6 1'],[m(50+s),102,m(88+s),102,'#e9ecef','1.6 1'],[m(50+s),118,m(88+s),118,'#e9ecef','1.6 1']);
       dim.push(m(met?50+s:40+s))}
-    else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([88-39*Math.sin(g),136-39*Math.cos(g)]);n.push([88-13*Math.sin(g),136-13*Math.cos(g)])}
-      poly([[105,97],...o,[49,150],[75,150],...n.reverse(),[105,123]],'#dde1e4');ln(49,150,75,150);if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
-        const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||''),cxx=62,x0=cxx-HXH/2,x1=cxx+HXH/2,q=HXH/4,D='1.6 1';
-        box(53,150,18,8,'#dde1e4');
-        if(!met)poly([[cxx-13,192],[cxx+13,192],[cxx+8,200],[cxx-8,200]],'#dde1e4');
-        poly([[x0+4,158],[x1-4,158],[x1,162],[x1,188],[x1-4,192],[x0+4,192],[x0,188],[x0,162]],'#c9ced4');
-        box(cxx-q,158,2*q,34,'#b3b9c0');ln(cxx-q,158,cxx-q,192);ln(cxx+q,158,cxx+q,192);ln(x0,162,x1,162);ln(x0,188,x1,188);
-        const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111',D]);
-        [-1,1].forEach(z=>{dl(cxx+z*5,150,cxx+z*5,met?184:200);dl(cxx+z*8,158,cxx+z*8,192);if(met){dl(cxx+z*9,184,cxx+z*12.5,168);dl(cxx+z*12.5,168,cxx+z*12.5,160);dl(cxx+z*12.5,160,cxx+z*8,160)}});
-        if(met)dl(cxx-9,184,cxx+9,184);
-        dim.push(m(62))}}
-    else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);box(70+s,110-q,22,2*q,'#b3b9c0');ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;poly([[43+s,Y1],[71+s,Y1],[74+s,Y1+4],[74+s,Y1+HXH-4],[71+s,Y1+HXH],[43+s,Y1+HXH],[40+s,Y1+HXH-4],[40+s,Y1+4]],'#c9ced3');box(40+s,110-q,34,2*q,'#b3b9c0');ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);ln(43+s,Y1,43+s,Y1+HXH);ln(71+s,Y1,71+s,Y1+HXH);box(74+s,102,15.5,16,'#dde1e4');dim.push(m(40+s))}}
+    else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([89-54*Math.sin(g),152-54*Math.cos(g)]);n.push([89-30*Math.sin(g),152-30*Math.cos(g)])}
+      poly([[105,98],...o,[35,158],[59,158],...n.reverse(),[105,122]],'#dde1e4');ln(35,158,59,158);
+      if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(31,158,32,30);ln(39,158,39,188);ln(55,158,55,188);dim.push(m(47))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
+        const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||''),cxx=47,x0=cxx-HXH/2,x1=cxx+HXH/2,q=HXH/4,D='1.6 1',nt=164,nb=201;
+        box(cxx-8,158,16,6,'#dde1e4');
+        if(!met)poly([[cxx-13,nb],[cxx+13,nb],[cxx+8,nb+8],[cxx-8,nb+8]],'#dde1e4');
+        poly([[x0+4,nt],[x1-4,nt],[x1,nt+4],[x1,nb-4],[x1-4,nb],[x0+4,nb],[x0,nb-4],[x0,nt+4]],'#c9ced4');
+        box(cxx-q,nt,2*q,nb-nt,'#4d525d');ln(cxx-q,nt,cxx-q,nb);ln(cxx+q,nt,cxx+q,nb);ln(x0,nt+4,x1,nt+4);ln(x0,nb-4,x1,nb-4);
+        const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#e9ecef',D]);
+        [-1,1].forEach(z=>{dl(cxx+z*5,158,cxx+z*5,met?nb-8:nb+8);dl(cxx+z*8,nt,cxx+z*8,nb);if(met){dl(cxx+z*9,nb-8,cxx+z*12.5,nt+10);dl(cxx+z*12.5,nt+10,cxx+z*12.5,nt+2);dl(cxx+z*12.5,nt+2,cxx+z*8,nt+2)}});
+        if(met)dl(cxx-9,nb-8,cxx+9,nb-8);
+        dim.push(m(47))}}
+    else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);box(70+s,110-q,22,2*q,'#4d525d');ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;poly([[43+s,Y1],[71+s,Y1],[74+s,Y1+4],[74+s,Y1+HXH-4],[71+s,Y1+HXH],[43+s,Y1+HXH],[40+s,Y1+HXH-4],[40+s,Y1+4]],'#c9ced3');box(40+s,110-q,34,2*q,'#4d525d');ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);ln(43+s,Y1,43+s,Y1+HXH);ln(71+s,Y1,71+s,Y1+HXH);box(74+s,102,15.5,16,'#dde1e4');dim.push(m(40+s))}}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
   }
   S.push([[[170,91],[394,91],[382,129],[170,129]],'#151515'],[[[418,91],[630,91],[630,129],[406,129]],'#151515']);   /* hose with a centre break (long hose shown shortened) */
   const[p,q]=dim,red='#d22';L.push([p,35,p,95,red],[q,35,q,95,red],[p,45,q,45,red]);
   for(const[x,d]of[[p,1],[q,-1]])L.push([x,45,x+d*14,40,red],[x,45,x+d*14,50,red]);
   for(let x=20;x<780;x+=24)L.push([x,110,x+14,110,'#888']);T.push([310,35,'Hose Assembly Length (L)']);
-  return{S,L,T};
+  return{S,L,T,dim};
 }
 const HY_COLS=['Item','Hose','L','End A','End B','Qty','WP (bar)'];
 /* working pressure (bar) from the Indo-Maksson catalogue (indomaksson.com), as published; a value typed in the item wins */
 function hyWp(it){if(it.wp)return it.wp;const t=hy().wp;if(!t||!it.ht||/steam|trolley/i.test(it.ht))return '';const s=(String(it.ht).match(/\b(R1|R2|R4|R5|R6|4SP\/4SH)\b/)||[])[1];const pk=/^Parker/i.test(it.ht)&&s&&t['Parker '+s]?t['Parker '+s]:(s&&t[s]);const v=pk?pk[it.hs]:null;return v?String(v):''}
 const hyRow=r=>[r.n,r.x.desc||r.x.hose.replace(/ (WRAP|SMOOTH)/,''),fmtLen(r.x),r.a,r.b,r.x.qty,hyWp(r.x)||'-'];
 function hyDrawingSVG(g,idx,total){
-  const[k,rows]=g;const{S,L,T}=hyGeo(...k.split('|'),rows);const co=CFG.co;
+  const[k,rows]=g;const{S,L,T,dim}=hyGeo(...k.split('|'),rows);const co=CFG.co;
   const tx=(x,y,s,sz,anc,wt)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'"'+(anc?' text-anchor="'+anc+'"':'')+(wt?' font-weight="'+wt+'"':'')+'>'+esc(s)+'</text>';
-  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><defs><linearGradient id="hyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ea"/><stop offset=".35" stop-color="#bcc2c9"/><stop offset="1" stop-color="#858b94"/></linearGradient><linearGradient id="hyV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4e7ea"/><stop offset=".35" stop-color="#bcc2c9"/><stop offset="1" stop-color="#858b94"/></linearGradient><linearGradient id="hyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f2"/><stop offset=".5" stop-color="#cfd4d9"/><stop offset="1" stop-color="#a4aab2"/></linearGradient></defs><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Liberation Sans, Arial, Helvetica, sans-serif" fill="#111"><rect x="0" y="0" width="420" height="297" fill="#fff"/><defs><linearGradient id="hyM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7adb8"/><stop offset=".25" stop-color="#7d838f"/><stop offset=".6" stop-color="#5a606c"/><stop offset="1" stop-color="#6e7480"/></linearGradient><linearGradient id="hyV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a7adb8"/><stop offset=".45" stop-color="#6d737f"/><stop offset="1" stop-color="#8b919c"/></linearGradient><linearGradient id="hyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa0ab"/><stop offset=".5" stop-color="#737985"/><stop offset="1" stop-color="#868c97"/></linearGradient></defs><rect x="5" y="5" width="410" height="287" fill="none" stroke="#1F3A5F" stroke-width="1.4"/><rect x="7" y="7" width="406" height="283" fill="none" stroke="#2E86C1" stroke-width=".35"/><rect x="5" y="5" width="410" height="2.2" fill="#1F3A5F"/>';
   s+=tx(15,18,'HYDRAULIC HOSE ASSEMBLY',3.6,0,700)+tx(15,24,'DRAWING AND DATA SHEET',3,0);
   s+='<rect x="150" y="9" width="120" height="14" fill="none" stroke="#B03A2E" stroke-width=".6"/>'+tx(210,19.2,'PRELIMINARY DRAWING',5.2,'middle');
   const kc=c=>c==='#d22'||c==='#1a7f37'?'#111':c;   /* AutoCAD style: black dimensions and arrows */
@@ -255,11 +260,24 @@ function hyDrawingSVG(g,idx,total){
   {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
    const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
    const lab=(px,py,x,y,lines,anc)=>{const up=y<py,lx=anc==='end'?x-6:x+6,ly=up?y+(lines.length-1)*3.1+1.2:y-2.8;return lines.map((l,i)=>'<text x="'+x.toFixed(2)+'" y="'+(y+i*3.1).toFixed(2)+'" font-size="2.4"'+(anc?' text-anchor="'+anc+'"':'')+'>'+esc(l)+'</text>').join('')+'<line x1="'+lx.toFixed(2)+'" y1="'+ly.toFixed(2)+'" x2="'+px.toFixed(2)+'" y2="'+py.toFixed(2)+'" stroke="#111" stroke-width=".2"/>'+aro(px,py,lx,ly)};
-   const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[62,200,151]};
+   const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[47,201,150]};
    [0,1].forEach(i=>{const sh=shp[i],t=tg[sh]||tg.Straight,gx=i?800-t[0]:t[0],px=X(gx),py=Y(t[1]),nm=endT(i?'B':'A').replace(/^END [AB]: /,''),lines=['END '+(i?'B':'A')+': '+nm];
      if(sh==='Flange')lines.push('STUB END SCH.10 - WALL THICKNESS DOTTED');
      if(sh==='Nut'||(sh==='Bend'&&!/\bmale\b|100mm/i.test(rows[0][i?'b':'a']||'')))lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
      s+=lab(px,py,i?px+8:Math.max(12,px-8),t[2],lines,i?'end':undefined)});
+   /* reference-style dimensions (set-back, drop, fitting length) and SW (hex size) labels; hex size from the standard nut table, shown only when known */
+   [0,1].forEach(i=>{const sh=shp[i],key=rows[0][i?'b':'a']||'',af=hyAF(key);if(!af||!/^(Nut|Straight|Bend)$/.test(sh)||(sh==='Bend'&&/\bmale\b|100mm/i.test(key)))return;
+     const sc=1.1547*af/HXH,tp=v=>i?800-v:v,gp=dim[i],face=tp(105),Xg=X(gp),Xf=X(face),yd=Y(70),dl=(x1,y1,x2,y2)=>'<line x1="'+x1.toFixed(2)+'" y1="'+y1.toFixed(2)+'" x2="'+x2.toFixed(2)+'" y2="'+y2.toFixed(2)+'" stroke="#111" stroke-width=".2"/>';
+     const v1=Math.round(Math.abs(face-gp)*sc);
+     s+=dl(Xf,Y(84),Xf,Y(62))+dl(Xg,yd,Xf,yd)+aro(Xg,yd,Xf,yd)+aro(Xf,yd,Xg,yd)+'<text x="'+((Xg+Xf)/2).toFixed(2)+'" y="'+(yd-1.1).toFixed(2)+'" font-size="2.6" text-anchor="middle">'+v1+'</text>';
+     let cx,cy,tx0,ty0,anc;
+     if(sh==='Bend'){const v2=Math.round(91*sc),xv=X(i?718:12),ya=Y(110),yb=Y(201);
+       s+=dl(X(i?726:8),ya,X(i?710:24),ya)+dl(X(i?724:8),yb,X(i?712:16),yb)+dl(xv,ya,xv,yb)+aro(xv,ya,xv,yb)+aro(xv,yb,xv,ya)+'<text transform="translate('+(xv-1.2).toFixed(2)+','+((ya+yb)/2).toFixed(2)+') rotate(-90)" font-size="2.6" text-anchor="middle">'+v2+'</text>';
+       cx=X(tp(47+HXH/2-2));cy=Y(201);tx0=X(tp(84));ty0=Y(207);anc=i?'end':undefined}
+     else{const fc=sh==='Straight'?58.5:61.5;cx=X(tp(fc));cy=Y(110+HXH/2);tx0=X(tp(fc-(sh==='Straight'?8:11)));ty0=Y(152);anc=i?undefined:'end'}
+     const tl=(anc==='end')?tx0+0:tx0;
+     s+='<text x="'+tx0.toFixed(2)+'" y="'+ty0.toFixed(2)+'" font-size="2.6"'+(anc?' text-anchor="'+anc+'"':'')+'>SW '+af+'</text>'+
+       dl(anc==='end'?tx0-9.5:tx0,ty0+.8,anc==='end'?tx0:tx0+9.5,ty0+.8)+dl(anc==='end'?tx0+.5:tx0-.5,ty0-1.2,cx,cy)+aro(cx,cy,anc==='end'?tx0+.5:tx0-.5,ty0-1.2)});
    const hn=[...new Set(rows.map(r=>String(r.x.hose||'').replace(/ (WRAP|SMOOTH)/,'').toUpperCase()))];
    s+=lab(X(300),Y(129),X(300)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
    s+=lab(X(135),Y(88),X(135)-4,76,['CRIMPED FERRULE'],undefined)+lab(X(665),Y(88),X(665)+4,76,['CRIMPED FERRULE'],'end');
