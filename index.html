@@ -923,11 +923,13 @@ function drawingSVG(g,idx,total){
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
+  /* BSP female end, from the owner's dimensioned sketch (mm): nut 30 long, nut wall 5, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 4 (ring 50 -> 46). Drawing scale: ring R 19.6 = 25 mm */
+  const BK=RO/25,BN={nl:30*BK,wall:5*BK,lip:4*BK,gap:15*BK,rn:RO*46/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=3;BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
   const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=(E1==='cam'||E2==='cam')?96:88,rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d,rc=(d1,d2,r,fill,w,c)=>Rc(Math.min(X(d1),X(d2)),yc-r,Math.abs(X(d2)-X(d1)),2*r,fill,w,c);
-    const tyc=(sg>0?E1:E2),cEnd=tyc==='fx'?38:tyc==='tc'?50:tyc==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
+    const tyc=(sg>0?E1:E2),cEnd=tyc==='fx'?38:tyc==='tc'?50:tyc==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:tyc==='bsp'?BN.rb+24:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
     s+=rc(dRb,lined?dRe:dB,RR,'#fff',.35);                                // corrugated tube (root)
     for(let k=0;k<nRib;k++){const d1=dRb+k*rp+.7,xx=Math.min(X(d1),X(d1+2.8));                 // exposed corrugation ribs
       s+='<rect x="'+xx+'" y="'+(yc-RC)+'" width="2.8" height="'+2*RC+'" rx="1.35" fill="#fff" stroke="#111" stroke-width=".4"/>'+Ln(X(d1+.8),yc-RC+1.6,X(d1+.8),yc+RC-1.6,.12,'#999')}
@@ -942,16 +944,15 @@ function drawingSVG(g,idx,total){
     const ty=sg>0?E1:E2;const plain=ty==='fx';const thr=ty==='bsp'||ty==='oth';
     if(ty!=='bsp'&&ty!=='sw'&&ty!=='fx'&&ty!=='tc'&&ty!=='cam')s+=R(0,40,yc-14.5,yc+14.5,'#fff',.35);            // fixed-flange neck / threaded barrel
     if(plain){s+=R(0,12,yc-32,yc+32,'url(#hat)',.45);s+=Ln(X(0),yc-24,X(12),yc-24,.2,'#c00','2 1')+Ln(X(0),yc+24,X(12),yc+24,.2,'#c00','2 1')}
-    if(ty==='bsp'){ /* full section like a hose data sheet: hatched swivel nut with thread band, hatched weld nipple, ferrule, braid */
-      const NL=30,PL=RO*46/50+3; /* hex nut is bigger than the nipple body (nipple = ring OD - 4 mm) */const P=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.45)+'" stroke-linejoin="round"/>';
-      const wall=m=>[[0,-(PL-4)*m],[1.2,-(PL-1)*m],[4,-PL*m],[NL,-PL*m],[NL,-9*m],[20,-9*m],[20,-11*m],[0,-11*m]];
+    if(ty==='bsp'){ /* full section from the owner's sketch: hatched swivel nut (5 mm wall, internal thread, 4 mm lip), hatched weld nipple (cone head, collar, neck 15 mm bare, neck OD = ring OD - 4 mm) welded to the braid ring face */
+      const P=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.45)+'" stroke-linejoin="round"/>';
+      const wall=m=>[[0,-(BN.ri+BN.wall*.5)*m],[1.6,-BN.ro*m],[BN.nl,-BN.ro*m],[BN.nl,-BN.rl*m],[BN.nl-BN.lip,-BN.rl*m],[BN.nl-BN.lip,-BN.ri*m],[0,-BN.ri*m]];
       s+=P(wall(1),'url(#hat)')+P(wall(-1),'url(#hat)');
-      for(let t=1.4;t<19.5;t+=1.15){s+=Ln(X(t),yc-11,X(t),yc-9.4,.16)+Ln(X(t),yc+11,X(t),yc+9.4,.16)}   /* female thread */
-      s+=Ln(X(0.6),yc-9.4,X(19.6),yc-9.4,.18)+Ln(X(0.6),yc+9.4,X(19.6),yc+9.4,.18);
-      const NPR=RO*46/50; /* weld-nipple body OD = braid ring OD - 4 mm (ring 50 -> nipple 46) so the weld at the ring face lands on the nipple; BSP female end only */
-      const nipW=m=>[[3,-5.4*m],[13,-7.4*m],[13,-10.4*m],[20,-10.4*m],[20,-8.4*m],[30,-8.4*m],[30,-NPR*m],[40,-NPR*m],[40,-3.8*m],[3,-3.8*m]];
-      s+=P(nipW(1),'url(#hat2)')+P(nipW(-1),'url(#hat2)');
-      s+=Ln(X(3),yc-3.8,X(3),yc+3.8,.2,'#111','1 .8');
+      [1,-1].forEach(m=>{let pts='';for(let t=.6;t<BN.nl-BN.lip-.6;t+=1.1){pts+=(pts?' ':'')+X(t).toFixed(2)+','+(yc+m*BN.ri).toFixed(2)+' '+X(t+.55).toFixed(2)+','+(yc+m*(BN.ri-1.5)).toFixed(2)}
+        s+='<polyline points="'+pts+'" fill="none" stroke="#111" stroke-width=".25" stroke-linejoin="round"/>'});   /* female thread */
+      const nip=m=>[[BN.nx,-BN.nose*m],[BN.cx0,-BN.rc*m],[BN.cx1,-BN.rc*m],[BN.cx1,-BN.rn*m],[BN.rb,-BN.rn*m],[BN.rb,-BN.bore*m],[BN.nx,-BN.bore*m]];
+      s+=P(nip(1),'url(#hat2)')+P(nip(-1),'url(#hat2)');
+      s+=Ln(X(BN.nx),yc-BN.bore,X(BN.nx),yc+BN.bore,.2,'#111','1 .8');
     }
     const rb=ty==='sw'?RP:14.5;
     const Pd=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.4)+'" stroke-linejoin="round"/>';
@@ -972,7 +973,7 @@ function drawingSVG(g,idx,total){
           +Ln(X(cg.Lb),yc-nr,X(cg.Lb),yc+nr,.2,'#777','1 .7');for(let t=cg.Lb-3.2;t<cg.Lb;t+=1.1)s+=Ln(X(t),yc-nr,X(t),yc-nr+1.2,.15)+Ln(X(t),yc+nr,X(t),yc+nr-1.2,.15)}
       s+=Ln(X(0),yc,X(cg.E),yc,.2,'#c00','6 1.5 1.2 1.5');
     }
-    s+=R(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:64,yc-RO,yc+RO,'#fff',.45);
+    s+=R(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E:ty==='bsp'?BN.rb:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:ty==='bsp'?BN.rb+24:64,yc-RO,yc+RO,'#fff',.45);
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
       s+=R(2.5,40,yc-RP,yc+RP,'#fff',.45)+R(0,2.5,yc-19,yc+19,'#fff',.45);
@@ -988,10 +989,10 @@ function drawingSVG(g,idx,total){
         +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){const wr=RO*46/50,wl=RO-wr;s+=Pd([[40,-wr],[40,-wr-wl],[36.4,-wr]],'#111',.2)+Pd([[40,wr],[40,wr+wl],[36.4,wr]],'#111',.2)}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){const wr=BN.rn,wl=RO-wr,b=BN.rb;s+=Pd([[b,-wr],[b,-wr-wl],[b-3.6,-wr]],'#111',.2)+Pd([[b,wr],[b,wr+wl],[b-3.6,wr]],'#111',.2)}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
-  const G='#1c7a4a',PLn=RO*46/50+3-.8;
+  const G='#1c7a4a',PLn=BN.ro-2;
   const co_=(x,y,lines,tx,ty,anc)=>lines.map((l,i)=>T(x,y+i*3.3,l,2.5,anc||'start')).join('')+Ln(tx,ty,anc==='end'?x+0.5:x+Math.min(34,Math.max(...lines.map(l=>l.length))*1.3)/2,y+lines.length*3.3-2.2,.2);
   const cal=(x,y,lines,tx,ty,side)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(side==='r'?Ln(x+w+1,y+(lines.length-1)*3.2-.8,tx,ty,.2):Ln(x+w/2,y+(lines.length-1)*3.2+1.2,tx,ty,.2))+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(x+w/2,y-2.6,tx,ty,.2)+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
@@ -1002,7 +1003,7 @@ function drawingSVG(g,idx,total){
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
   else if(E1==='tc')s+=cal(14,48,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE','SEE SIZE TABLE','MATL: '+ml],xa+2.5,yc-24,'r');
   else if(E1==='cam')s+=cal(14,48,camCall(0),xa+camGeo((g.cam||[])[0]||'C').L*.4,yc-(camGeo((g.cam||[])[0]||'C').top?24:12),'r');
-  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-PLn,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+35,yc+12)}
+  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-PLn,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+27,yc+12)}
   else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8,yc-14.5,'r');
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
@@ -2084,7 +2085,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v76-bspnip';
+const APP_BUILD='v77-bspsk';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
