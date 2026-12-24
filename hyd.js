@@ -219,7 +219,16 @@ function hyGeo(sa,sb,rows){
       }else L.push([m(40+s),105,m(105),105,'#111','1.6 1'],[m(40+s),115,m(105),115,'#111','1.6 1'],[m(50+s),102,m(88+s),102,'#111','1.6 1'],[m(50+s),118,m(88+s),118,'#111','1.6 1']);
       dim.push(m(met?50+s:40+s))}
     else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([85-32*Math.sin(g),134-32*Math.cos(g)]);n.push([85-14*Math.sin(g),134-14*Math.cos(g)])}
-      poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}
+      poly([[105,102],...o,[53,150],[71,150],...n.reverse(),[105,120]],'#dde1e4');if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(42,150,40,30);ln(52,150,52,180);ln(72,150,72,180);dim.push(m(62))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
+        const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||''),cxx=62,x0=cxx-HXH/2,x1=cxx+HXH/2,q=HXH/4,D='1.6 1';
+        box(53,150,18,8,'#dde1e4');
+        if(!met)poly([[cxx-13,192],[cxx+13,192],[cxx+8,200],[cxx-8,200]],'#dde1e4');
+        poly([[x0+4,158],[x1-4,158],[x1,162],[x1,188],[x1-4,192],[x0+4,192],[x0,188],[x0,162]],'#c9ced3');
+        ln(cxx-q,158,cxx-q,192);ln(cxx+q,158,cxx+q,192);ln(x0,162,x1,162);ln(x0,188,x1,188);
+        const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#111',D]);
+        [-1,1].forEach(z=>{dl(cxx+z*5,150,cxx+z*5,met?184:200);dl(cxx+z*8,158,cxx+z*8,192);if(met){dl(cxx+z*9,184,cxx+z*12.5,168);dl(cxx+z*12.5,168,cxx+z*12.5,160);dl(cxx+z*12.5,160,cxx+z*8,160)}});
+        if(met)dl(cxx-9,184,cxx+9,184);
+        dim.push(m(62))}}
     else{const Y1=110-HXH/2,q=HXH/4;if(sh==='Male'){const s=6.5;box(40+s,98,30,24,'#dde1e4');for(let x=44;x<70;x+=5)ln(x+s,98,x-3+s,122);box(70+s,Y1,22,HXH);ln(70+s,110-q,92+s,110-q);ln(70+s,110+q,92+s,110+q);box(92+s,100,13-s,20,'#dde1e4');dim.push(m(40+s))}else{const s=15.5;box(40+s,Y1,34,HXH);ln(40+s,110-q,74+s,110-q);ln(40+s,110+q,74+s,110+q);box(74+s,98,6,24,'#dde1e4');box(80+s,100,9.5,20,'#dde1e4');dim.push(m(40+s))}}
     T.push([m(0)?430:20,205,(m(0)?'END B: '+endName('b',sh):'END A: '+endName('a',sh))]);
   }
@@ -246,10 +255,10 @@ function hyDrawingSVG(g,idx,total){
   {const X=v=>10+.5125*v,Y=v=>40+.5125*v,endT=ab=>((T.find(a=>a[2].indexOf('END '+ab+': ')===0)||[0,0,''])[2]),shp=k.split('|');
    const aro=(px,py,qx,qy)=>{const a=Math.atan2(py-qy,px-qx),l=2.2,w=.45,bx=px-l*Math.cos(a),by=py-l*Math.sin(a);return '<polygon points="'+px.toFixed(2)+','+py.toFixed(2)+' '+(bx-w*Math.sin(a)).toFixed(2)+','+(by+w*Math.cos(a)).toFixed(2)+' '+(bx+w*Math.sin(a)).toFixed(2)+','+(by-w*Math.cos(a)).toFixed(2)+'" fill="#111"/>'};
    const lab=(px,py,x,y,lines,anc)=>{const up=y<py,lx=anc==='end'?x-6:x+6,ly=up?y+(lines.length-1)*3.1+1.2:y-2.8;return lines.map((l,i)=>'<text x="'+x.toFixed(2)+'" y="'+(y+i*3.1).toFixed(2)+'" font-size="2.4"'+(anc?' text-anchor="'+anc+'"':'')+'>'+esc(l)+'</text>').join('')+'<line x1="'+lx.toFixed(2)+'" y1="'+ly.toFixed(2)+'" x2="'+px.toFixed(2)+'" y2="'+py.toFixed(2)+'" stroke="#111" stroke-width=".2"/>'+aro(px,py,lx,ly)};
-   const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[62,180,146]};
+   const tg={Nut:[77.5,139,124],Flange:[90,122,132],Straight:[72.5,139,124],Male:[87.5,139,124],Bend:[62,200,151]};
    [0,1].forEach(i=>{const sh=shp[i],t=tg[sh]||tg.Straight,gx=i?800-t[0]:t[0],px=X(gx),py=Y(t[1]),nm=endT(i?'B':'A').replace(/^END [AB]: /,''),lines=['END '+(i?'B':'A')+': '+nm];
      if(sh==='Flange')lines.push('STUB END SCH.10 - WALL THICKNESS DOTTED');
-     if(sh==='Nut')lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
+     if(sh==='Nut'||(sh==='Bend'&&!/\bmale\b|100mm/i.test(rows[0][i?'b':'a']||'')))lines.push(/metric/i.test(rows[0][i?'b':'a']||'')?'SWIVEL HEX NUT, NIPPLE 24 DEG CONE INSIDE NUT':'SWIVEL HEX NUT + CONICAL NIPPLE NOSE');
      s+=lab(px,py,i?px+8:Math.max(12,px-8),t[2],lines,i?'end':undefined)});
    const hn=[...new Set(rows.map(r=>String(r.x.hose||'').replace(/ (WRAP|SMOOTH)/,'').toUpperCase()))];
    s+=lab(X(400),Y(129),X(400)-14,124,[hn.length===1?hn[0]:'HYDRAULIC HOSE (SEE TABLE)'],undefined);
