@@ -923,8 +923,8 @@ function drawingSVG(g,idx,total){
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
-  /* BSP female end, from the owner's dimensioned sketch (mm): nut 30 long, nut wall 5, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 4 (ring 50 -> 46). Drawing scale: ring R 19.6 = 25 mm */
-  const BK=RO/25,BN={nl:30*BK,wall:5*BK,lip:4*BK,gap:15*BK,rn:RO*46/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=3;BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
+  /* BSP female end, from the owner's dimensioned sketch (mm): nut 30 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 8 (ring 50 -> 42). Drawing scale: ring R 19.6 = 25 mm */
+  const BK=RO/25,BN={nl:30*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*42/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=3;BN.cx0=BN.nl-BN.lip-2.7*BK-5*BK;BN.cx1=BN.cx0+5*BK;
   const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=(E1==='cam'||E2==='cam')?96:88,rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
@@ -989,7 +989,7 @@ function drawingSVG(g,idx,total){
         +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){const wr=BN.rn,wl=RO-wr,b=BN.rb;s+=Pd([[b,-wr],[b,-wr-wl],[b-3.6,-wr]],'#111',.2)+Pd([[b,wr],[b,wr+wl],[b-3.6,wr]],'#111',.2)}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){const wr=BN.rn,wl=RO-wr,b=BN.rb,lg=wl*1.1;s+=Pd([[b,-wr],[b,-wr-wl],[b-lg,-wr]],'#111',.2)+Pd([[b,wr],[b,wr+wl],[b-lg,wr]],'#111',.2)}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
   const G='#1c7a4a',PLn=BN.ro-2;
@@ -2085,7 +2085,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v77-bspsk';
+const APP_BUILD='v78-bsp42';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
