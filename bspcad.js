@@ -79,11 +79,14 @@ function bspCadSVG(g,o){
   /* ---- ASSEMBLY ---- */
   s+=body(yB)+end(xL,1,yB,true)+end(xR,-1,yB,true)+centre(yB);
   const nutTop=yB-D.ac*S/2,X0=d=>xL+d*S,b0=12;
-  s+=leader(XL(D.ct+D.nl*.7),nutTop+1.2,tx0,yB-28,'PART-2: SWIVEL HEX NUT '+D.thread+' BSPP (F) - '+o.bmN);
-  s+=leader(X0(D.ct*.5),yB-((D.bore/2+(D.collar/2-D.bore/2)*.4)+D.collar/2)/2*S,tx0,yB-40,'WELD NIPPLE (CONICAL NOSE) - '+o.bmN);
-  s+=leader(XL((D.ct+D.nl+D.cham+D.tot)/2),yB-D.ring*S/2,tx0,yB-20,'BRAID RING - '+o.ml+' (TIG WELDED)');
-  s+=leader(XL(D.tot)+10,yB-D.braid*S/2,tx0,yB-14,o.ml+' WIRE BRAID (SINGLE / DOUBLE - SEE SCHEDULE)');
-  s+=leader(xm+20,yB-D.braid*S/2+1,xm+34,yB-24,'CORRUGATED HOSE - '+o.ml);
+  const nT=yB-D.ac*S/2,hT=yB-D.braid*S/2,rT=yB-D.ring*S/2;
+  /* short labels placed close to the part they name, small arrow leaders */
+  const sl=(px,py,tx1,ty,txt)=>ln(px,py,tx1,ty+.6,.18)+arr(px,py,Math.atan2(py-ty-.6,px-tx1)*180/Math.PI)+tx(tx1,ty,txt,2.6,'start');
+  s+=sl(X0(D.ct*.5),yB-((D.bore/2+(D.collar/2-D.bore/2)*.4)+D.collar/2)/2*S,xL-12,nT-17,'WELD NIPPLE (CONICAL NOSE) - '+o.bmN);
+  s+=sl(X0(D.ct+D.nl*.6),nT+.6,xL+26,nT-9,'PART-2: SWIVEL HEX NUT '+D.thread+' BSPP (F) - '+o.bmN);
+  s+=sl(XL((D.ct+D.nl+D.cham+D.tot)/2),rT,xL+D.tot*S*.55,rT-6,'BRAID RING - '+o.ml);
+  s+=sl(XL(D.tot)+30,hT,XL(D.tot)+34,hT-9,o.ml+' WIRE BRAID');
+  s+=sl(xm+22,yB-D.braid*S/2+1,xm+25,hT-9,'CORRUGATED HOSE - '+o.ml);
   {const yd=yB+D.ac*S/2+8;s+=ln(xL,yB+D.collar*S/2+.8,xL,yd+1.4,.15)+ln(xR,yB+D.collar*S/2+.8,xR,yd+1.4,.15)+dimH(yd,xL,xR,hl?'L = '+hl+' (OAL)':'L (OAL) - SEE HOSE SCHEDULE');}
   s+=tx(xm,yB+D.ac*S/2+17,'ASSEMBLY',3.6,'middle',0,700)+ln(xm-10.5,yB+D.ac*S/2+18.1,xm+10.5,yB+D.ac*S/2+18.1,.3);
   s+=tx(xL-5,yB+D.ac*S/2+17,'ALL DIMENSIONS IN mm',2.2,'start');
