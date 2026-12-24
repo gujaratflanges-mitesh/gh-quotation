@@ -943,12 +943,13 @@ function drawingSVG(g,idx,total){
     if(ty!=='bsp'&&ty!=='sw'&&ty!=='fx'&&ty!=='tc'&&ty!=='cam')s+=R(0,40,yc-14.5,yc+14.5,'#fff',.35);            // fixed-flange neck / threaded barrel
     if(plain){s+=R(0,12,yc-32,yc+32,'url(#hat)',.45);s+=Ln(X(0),yc-24,X(12),yc-24,.2,'#c00','2 1')+Ln(X(0),yc+24,X(12),yc+24,.2,'#c00','2 1')}
     if(ty==='bsp'){ /* full section like a hose data sheet: hatched swivel nut with thread band, hatched weld nipple, ferrule, braid */
-      const NL=30,PL=19;const P=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.45)+'" stroke-linejoin="round"/>';
-      const wall=m=>[[0,-15*m],[1.2,-18*m],[4,-PL*m],[NL,-PL*m],[NL,-9*m],[20,-9*m],[20,-11*m],[0,-11*m]];
+      const NL=30,PL=RO*46/50+3; /* hex nut is bigger than the nipple body (nipple = ring OD - 4 mm) */const P=(pts,fill,w)=>'<polygon points="'+pts.map(q=>X(q[0]).toFixed(2)+','+(yc+q[1]).toFixed(2)).join(' ')+'" fill="'+fill+'" stroke="#111" stroke-width="'+(w||.45)+'" stroke-linejoin="round"/>';
+      const wall=m=>[[0,-(PL-4)*m],[1.2,-(PL-1)*m],[4,-PL*m],[NL,-PL*m],[NL,-9*m],[20,-9*m],[20,-11*m],[0,-11*m]];
       s+=P(wall(1),'url(#hat)')+P(wall(-1),'url(#hat)');
       for(let t=1.4;t<19.5;t+=1.15){s+=Ln(X(t),yc-11,X(t),yc-9.4,.16)+Ln(X(t),yc+11,X(t),yc+9.4,.16)}   /* female thread */
       s+=Ln(X(0.6),yc-9.4,X(19.6),yc-9.4,.18)+Ln(X(0.6),yc+9.4,X(19.6),yc+9.4,.18);
-      const nipW=m=>[[3,-5.4*m],[13,-7.4*m],[13,-10.4*m],[20,-10.4*m],[20,-8.4*m],[40,-8.4*m],[40,-3.8*m],[3,-3.8*m]];
+      const NPR=RO*46/50; /* weld-nipple body OD = braid ring OD - 4 mm (ring 50 -> nipple 46) so the weld at the ring face lands on the nipple; BSP female end only */
+      const nipW=m=>[[3,-5.4*m],[13,-7.4*m],[13,-10.4*m],[20,-10.4*m],[20,-8.4*m],[30,-8.4*m],[30,-NPR*m],[40,-NPR*m],[40,-3.8*m],[3,-3.8*m]];
       s+=P(nipW(1),'url(#hat2)')+P(nipW(-1),'url(#hat2)');
       s+=Ln(X(3),yc-3.8,X(3),yc+3.8,.2,'#111','1 .8');
     }
@@ -987,10 +988,10 @@ function drawingSVG(g,idx,total){
         +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
     }
     /* weld between collar and barrel */
-    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){const wr=RO*46/50,wl=RO-wr;s+=Pd([[40,-wr],[40,-wr-wl],[36.4,-wr]],'#111',.2)+Pd([[40,wr],[40,wr+wl],[36.4,wr]],'#111',.2)}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
   });
   // callouts
-  const G='#1c7a4a';
+  const G='#1c7a4a',PLn=RO*46/50+3-.8;
   const co_=(x,y,lines,tx,ty,anc)=>lines.map((l,i)=>T(x,y+i*3.3,l,2.5,anc||'start')).join('')+Ln(tx,ty,anc==='end'?x+0.5:x+Math.min(34,Math.max(...lines.map(l=>l.length))*1.3)/2,y+lines.length*3.3-2.2,.2);
   const cal=(x,y,lines,tx,ty,side)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+(side==='r'?Ln(x+w+1,y+(lines.length-1)*3.2-.8,tx,ty,.2):Ln(x+w/2,y+(lines.length-1)*3.2+1.2,tx,ty,.2))+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
   const calU=(x,y,lines,tx,ty)=>{const w=Math.max(...lines.map(l=>l.length))*1.25;return lines.map((l,i)=>T(x,y+i*3.2,l,2.4)).join('')+Ln(x+w/2,y-2.6,tx,ty,.2)+'<circle cx="'+tx+'" cy="'+ty+'" r=".7" fill="#111"/>'};
@@ -1001,7 +1002,7 @@ function drawingSVG(g,idx,total){
   else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
   else if(E1==='tc')s+=cal(14,48,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE','SEE SIZE TABLE','MATL: '+ml],xa+2.5,yc-24,'r');
   else if(E1==='cam')s+=cal(14,48,camCall(0),xa+camGeo((g.cam||[])[0]||'C').L*.4,yc-(camGeo((g.cam||[])[0]||'C').top?24:12),'r');
-  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-19,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+14,yc+8.5)}
+  else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+10,yc-PLn,'r');s+=calU(14,126,['WELD NIPPLE (SEAT END)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+35,yc+12)}
   else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8,yc-14.5,'r');
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
@@ -1014,7 +1015,7 @@ function drawingSVG(g,idx,total){
   else if(E2==='fx')s+=calU(292,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
   else if(E2==='tc')s+=calU(292,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
   else if(E2==='cam')s+=calU(292,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4,yc+(camGeo((g.cam||[])[1]||'E').top?24:12));
-  else if(E2==='bsp')s+=calU(292,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-12,yc+19);
+  else if(E2==='bsp')s+=calU(292,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-12,yc+PLn);
   else s+=calU(292,126,['OTHER CONNECTION','AS PER PARTY'],xb-8,yc+14.5);
   // OAL dimension
   const yd=146;s+=Ln(xa-2.6*(lined?1:0),yc+34,xa-2.6*(lined?1:0),yd+3,.2)+Ln(xb+2.6*(lined?1:0),yc+34,xb+2.6*(lined?1:0),yd+3,.2)+Ln(xa,yd,xb,yd,.3,G);
@@ -2083,7 +2084,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v75-files';
+const APP_BUILD='v76-bspnip';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
