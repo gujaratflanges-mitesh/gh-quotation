@@ -1,6 +1,6 @@
 {
- "version": 33,
- "updated": "22 Dec 2026",
+ "version": 34,
+ "updated": "25 Dec 2026",
  "rates": {
   "hose304": [
    90,
@@ -267,6 +267,20 @@
    null,
    null,
    null
+  ],
+  "pn304": [
+   null,
+   70,
+   100,
+   140,
+   200,
+   280,
+   350,
+   450,
+   null,
+   650,
+   780,
+   null
   ]
  },
  "set": {
@@ -282,7 +296,8 @@
   "hsnHyd": "4009",
   "gClientId": "1034911800961-prttipkekm6cklc8l67jrrttjmabudph.apps.googleusercontent.com",
   "hsnUhm": "3917",
-  "lutText": "Supply to SEZ unit - GST exempt (zero rated) under LUT No. AD2403260381767 DTD. 24/03/2026"
+  "lutText": "Supply to SEZ unit - GST exempt (zero rated) under LUT No. AD2403260381767 DTD. 24/03/2026",
+  "pnUp316": 40
  },
  "co": {
   "name": "GUJARAT HOSE & PIPE FITTINGS CO.",
