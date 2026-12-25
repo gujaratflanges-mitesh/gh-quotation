@@ -899,7 +899,8 @@ function fmtDate(iso){const p=String(iso||'').split('-');return p.length===3?p[2
 function drawingSVG(g,idx,total){
   const co=CFG.co,ml=mocLabel(g.moc),lined=g.lined,cls=g.cls;
   const E1=g.e1||'sw',E2=g.e2||(g.one?'fx':'sw'),hasFl=[E1,E2].some(x=>x==='sw'||x==='fx'),nOf=t=>(E1===t?1:0)+(E2===t?1:0);
-  const bmN=bmLabel(g.bm);const fmG=g.fm||g.moc,flN=flLabel(fmG),stN=mocLabel(fmG==='MS'?'SS304':fmG),flSpec=fmG==='MS'?'':(fmG==='SS316'?' (A182 F316L)':' (A182 F304)');
+  const FK=.75,bmN=bmLabel(g.bm);   /* FK: end fittings (flange, TC, camlock, nipple...) drawn at 75% so they look compact next to the hose */
+  const fmG=g.fm||g.moc,flN=flLabel(fmG),stN=mocLabel(fmG==='MS'?'SS304':fmG),flSpec=fmG==='MS'?'':(fmG==='SS316'?' (A182 F316L)':' (A182 F304)');
   const T=(x,y,s,sz,anc,wt,fill)=>'<text x="'+x+'" y="'+y+'" font-size="'+(sz||2.4)+'" text-anchor="'+(anc||'start')+'"'+(wt?' font-weight="'+wt+'"':'')+(fill?' fill="'+fill+'"':'')+'>'+esc(s)+'</text>';
   const Ln=(x1,y1,x2,y2,w,c,d)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(c||'#111')+'" stroke-width="'+(w||.3)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
   const Rc=(x,y,w,h,fill,w2,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(fill||'none')+'" stroke="'+(c||'#111')+'" stroke-width="'+(w2||.3)+'"/>';
@@ -926,17 +927,17 @@ function drawingSVG(g,idx,total){
   s+=Ln(xa-17,yc,xb+17,yc,.2,'#c00','6 1.5 1.2 1.5');
   // liner
   if(lined){
-    sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.5:o)+'" y="'+(yc-19)+'" width="2.5" height="38" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
+    sides.forEach(([sg,x0])=>{if((sg>0?E1:E2)!=='sw')return;const o=x0;s+='<rect x="'+(sg>0?o-2.5*FK:o)+'" y="'+(yc-19*FK)+'" width="'+2.5*FK+'" height="'+38*FK+'" fill="#0aa0b5" stroke="#067a8a" stroke-width=".2"/>'});
   }
   // elevation (not to scale): braid, then exposed corrugation ribs, then (PTFE lined) the liner tube, centre break
   const RI=11.6,RP=13.8,RR=13.4,RC=16.2,BR1=17.7,RO=19.6,RL=12.9;
   /* BSP female end, from the owner's dimensioned sketch (mm): nut 40 long, nut wall 7, nut lip 4, bare neck 15 between nut and braid ring, neck OD = ring OD - 10 (ring 50 -> 40). Drawing scale: ring R 19.6 = 25 mm */
   const BK=RO/25,BN={nl:40*BK,wall:7*BK,lip:4*BK,gap:15*BK,rn:RO*40/50};BN.rb=BN.nl+BN.gap;BN.rc=BN.rn+4.6*BK;BN.ri=BN.rc+2.7*BK;BN.ro=BN.ri+BN.wall;BN.rl=BN.rn+1.5*BK;BN.bore=5.2;BN.nose=7;BN.nx=10*BK; /* nipple nose sits 10 mm inside the nut face */ BN.cx1=BN.nl-BN.lip-2.7*BK;BN.cx0=BN.nx+13*BK; /* cone head 13 mm long, then plain collar up to the nut lip */
-  const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=((E1==='cam'||E2==='cam')?96:88)+(NOEV?Math.round((xm-xa-115)*.45):0),rp=4.2;
+  const hx1=xa+64,hx2=xb-64,dB=Math.abs(xm-xa)-3,dRb=((E1==='cam'||E2==='cam')?96:88)-((E1==='bsp'||E2==='bsp'||E1==='cam'||E2==='cam')?0:12)+(NOEV?Math.round((xm-xa-115)*.45):0),rp=4.2;
   const nRib=lined?3:Math.max(2,Math.floor((dB-dRb-2)/rp)),dRe=dRb+nRib*rp;
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d,rc=(d1,d2,r,fill,w,c)=>Rc(Math.min(X(d1),X(d2)),yc-r,Math.abs(X(d2)-X(d1)),2*r,fill,w,c);
-    const tyc=(sg>0?E1:E2),cEnd=tyc==='fx'?38:tyc==='tc'?50:tyc==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:tyc==='bsp'?bspD.tot*bspS:64;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
+    const tyc=(sg>0?E1:E2),cEnd=(tyc==='fx'?38:tyc==='tc'?50:tyc==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:tyc==='bsp'?bspD.tot*bspS/FK:64)*FK;s+=rc(cEnd,dRb,BR1,'url(#brd)',.4);                                    // wire braid
     s+=rc(dRb,lined?dRe:dB,RR,'#fff',.35);                                // corrugated tube (root)
     for(let k=0;k<nRib;k++){const d1=dRb+k*rp+.7,xx=Math.min(X(d1),X(d1+2.8));                 // exposed corrugation ribs
       s+='<rect x="'+xx+'" y="'+(yc-RC)+'" width="2.8" height="'+2*RC+'" rx="1.35" fill="#fff" stroke="#111" stroke-width=".4"/>'+Ln(X(d1+.8),yc-RC+1.6,X(d1+.8),yc+RC-1.6,.12,'#999')}
@@ -948,6 +949,7 @@ function drawingSVG(g,idx,total){
   // each end
   sides.forEach(([sg,x0])=>{
     const X=d=>x0+sg*d;const R=(d1,d2,y1,y2,fill,w)=>Rc(Math.min(X(d1),X(d2)),y1,Math.abs(X(d2)-X(d1)),y2-y1,fill,w);
+    const p0=s.length;let ringS='';const RK=(d1,d2,y1,y2,f,w)=>R(d1*FK,d2*FK,y1,y2,f,w);
     const ty=sg>0?E1:E2;const plain=ty==='fx';const thr=ty==='bsp'||ty==='oth';
     if(ty==='pn'){ /* pipe nipple: plain Sch 10S pipe piece, 40 mm long, butt-welded to the braid ring; wall shown dotted */
       s+=R(0,40,yc-RP,yc+RP,'#fff',.45);[1,-1].forEach(m=>{s+=Ln(X(0),yc+m*(RP-swWallU),X(40),yc+m*(RP-swWallU),.25,'#111','1.2 .8')});s+=Ln(X(0),yc,X(40),yc,.2,'#c00','6 1.5 1.2 1.5')}
@@ -973,7 +975,7 @@ function drawingSVG(g,idx,total){
           +Ln(X(cg.Lb),yc-nr,X(cg.Lb),yc+nr,.2,'#777','1 .7');for(let t=cg.Lb-3.2;t<cg.Lb;t+=1.1)s+=Ln(X(t),yc-nr,X(t),yc-nr+1.2,.15)+Ln(X(t),yc+nr,X(t),yc+nr-1.2,.15)}
       s+=Ln(X(0),yc,X(cg.E),yc,.2,'#c00','6 1.5 1.2 1.5');
     }
-    if(ty!=='bsp')s+=R(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E:ty==='bsp'?BN.rb:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:ty==='bsp'?BN.rb+24:64,yc-RO,yc+RO,'#fff',.45);
+    if(ty!=='bsp')ringS=RK(plain?12:ty==='tc'?24:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E:ty==='bsp'?BN.rb:40,plain?38:ty==='tc'?50:ty==='cam'?camGeo((g.cam||[])[sg>0?0:1]||'C').E+16:ty==='bsp'?BN.rb+24:64,yc-RO,yc+RO,'#fff',.45);
     if(ty==='sw'){
       /* lap-joint stub end (lip + barrel) with the swivel flange loose behind the lip */
       s+=R(2.5,40,yc-RP,yc+RP,'#fff',.45)+R(0,2.5,yc-19,yc+19,'#fff',.45);
@@ -988,10 +990,11 @@ function drawingSVG(g,idx,total){
       s+='<path d="M'+P([2.5,y0])+' Q'+P([10.9,y0+8])+' '+P([19.3,y0])+'" fill="none" stroke="'+GG+'" stroke-width=".35"/>'
         +'<polygon points="'+P([2.5,y0])+' '+P([5.1,y0+.8])+' '+P([3.3,y0+2.6])+'" fill="'+GG+'"/>'
         +'<polygon points="'+P([19.3,y0])+' '+P([18.5,y0+2.6])+' '+P([16.7,y0+.8])+'" fill="'+GG+'"/>'
-        +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2,'middle',400,GG);
+        +T(X(10.9),y0+10.2,'FREE TO ROTATE',2.2/FK,'middle',400,GG);
     }
     /* weld between collar and barrel */
     if(ty==='tc')s+=Pd([[24,-15],[24,-18.6],[20.4,-15]],'#111',.2)+Pd([[24,15],[24,18.6],[20.4,15]],'#111',.2);else if(ty==='cam'){const cg=camGeo((g.cam||[])[sg>0?0:1]||'C'),wr=Math.min(cg.nr,RO),wl=Math.min(3.6,RO-wr);s+=Pd([[cg.E,-wr],[cg.E,-wr-wl],[cg.E-3.6,-wr]],'#111',.2)+Pd([[cg.E,wr],[cg.E,wr+wl],[cg.E-3.6,wr]],'#111',.2)}else if(plain)s+=Pd([[12,-RO],[12,-RO-3.4],[15.4,-RO]],'#111',.2)+Pd([[12,RO],[12,RO+3.4],[15.4,RO]],'#111',.2);else if(ty==='bsp'){}else s+=Pd([[40,-15.8],[40,-rb],[37.4,-rb]],'#111',.2)+Pd([[40,15.8],[40,rb],[37.4,rb]],'#111',.2);
+    {const body=s.slice(p0);s=s.slice(0,p0)+(ty==='bsp'?body:'<g transform="translate('+x0+','+yc+') scale('+FK+') translate('+(-x0)+','+(-yc)+')">'+body+'</g>'+ringS)}
   });
   // callouts
   const G='#111',PLn=BN.ro-2;
@@ -1003,34 +1006,34 @@ function drawingSVG(g,idx,total){
   const camSz=[...new Set(g.items.map(i=>CAMDN[i.dn]||'').filter(Boolean))].join(' / ');
   const camCall=k=>{const t=g.cam?g.cam[k]:'C';return ['CAMLOCK COUPLING - TYPE '+t,CAM_TY[t]+' (WELDED)','SIZE: '+camSz+'  |  MATL: '+ml].concat(/^[BDF]$/.test(t)?['WITH WELD NIPPLE 15 mm LONG']:t==='A'?['BACK FACE WELDED DIRECT TO BRAID RING']:[])};
   const FLM='MATL: '+flN+flSpec;
-  if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (FREE TO ROTATE)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+9.1,yc-32,'r');
-  else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6,yc-32,'r');
-  else if(E1==='tc')s+=cal(14,48,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE','SEE SIZE TABLE','MATL: '+ml],xa+2.5,yc-24,'r');
-  else if(E1==='cam')s+=cal(14,48,camCall(0),xa+camGeo((g.cam||[])[0]||'C').L*.4,yc-(camGeo((g.cam||[])[0]||'C').top?24:12),'r');
+  if(E1==='sw')s+=cal(14,48,['SWIVEL FLANGE (FREE TO ROTATE)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+9.1*FK,yc-32*FK,'r');
+  else if(E1==='fx')s+=cal(14,48,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF','SEE SIZE TABLE',FLM],xa+6*FK,yc-32*FK,'r');
+  else if(E1==='tc')s+=cal(14,48,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE','SEE SIZE TABLE','MATL: '+ml],xa+2.5*FK,yc-24*FK,'r');
+  else if(E1==='cam')s+=cal(14,48,camCall(0),xa+camGeo((g.cam||[])[0]||'C').L*.4*FK,yc-(camGeo((g.cam||[])[0]||'C').top?24:12)*FK,'r');
   else if(E1==='bsp'){s+=cal(14,48,[bmN.replace(' ','')+' SWIVEL NUT',(new Set(g.items.map(i=>i.dn)).size===1?ASME.NPS[g.items[0].dn]+' ':'')+'BSPP FEMALE','(MACHINE CONN.)'],xa+(bspD.ct+bspD.nl*.6)*bspS,yc-bspD.ac*bspS/2,'r');s+=calU(14,126,['WELD NIPPLE (CONICAL NOSE)','MATL: '+bmN+'  |  1 SET = NUT + NIPPLE'],xa+bspD.ct*.5*bspS,yc+((bspD.bore/2+(bspD.collar/2-bspD.bore/2)*.4)+bspD.collar/2)/2*bspS)}
-  else if(E1==='pn')s+=cal(14,48,['PIPE NIPPLE (SCH.10S) x 40 LG','WALL '+swWall+' mm (DOTTED)','MATL: '+ml],xa+20,yc-RP,'r');
-  else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8,yc-14.5,'r');
+  else if(E1==='pn')s+=cal(14,48,['PIPE NIPPLE (SCH.10S) x 40 LG','WALL '+swWall+' mm (DOTTED)','MATL: '+ml],xa+20*FK,yc-RP*FK,'r');
+  else s+=cal(14,48,['OTHER CONNECTION','AS PER PARTY REQUIREMENT'+(g.items.some(i=>i.xt)?'':'')],xa+8*FK,yc-14.5*FK,'r');
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
   if(lined)s+=cal(14,86,['PTFE LINER FLARED','OVER SEALING FACE','THK: SEE SIZE TABLE'],xa-1.3,yc-9,'r');
-  if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xa+2,yc+19);
-  s+=calU(105+(xa-65),128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],(E1==='fx'?xa+25:E1==='tc'?xa+37:xa+52),yc+RO);
+  if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xa+2*FK,yc+19*FK);
+  s+=calU(105+(xa-65),128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],xa+(E1==='bsp'?52:FK*(E1==='fx'?25:E1==='tc'?37:52)),yc+RO);
   if(lined)s+=calU(xm+25,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
   s+=calU(xa+dRb+rp*.5-7,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
-  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xb-2,yc+19);
-  else if(E2==='fx')s+=calU(xb-3,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2,yc+32);
-  else if(E2==='tc')s+=calU(xb-3,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5,yc+24);
-  else if(E2==='cam')s+=calU(xb-3,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4,yc+(camGeo((g.cam||[])[1]||'E').top?24:12));
+  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xb-2*FK,yc+19*FK);
+  else if(E2==='fx')s+=calU(xb-3,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2*FK,yc+32*FK);
+  else if(E2==='tc')s+=calU(xb-3,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5*FK,yc+24*FK);
+  else if(E2==='cam')s+=calU(xb-3,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4*FK,yc+(camGeo((g.cam||[])[1]||'E').top?24:12)*FK);
   else if(E2==='bsp')s+=calU(xb-3,126,['BSP FEMALE SWIVEL NUT +','WELD NIPPLE ('+bmN+')'],xb-(bspD.ct+bspD.nl*.6)*bspS,yc+bspD.ac*bspS/2);
-  else if(E2==='pn')s+=calU(xb-3,126,['PIPE NIPPLE (SCH.10S) x 40 LG','WALL '+swWall+' mm (DOTTED)','MATL: '+ml],xb-20,yc+RP);
-  else s+=calU(xb-3,126,['OTHER CONNECTION','AS PER PARTY'],xb-8,yc+14.5);
+  else if(E2==='pn')s+=calU(xb-3,126,['PIPE NIPPLE (SCH.10S) x 40 LG','WALL '+swWall+' mm (DOTTED)','MATL: '+ml],xb-20*FK,yc+RP*FK);
+  else s+=calU(xb-3,126,['OTHER CONNECTION','AS PER PARTY'],xb-8*FK,yc+14.5*FK);
   // OAL dimension
   const yd=146;s+=Ln(xa-2.6*(lined?1:0),yc+34,xa-2.6*(lined?1:0),yd+3,.2)+Ln(xb+2.6*(lined?1:0),yc+34,xb+2.6*(lined?1:0),yd+3,.2)+Ln(xa,yd,xb,yd,.3,G);
   s+='<polygon points="'+xa+','+yd+' '+(xa+3.5)+','+(yd-1)+' '+(xa+3.5)+','+(yd+1)+'" fill="'+G+'"/><polygon points="'+xb+','+yd+' '+(xb-3.5)+','+(yd-1)+' '+(xb-3.5)+','+(yd+1)+'" fill="'+G+'"/>';
   s+=T(xm,yd-1.8,(g.items.length===1?'L = '+fmtLen(g.items[0])+' (OAL)':'L (OAL) - SEE HOSE SCHEDULE'),2.8,'middle',400,G)+T(xm,156,'ASSEMBLY',3.4,'middle',700)+Ln(xm-9,157.2,xm+9,157.2,.3);
   // flange thickness dim
-  if(E1==='sw')s+=Ln(xa+3.9,yc-38,xa+14.4,yc-38,.25,G)+T(xa+9.15,yc-39.5,'T',2.6,'middle',400,G)+Ln(xa+3.9,yc-34,xa+3.9,yc-39,.2,G)+Ln(xa+14.4,yc-34,xa+14.4,yc-39,.2,G)
-    +Ln(xa-14,yc-19,xa+0,yc-19,.2,G)+Ln(xa-14,yc+19,xa+0,yc+19,.2,G)+Ln(xa-11,yc-19,xa-11,yc+19,.25,G)+'<polygon points="'+(xa-11)+','+(yc-19)+' '+(xa-11.9)+','+(yc-15.6)+' '+(xa-10.1)+','+(yc-15.6)+'" fill="'+G+'"/><polygon points="'+(xa-11)+','+(yc+19)+' '+(xa-11.9)+','+(yc+15.6)+' '+(xa-10.1)+','+(yc+15.6)+'" fill="'+G+'"/>'+'<text x="'+(xa-12.6)+'" y="'+yc+'" font-size="2.8" text-anchor="middle" fill="'+G+'" transform="rotate(-90 '+(xa-12.6)+' '+yc+')">\u00D8F (LAP / RF OD)</text>';
+  if(E1==='sw')s+=Ln(xa+3.9*FK,yc-38*FK,xa+14.4*FK,yc-38*FK,.25,G)+T(xa+9.15*FK,yc-38*FK-1.5,'T',2.6,'middle',400,G)+Ln(xa+3.9*FK,yc-34*FK,xa+3.9*FK,yc-38*FK-1,.2,G)+Ln(xa+14.4*FK,yc-34*FK,xa+14.4*FK,yc-38*FK-1,.2,G)
+    +Ln(xa-14,yc-19*FK,xa+0,yc-19*FK,.2,G)+Ln(xa-14,yc+19*FK,xa+0,yc+19*FK,.2,G)+Ln(xa-11,yc-19*FK,xa-11,yc+19*FK,.25,G)+'<polygon points="'+(xa-11)+','+(yc-19*FK)+' '+(xa-11.9)+','+(yc-19*FK+3.4)+' '+(xa-10.1)+','+(yc-19*FK+3.4)+'" fill="'+G+'"/><polygon points="'+(xa-11)+','+(yc+19*FK)+' '+(xa-11.9)+','+(yc+19*FK-3.4)+' '+(xa-10.1)+','+(yc+19*FK-3.4)+'" fill="'+G+'"/>'+'<text x="'+(xa-12.6)+'" y="'+yc+'" font-size="2.8" text-anchor="middle" fill="'+G+'" transform="rotate(-90 '+(xa-12.6)+' '+yc+')">\u00D8F (LAP / RF OD)</text>';
   // end view
   const ex=375,ey=105,Rr=29;
   if(NOEV){}
@@ -2097,7 +2100,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v102-pipenipple';
+const APP_BUILD='v103-compact';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
