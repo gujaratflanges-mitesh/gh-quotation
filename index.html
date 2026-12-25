@@ -1016,11 +1016,11 @@ function drawingSVG(g,idx,total){
   s+=cal(132,52,[ml+' CORRUGATED','HOSE PIPE'],xa+dRb+rp+2.1,yc-RC);
   s+=cal(205,52,['SS 304 WIRE BRAID','(SINGLE / DOUBLE - SEE SCHEDULE)'],xb-76,yc-BR1+3);
   if(lined)s+=cal(14,86,['PTFE LINER FLARED','OVER SEALING FACE','THK: SEE SIZE TABLE'],xa-1.3,yc-9,'r');
-  if(E1==='sw')s+=calU(14,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xa+2*FK,yc+19*FK);
+  if(E1==='sw')s+=calU(14,126,[stN+' STUB END'],xa+2*FK,yc+19*FK);
   s+=calU(105+(xa-65),128,['END FITTING (BRAID RING)','('+ml+', TIG WELDED)'],xa+(E1==='bsp'?52:FK*(E1==='fx'?25:E1==='tc'?37:52)),yc+RO);
   if(lined)s+=calU(xm+25,128,['PTFE LINER','(FOOD / CHEMICAL GRADE)'],xb-106,yc+RL);
   s+=calU(xa+dRb+rp*.5-7,128,['FLEXIBLE METAL HOSE','(DN - SEE HOSE SIZE TABLE)'],xa+dRb+rp*.5+2.1,yc+RC);
-  if(E2==='sw')s+=calU(xb-3,126,[stN+' TYPE A','STUB END (SCH.10, LAP JOINT)','WALL '+swWall+' mm (SCH.10S, DOTTED)'],xb-2*FK,yc+19*FK);
+  if(E2==='sw')s+=calU(xb-3,126,[stN+' STUB END'],xb-2*FK,yc+19*FK);
   else if(E2==='fx')s+=calU(xb-3,126,['FIXED FLANGE (WELDED)','ASME B16.5 CL.'+cls+' RF'],xb-2*FK,yc+32*FK);
   else if(E2==='tc')s+=calU(xb-3,126,['TC (TRI-CLOVER) FERRULE','ISO 2852 / ASME BPE'],xb-2.5*FK,yc+24*FK);
   else if(E2==='cam')s+=calU(xb-3,126,camCall(1),xb-camGeo((g.cam||[])[1]||'E').L*.4*FK,yc+(camGeo((g.cam||[])[1]||'E').top?24:12)*FK);
@@ -2100,7 +2100,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v106-sizeratio';
+const APP_BUILD='v107-stubtext';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
