@@ -1552,6 +1552,7 @@ function dDecorate(box){box.querySelectorAll('.draw').forEach((d,di)=>{const sv=
   mk('Edit drawing (text, font, images, lines)',()=>dOpen(sg));
   if(hasPh)mk(np?'Restore reference photo':'Remove reference photo',()=>{Q.dedit=Q.dedit||{};const E=Q.dedit[sg]=Q.dedit[sg]||{};E.np=E.np?0:1;draftSave();renderSummary()});
   mk('Download this drawing (PNG)',()=>dDownload(sg,di+1));
+  mk('Download this drawing (PDF)',()=>dDownloadPdf(sg,di+1));
   d.insertBefore(row,d.firstChild)})}
 function dDownload(slot,n){const raw=DRAWRAW[slot];if(!raw)return;
   const svg=dFinal(raw,false,slot).replace('<svg ','<svg width="3508" height="2480" ');
@@ -1559,6 +1560,11 @@ function dDownload(slot,n){const raw=DRAWRAW[slot];if(!raw)return;
     c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Drawing-'+n+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);toast('Drawing downloaded')},'image/png')};
   img.onerror=()=>toast('Could not make the drawing image');
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+async function dDownloadPdf(slot,n){const raw=DRAWRAW[slot];if(!raw)return;
+  if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet.');return}
+  toast('Preparing drawing PDF...');
+  try{const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});await addDrawingPage(doc,dFinal(raw,false,slot));doc.deletePage(1);
+    savePdfFile(new Uint8Array(doc.output('arraybuffer')),'Drawing-'+n+'.pdf');toast('Drawing PDF ready')}catch(e){toast('Could not make the PDF: '+(e&&e.message||e))}}
 let dZ=1;
 function dOpen(slot){
   const raw=DRAWRAW[slot];if(!raw)return;
@@ -2205,7 +2211,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v109-drawedit';
+const APP_BUILD='v110-drawpdf';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
