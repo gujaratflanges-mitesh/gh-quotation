@@ -1764,9 +1764,19 @@ function bindForm(){
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
 
 /* ---------- saved ---------- */
+function storInfo(){let tot=0,per=[];try{Object.keys(localStorage).forEach(k=>{const n=k.length+(localStorage.getItem(k)||'').length;tot+=n;per.push([k,n])})}catch(e){}
+  const LIM=5242880,sv=(()=>{try{return(localStorage.getItem('ghq_saved')||'').length}catch(e){return 0}})();
+  let img=0;saved.forEach(r=>{try{const m=String(r.json).match(/data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+/g)||[];m.forEach(x=>img+=x.length)}catch(e){}});
+  const big=per.sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0].replace(/^ghq_/,'')+' '+Math.round(x[1]/1024)+' KB').join(', ');
+  return{tot,LIM,pct:Math.round(tot*100/LIM),sv,img,big,n:saved.length}}
+function storBox(){const i=storInfo(),kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB',col=i.pct>=85?'#c62828':i.pct>=65?'#e65100':'#2e7d32';
+  return'<div class="saved" style="display:block;border-left:4px solid '+col+'"><b>Storage on this device: '+i.pct+'% used</b> <span class="muted">('+kb(i.tot)+' of about 5 MB)</span>'+
+   '<div style="height:8px;background:#e3e6ea;border-radius:4px;margin:6px 0;overflow:hidden"><div style="height:8px;width:'+Math.min(100,i.pct)+'%;background:'+col+'"></div></div>'+
+   '<div class="note">Saved quotations: '+i.n+' ('+kb(i.sv)+(i.img?', of which drawing images '+kb(i.img):'')+'). Biggest: '+esc(i.big||'-')+'.</div>'+
+   (i.pct>=65?'<div class="note" style="color:'+col+';font-weight:600">'+(i.pct>=85?'Almost full! ':'Getting full. ')+'Delete old saved quotations (keep them in Sync / Drive) and avoid big images in drawings.</div>':'<div class="note">All good. Synced data is also kept in your Google Drive.</div>')+'</div>'}
 function renderSaved(){
   const el=$('savedList');
-  el.innerHTML=saved.length?saved.map(s=>'<div class="saved"><div><b>'+esc(s.no)+'</b> <span class="muted">'+esc(s.customer)+'</span><div class="note">'+esc(fmtDate(s.date))+' &middot; Rs '+inr0(s.total)+'</div></div><div class="row"><button class="btn sm" data-o="'+esc(s.id)+'">Open</button><button class="btn sm" data-c="'+esc(s.id)+'">Copy as new</button><button class="btn sm del" data-d="'+esc(s.id)+'">Delete</button></div></div>').join(''):'<p class="muted">Nothing saved yet. Use Save quotation on the New quotation tab.</p>';
+  el.innerHTML=storBox()+(saved.length?saved.map(s=>'<div class="saved"><div><b>'+esc(s.no)+'</b> <span class="muted">'+esc(s.customer)+'</span><div class="note">'+esc(fmtDate(s.date))+' &middot; Rs '+inr0(s.total)+'</div></div><div class="row"><button class="btn sm" data-o="'+esc(s.id)+'">Open</button><button class="btn sm" data-c="'+esc(s.id)+'">Copy as new</button><button class="btn sm del" data-d="'+esc(s.id)+'">Delete</button></div></div>').join(''):'<p class="muted">Nothing saved yet. Use Save quotation on the New quotation tab.</p>');
 }
 function openSaved(id,asCopy){const s=saved.find(x=>x.id===id);if(!s)return;try{Q=JSON.parse(s.json);Q.items=Q.items||[];if(asCopy){Q.id='';Q.no=nextNo();Q.date=todayISO()}else Q.id=id;fillForm();renderItems();renderSummary();selTab('new');window.scrollTo({top:0})}catch(e){toast('Could not open this quotation')}}
 $('savedList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -2211,7 +2221,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v110-drawpdf';
+const APP_BUILD='v111-storage';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
