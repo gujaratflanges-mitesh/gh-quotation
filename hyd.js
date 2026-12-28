@@ -223,11 +223,11 @@ function hyGeo(sa,sb,rows){
       }else L.push([m(40+s),105,m(105),105,'#e9ecef','1.6 1'],[m(40+s),115,m(105),115,'#e9ecef','1.6 1'],[m(50+s),102,m(88+s),102,'#e9ecef','1.6 1'],[m(50+s),118,m(88+s),118,'#e9ecef','1.6 1']);
       dim.push(m(met?50+s:40+s))}
     else if(sh==='Bend'){const o=[],n=[];for(let t=0;t<=6;t++){const g=t*Math.PI/12;o.push([89-54*Math.sin(g),152-54*Math.cos(g)]);n.push([89-30*Math.sin(g),152-30*Math.cos(g)])}
-      poly([[105,98],...o,[35,158],[59,158],...n.reverse(),[105,122]],'#dde1e4');ln(35,158,59,158);
-      if(/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'')){box(31,158,32,30);ln(39,158,39,188);ln(55,158,55,188);dim.push(m(47))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
+      const male=/\bmale\b|100mm/i.test((rows[0]&&rows[0][si?'b':'a'])||'');   /* elbow body + stem = ONE forged piece: no seam line, smooth shoulder into the stem */
+      poly(male?[[105,98],...o,[35,158],[59,158],...n.reverse(),[105,122]]:[[105,98],...o,[35,158],[38,163],[39,166],[55,166],[56,163],[59,158],...n.reverse(),[105,122]],'#dde1e4');
+      if(male){box(31,158,32,30);ln(39,158,39,188);ln(55,158,55,188);dim.push(m(47))}else{ /* nut at the end of the elbow: same nut as the straight fittings, hex 7 mm bigger than the ferrule, turned 90 deg */
         const met=/metric/i.test((rows[0]&&rows[0][si?'b':'a'])||''),cxx=47,x0=cxx-HXH/2,x1=cxx+HXH/2,q=HXH/4,D='1.6 1',nt=164,nb=201;
-        box(cxx-8,158,16,6,'#dde1e4');
-        if(!met)poly([[cxx-13,nb],[cxx+13,nb],[cxx+8,nb+8],[cxx-8,nb+8]],'#dde1e4');
+                if(!met)poly([[cxx-13,nb],[cxx+13,nb],[cxx+8,nb+8],[cxx-8,nb+8]],'#dde1e4');
         poly([[x0+4,nt],[x1-4,nt],[x1,nt+4],[x1,nb-4],[x1-4,nb],[x0+4,nb],[x0,nb-4],[x0,nt+4]],'#c9ced4');
         box(cxx-q,nt,2*q,nb-nt,'#4d525d');ln(cxx-q,nt,cxx-q,nb);ln(cxx+q,nt,cxx+q,nb);ln(x0,nt+4,x1,nt+4);ln(x0,nb-4,x1,nb-4);
         const dl=(a,b,c,d)=>L.push([m(a),b,m(c),d,'#e9ecef',D]);
