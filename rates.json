@@ -1,6 +1,6 @@
 {
- "version": 34,
- "updated": "25 Dec 2026",
+ "version": 35,
+ "updated": "30 Dec 2026",
  "rates": {
   "hose304": [
    90,
@@ -17,10 +17,10 @@
    null
   ],
   "braid304": [
-   null,
-   null,
-   null,
-   null,
+   40,
+   55,
+   65,
+   130,
    118,
    166,
    210,
