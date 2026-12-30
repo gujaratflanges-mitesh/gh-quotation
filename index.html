@@ -550,9 +550,9 @@ let db=null, saved=[];
 
 /* ---------- pricing ---------- */
 const ix=dn=>DNS.indexOf(dn);
-/* SS hose flange size: small hose may take a bigger #150/#300 flange (3/8" hose -> 3/4" flange by default); stub end always = hose pipe size */
+/* SS hose flange size: hose size or any bigger size, never smaller; default = hose size (smallest size with data when the hose size has none); stub end always = hose pipe size */
 const flDnOpts=it=>DNS.filter(d=>d>=it.dn&&ASME.F150[d]);
-const flDnOf=it=>{const o=flDnOpts(it),v=+it.fdn;if(v&&o.includes(v))return v;return it.dn===10&&o.includes(20)?20:(o.includes(it.dn)?it.dn:it.dn)};
+const flDnOf=it=>{const o=flDnOpts(it),v=+it.fdn;if(v&&o.includes(v))return v;return o.includes(it.dn)?it.dn:(o[0]||it.dn)};
 const DEF_CAM={"disc":35,"up316":50,"sizes":["1/2\"","3/4\"","1\"","1.1/4\"","1.1/2\"","2\"","2.1/2\"","3\"","4\"","5\"","6\""],"types":{"A":[150,150,294,370,430,555,885,1200,1680,4160,5520],"B":[null,null,554,null,830,1080,null,2400,null,null,null],"C":[null,440,506,680,750,945,1800,2050,2750,null,null],"D":[380,390,470,610,820,960,1350,1660,2546,6000,6600],"E":[null,null,330,550,600,930,1515,1980,2460,null,null],"F":[null,290,330,520,575,830,null,1660,null,null,null],"DC":[null,545,640,null,862,1030,null,2076,2800,null,null],"DP":[null,null,null,null,708,880,null,1850,2600,null,null]}}; /* SS304 camlock coupling LIST prices (Rs); cost = list less disc% */
 const CAM_TY={A:'Male Adapter x Female Thread',B:'Female Coupler x Male Thread',C:'Female Coupler x Hose Shank',D:'Female Coupler x Female Thread',E:'Male Adapter x Hose Shank',F:'Male Adapter x Male Thread',DC:'Dust Cap',DP:'Dust Plug'};
 const camT=()=>(CFG.cam&&CFG.cam.types&&CFG.cam.sizes)?CFG.cam:DEF_CAM;
@@ -2227,7 +2227,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v113-flangesize';
+const APP_BUILD='v114-flangesize2';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
