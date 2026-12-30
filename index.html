@@ -550,6 +550,9 @@ let db=null, saved=[];
 
 /* ---------- pricing ---------- */
 const ix=dn=>DNS.indexOf(dn);
+/* SS hose flange size: small hose may take a bigger #150/#300 flange (3/8" hose -> 3/4" flange by default); stub end always = hose pipe size */
+const flDnOpts=it=>DNS.filter(d=>d>=it.dn&&ASME.F150[d]);
+const flDnOf=it=>{const o=flDnOpts(it),v=+it.fdn;if(v&&o.includes(v))return v;return it.dn===10&&o.includes(20)?20:(o.includes(it.dn)?it.dn:it.dn)};
 const DEF_CAM={"disc":35,"up316":50,"sizes":["1/2\"","3/4\"","1\"","1.1/4\"","1.1/2\"","2\"","2.1/2\"","3\"","4\"","5\"","6\""],"types":{"A":[150,150,294,370,430,555,885,1200,1680,4160,5520],"B":[null,null,554,null,830,1080,null,2400,null,null,null],"C":[null,440,506,680,750,945,1800,2050,2750,null,null],"D":[380,390,470,610,820,960,1350,1660,2546,6000,6600],"E":[null,null,330,550,600,930,1515,1980,2460,null,null],"F":[null,290,330,520,575,830,null,1660,null,null,null],"DC":[null,545,640,null,862,1030,null,2076,2800,null,null],"DP":[null,null,null,null,708,880,null,1850,2600,null,null]}}; /* SS304 camlock coupling LIST prices (Rs); cost = list less disc% */
 const CAM_TY={A:'Male Adapter x Female Thread',B:'Female Coupler x Male Thread',C:'Female Coupler x Hose Shank',D:'Female Coupler x Female Thread',E:'Male Adapter x Hose Shank',F:'Male Adapter x Male Thread',DC:'Dust Cap',DP:'Dust Plug'};
 const camT=()=>(CFG.cam&&CFG.cam.types&&CFG.cam.sizes)?CFG.cam:DEF_CAM;
@@ -594,7 +597,7 @@ function calcHose(it){
     const cost=lin+lb,m=(Q.type==='End User'?S.endUser:S.trader)/100,sell=cost/(1-m)*(1+num(Q.inc)/100),ov=num(it.override),auto=Math.round(sell/10)*10;
     return{cost,sell,unit:ov>0?ov:auto,auto,miss,over:ov>0,ok:miss.length===0||ov>0,parts:{hose:0,liner:lin,flange:0,stub:0,lab:lb,ends:0}};
   }
-  const m316=it.moc==='SS316';
+  const m316=it.moc==='SS316';const fi=ix(flDnOf(it));
   const E=effEnds(it);const nFl=E.filter(x=>x==='sw'||x==='fx').length;
   const hr=pick(m316?'hose316':'hose304',(m316?'SS316':'SS304')+' hose rate');
   const br=it.braid==='Double'?pick('braid304','braid rate'):0;
@@ -602,11 +605,11 @@ function calcHose(it){
   let flange=0,stub=0,ends=0;
   if(nFl){
     const fm=flMoc(it),sm=stMoc(it);
-    const lv=k=>{const v=R[k]&&R[k][i];return(v==null||v===''||!isFinite(v)||num(v)<=0)?null:num(v)};
+    const lv=k=>{const v=R[k]&&R[k][fi];return(v==null||v===''||!isFinite(v)||num(v)<=0)?null:num(v)};
     let listV=null,lbl='flange rate';
     if(fm==='MS'){if(isTbl(it)){listV=lv('flt'+it.cls);lbl='MS flange Table '+it.cls+' rate'}else if(it.cls===300){lbl='MS flange #300 rate'}else{listV=lv('fl150_ms');lbl='MS flange #150 rate'}}
     else{const k3=it.cls===300?(fm==='SS316'?'fl300_316':'fl300_304'):null;listV=(k3&&lv(k3)!=null)?lv(k3):lv(fm==='SS316'?'fl150_316':'fl150_304')}
-    const pV=plateFl(it.dn,it.cls,fm);
+    const pV=plateFl(flDnOf(it),it.cls,fm);
     const mode=(typeof FLC!=='undefined')?FLC.hoseMode():'list';
     let fv=mode==='plate'?(pV!=null?pV:listV):(listV!=null?listV:pV);
     if(fv==null){miss.push(lbl);fv=0}
@@ -724,6 +727,7 @@ function descLines(it){
   const L=[ml+' CORRUGATED FLEXIBLE HOSE ASSEMBLY'+(it.lined?' WITH PTFE LINING':'')];
   L.push('Size: DN '+it.dn+' ('+nps+') x '+fmtLen(it)+' OAL'+(it.spec?'  |  Piping Spec: '+it.spec:''));
   L.push(it.braid+' braided (SS 304 braid)  |  '+endText(it,ml));
+  if(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)&&flDnOf(it)!==it.dn)L.push('Flange size: DN '+flDnOf(it)+' ('+ASME.NPS[flDnOf(it)]+') '+clsTxt(it.cls)+' with stub end of hose size DN '+it.dn+' ('+nps+')');
   if(it.lined)L.push('PTFE liner ('+fl(CFG.rates.linerThk[ix(it.dn)])+' mm thk) flared over stub end sealing face.');
   if(it.tags)L.push('Tag Nos: '+it.tags);
   return L;
@@ -732,7 +736,7 @@ function mergedItems(){ /* same hose lines are joined into one line with added q
   ensureUids();const out=[],idx={};
   Q.items.forEach(it=>{
     if(it.kind!=='hose'){out.push(it);return}
-    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):'')+(endsOf(it).includes('tc')?'|tc'+tcodOf(it):''),it.ffr||'',endsOf(it).includes('cam')?camSeq(it).join(''):'',it.braid,it.cls,it.spec||'',it.override||'',it.idisc||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0,it.lonly?1:0].join('|');
+    const k=[it.lined?1:0,it.moc,it.dn,Math.round(it.len*1000),luOf(it),flDnOf(it)+'|'+endsS(it).join('')+(endsOf(it).includes('bsp')?'|'+(it.bm||'SS304'):'')+(endsOf(it).includes('oth')?'|'+(it.xr||'')+(it.xt||''):'')+(endsOf(it).includes('tc')?'|tc'+tcodOf(it):''),it.ffr||'',endsOf(it).includes('cam')?camSeq(it).join(''):'',it.braid,it.cls,it.spec||'',it.override||'',it.idisc||'',it.cdesc||'',it.fmat||'',isPf(it,1)?1:0,isPf(it,2)?1:0,it.lonly?1:0].join('|');
     if(idx[k]===undefined){idx[k]=out.length;out.push(Object.assign({},it,{qty:num(it.qty)}))}
     else{const m=out[idx[k]];m.qty=num(m.qty)+num(it.qty);if(it.tags)m.tags=(m.tags?m.tags+', ':'')+it.tags}
   });
@@ -791,7 +795,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       endUi(it)+
-      '<label>Flange class<select data-f="cls">'+opt([150,300,'D','E','F','H'],it.cls,c=>/^[DEFH]$/.test(c)?'Table '+c:'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
+      '<label>Flange class<select data-f="cls">'+opt([150,300,'D','E','F','H'],it.cls,c=>/^[DEFH]$/.test(c)?'Table '+c:'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)&&flDnOpts(it).length>1?'<label>Flange size (stub end = hose size)<select data-f="fdn">'+opt(flDnOpts(it),flDnOf(it),d=>d+' mm  ('+ASME.NPS[d]+')'+(d===it.dn?'  - same as hose':''))+'</select></label>':'')+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
       '<label>Rate override (Rs)<input data-f="override" type="number" step="10" min="0" inputmode="decimal" placeholder="auto" value="'+esc(it.override)+'"></label></div>';
@@ -1038,7 +1042,7 @@ function drawingSVG(g,idx,total){
   const ex=375,ey=105,Rr=29;
   if(NOEV){}
   else if(hasFl){
-  let hn=Math.max(4,...g.items.map(i=>((cls===300?ASME.F300:ASME.F150)[i.dn]||[0,0,0,4])[3]));
+  let hn=Math.max(4,...g.items.map(i=>((cls===300?ASME.F300:ASME.F150)[flDnOf(i)]||[0,0,0,4])[3]));
   s+='<circle cx="'+ex+'" cy="'+ey+'" r="'+Rr+'" fill="#fff" stroke="#111" stroke-width=".4"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.78)+'" fill="none" stroke="#c00" stroke-width=".2" stroke-dasharray="3 1"/>';
   s+='<circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.5)+'" fill="none" stroke="#111" stroke-width=".3"/><circle cx="'+ex+'" cy="'+ey+'" r="'+(Rr*.4)+'" fill="none" stroke="'+(lined?'#0aa0b5':'#111')+'" stroke-width="'+(lined?.6:.3)+'"/>';
   for(let k=0;k<hn;k++){const a=Math.PI*(2*k/hn+(hn%8===0||hn%4===0?1/hn:0));s+='<circle cx="'+(ex+Rr*.78*Math.cos(a)).toFixed(2)+'" cy="'+(ey+Rr*.78*Math.sin(a)).toFixed(2)+'" r="2.8" fill="#fff" stroke="#111" stroke-width=".3"/>'}
@@ -1057,7 +1061,8 @@ function drawingSVG(g,idx,total){
   const F=cls===300?ASME.F300:ASME.F150;
   let hd=['DN','NPS','FLANGE OD','THK (T)','PCD','HOLES x DIA','BOLT','LAP / RF OD','PIPE OD']; if(lined)hd.push('LINER THK'); hd.push('HOSES (Nos)');
   let cw=[11,12,17,14,15,20,12,18,17].concat(lined?[16]:[],[17]);
-  let body=sizes.map(dn=>{const f=F[dn]||['-','-','-','-','-','-'];const fx=v=>typeof v==='number'?fl(v):'-';const r=[dn,ASME.NPS[dn],fx(f[0]),fx(f[1]),fx(f[2]),f[3]==='-'?'-':f[3]+' x '+fl(f[4]),f[5],fx(ASME.LAP[dn]),fx(ASME.PIPEOD[dn])];if(lined)r.push(fl(CFG.rates.linerThk[ix(dn)]));r.push(qtyBy[dn]);return r});
+  const fdOf={};g.items.forEach(i=>{if(fdOf[i.dn]==null)fdOf[i.dn]=flDnOf(i)});
+  let body=sizes.map(dn=>{const f=F[fdOf[dn]||dn]||['-','-','-','-','-','-'];const fx=v=>typeof v==='number'?fl(v):'-';const r=[dn,ASME.NPS[dn],fx(f[0]),fx(f[1]),fx(f[2]),f[3]==='-'?'-':f[3]+' x '+fl(f[4]),f[5],(ASME.LAP[dn]>0?fx(ASME.LAP[dn]):'-'),fx(ASME.PIPEOD[dn])];if(lined)r.push(fl(CFG.rates.linerThk[ix(dn)]));r.push(qtyBy[dn]);return r});
   const table=(x,y,cw,hd,body,rh,fs,hh,align)=>{let o='';const tw=cw.reduce((a,b)=>a+b,0);let yy=y;
     o+=Rc(x,yy,tw,hh,'#d6e6f5',.3);let xx=x;hd.forEach((h,i)=>{const ls=String(h).split('\n');ls.forEach((l,k)=>o+=T(xx+(align&&align[i]==='l'?1.2:cw[i]/2),yy+hh/2+0.8+(k-(ls.length-1)/2)*(fs+.6),l,fs,align&&align[i]==='l'?'start':'middle',700));xx+=cw[i]});yy+=hh;
     body.forEach(r=>{o+=Rc(x,yy,tw,rh,'none',.25);xx=x;r.forEach((c,i)=>{o+=T(xx+(align&&align[i]==='l'?1.2:cw[i]/2),yy+rh/2+fs*.35,String(c),fs,align&&align[i]==='l'?'start':'middle');xx+=cw[i]});yy+=rh});
@@ -1100,6 +1105,7 @@ function drawingSVG(g,idx,total){
   s+=Rc(15,t2.end,274,rh,'none',.25)+T(20,t2.end+rh/2+.9,'TOTAL',2.3,'start',700)+T(15+10+12+24+20+20+6,t2.end+rh/2+.9,g.items.reduce((a,i)=>a+num(i.qty),0),2.3,'middle',700);
   // notes
   const notes=['ALL DIMENSIONS IN mm UNLESS STATED OTHERWISE.','OAL IS MEASURED FACE TO FACE OF STUB END SEALING FACES.'];
+  if(hasFl){const dd=sizes.filter(d=>(fdOf[d]||d)!==d);if(dd.length)notes.push('FLANGE SIZE IS LARGER THAN HOSE SIZE ('+dd.map(d=>ASME.NPS[d]+' HOSE: '+ASME.NPS[fdOf[d]]+' FLANGE').join(', ')+'); TABLE FLANGE DATA = FLANGE SIZE, STUB END = HOSE PIPE SIZE.')}
   if(lined)notes.push('PTFE LINER RUNS THROUGH STUB END AND IS FLARED (HEATED, FORMED, COOLED) OVER SEALING FACE AT BOTH ENDS.');
   notes.push('WORKING PRESSURE AS PER HOSE SCHEDULE, AT 20 DEG C, WITH WELDED END FITTINGS (MANUFACTURER CATALOGUE).');
   s+=titleT(303,sy-2.5,'NOTES');let ny=sy+2;
@@ -1725,8 +1731,8 @@ function bindForm(){
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'||f==='tcod'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
-    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
-    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;if(f==='dn'&&it.kind==='hose'&&(endsOf(it).includes('tc')||endsOf(it).includes('cam'))){delete it.tcod;renderItems()}else updCalc(n);renderSummary();draftSave()});
+    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='fdn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
+    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;if(f==='dn'&&it.kind==='hose'){delete it.fdn;if(endsOf(it).includes('tc')||endsOf(it).includes('cam'))delete it.tcod;renderItems()}else updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v!=='0';Q.items[n].lonly=b.dataset.v==='2'}
     else if(a==='autotxt'){Q.items[n].cdesc=autoDescOf(Q.items[n]).join('\n')}
@@ -2221,7 +2227,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v112-elbow1pc';
+const APP_BUILD='v113-flangesize';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
