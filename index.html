@@ -553,7 +553,7 @@ const ix=dn=>DNS.indexOf(dn);
 /* SS hose flange size: hose size or any bigger size, never smaller; default = hose size (smallest size with data when the hose size has none); stub end always = hose pipe size */
 const FLDNS=[8,10,15,20,25,32,40,50,65,80,100,125,150];   /* flange sizes (5in = DN125 is a flange size only, no hose size) */
 const flDnOpts=it=>FLDNS.filter(d=>d>=it.dn&&ASME.F150[d]);
-const flDnOf=it=>{const o=flDnOpts(it),v=+it.fdn;if(v&&o.includes(v))return v;return o.includes(it.dn)?it.dn:(o[0]||it.dn)};
+const flDnOf=it=>{const o=flDnOpts(it),v=+it.hfl;if(v&&o.includes(v))return v;return o.includes(it.dn)?it.dn:(o[0]||it.dn)};
 const DEF_CAM={"disc":35,"up316":50,"sizes":["1/2\"","3/4\"","1\"","1.1/4\"","1.1/2\"","2\"","2.1/2\"","3\"","4\"","5\"","6\""],"types":{"A":[150,150,294,370,430,555,885,1200,1680,4160,5520],"B":[null,null,554,null,830,1080,null,2400,null,null,null],"C":[null,440,506,680,750,945,1800,2050,2750,null,null],"D":[380,390,470,610,820,960,1350,1660,2546,6000,6600],"E":[null,null,330,550,600,930,1515,1980,2460,null,null],"F":[null,290,330,520,575,830,null,1660,null,null,null],"DC":[null,545,640,null,862,1030,null,2076,2800,null,null],"DP":[null,null,null,null,708,880,null,1850,2600,null,null]}}; /* SS304 camlock coupling LIST prices (Rs); cost = list less disc% */
 const CAM_TY={A:'Male Adapter x Female Thread',B:'Female Coupler x Male Thread',C:'Female Coupler x Hose Shank',D:'Female Coupler x Female Thread',E:'Male Adapter x Hose Shank',F:'Male Adapter x Male Thread',DC:'Dust Cap',DP:'Dust Plug'};
 const camT=()=>(CFG.cam&&CFG.cam.types&&CFG.cam.sizes)?CFG.cam:DEF_CAM;
@@ -796,7 +796,7 @@ function renderItems(){
       '<label>Braid<select data-f="braid">'+opt(['Single','Double'],it.braid)+'</select></label>'+
       '<label>Quantity<input data-f="qty" type="number" step="1" min="1" inputmode="numeric" value="'+esc(it.qty)+'"></label>'+
       endUi(it)+
-      '<label>Flange class<select data-f="cls">'+opt([150,300,'D','E','F','H'],it.cls,c=>/^[DEFH]$/.test(c)?'Table '+c:'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)&&flDnOpts(it).length>1?'<label>Flange size (stub end = hose size)<select data-f="fdn">'+opt(flDnOpts(it),flDnOf(it),d=>d+' mm  ('+ASME.NPS[d]+')'+(d===it.dn?'  - same as hose':''))+'</select></label>':'')+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
+      '<label>Flange class<select data-f="cls">'+opt([150,300,'D','E','F','H'],it.cls,c=>/^[DEFH]$/.test(c)?'Table '+c:'#'+c)+'</select></label>'+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)&&flDnOpts(it).length>1?'<label>Flange size (stub end = hose size)<select data-f="hfl">'+opt(flDnOpts(it),flDnOf(it),d=>d+' mm  ('+ASME.NPS[d]+')'+(d===it.dn?'  - same as hose':''))+'</select></label>':'')+(effEnds(it).some(x=>x==='sw'||x==='fx')&&!isTbl(it)?'<label>Flange material<select data-f="fmat">'+opt(['','SS304','SS316','MS'],it.fmat||'',v=>v===''?'Same as hose':(v==='MS'?'MS (stub end SS304)':mocLabel(v)))+'</select></label>':'')+
       '<label>Piping spec (optional)<input data-f="spec" value="'+esc(it.spec)+'"></label>'+
       '<label class="w2">Tag nos (optional)<input data-f="tags" value="'+esc(it.tags)+'"></label>'+
       '<label>Rate override (Rs)<input data-f="override" type="number" step="10" min="0" inputmode="decimal" placeholder="auto" value="'+esc(it.override)+'"></label></div>';
@@ -1732,8 +1732,8 @@ function bindForm(){
     if(f==='bm'||f==='ffr'||f==='xr'||f==='xt'||f==='tcod'){it[f]=e.target.value;delete it.chk;updCalc(n);renderSummary();draftSave();return}
     if(f==='lu'){it.lu=e.target.value;delete it.chk;renderItems();renderSummary();draftSave();return}
     if(f==='lenv'){it.len=num(e.target.value)*LUF[luOf(it)];delete it.chk;updCalc(n);renderSummary();draftSave();return}
-    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='fdn'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
-    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;if(f==='dn'&&it.kind==='hose'){delete it.fdn;if(endsOf(it).includes('tc')||endsOf(it).includes('cam'))delete it.tcod;renderItems()}else updCalc(n);renderSummary();draftSave()});
+    let v=e.target.value;if(['len','qty'].includes(f)){v=num(v)}if(f==='dn'||f==='hfl'||(f==='cls'&&!/^[DEFH]$/.test(v)))v=+v;
+    if(f==='qty'&&it.kind==='hose')v=Math.max(0,Math.round(v));it[f]=v;delete it.chk;if(f==='dn'&&it.kind==='hose'){delete it.hfl;if(endsOf(it).includes('tc')||endsOf(it).includes('cam'))delete it.tcod;renderItems()}else updCalc(n);renderSummary();draftSave()});
   box.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const n=+b.closest('.item').dataset.n;const a=b.dataset.a;
     if(a==='lined'){Q.items[n].lined=b.dataset.v!=='0';Q.items[n].lonly=b.dataset.v==='2'}
     else if(a==='autotxt'){Q.items[n].cdesc=autoDescOf(Q.items[n]).join('\n')}
@@ -2228,7 +2228,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v116-flange5in';
+const APP_BUILD='v117-flangefix';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
