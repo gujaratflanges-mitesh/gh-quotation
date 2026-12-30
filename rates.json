@@ -1,5 +1,5 @@
 {
- "version": 39,
+ "version": 40,
  "updated": "30 Dec 2026",
  "rates": {
   "hose304": [
@@ -282,7 +282,7 @@
    780,
    null
   ],
-  "npt": [null, 100, null, null, null, null, null, null, null, null, null, null]
+  "npt": [null, 100, 120, 150, 200, null, null, null, null, null, null, null]
  },
  "set": {
   "trader": 20,
