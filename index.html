@@ -423,7 +423,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
   <dl id="sumDl"></dl>
   <div class="tot" id="sumTot"></div>
   <div class="btns">
-    <button class="btn acc" id="btnPdf">Open quotation PDF</button>
+    <button class="btn acc" id="btnPdf">Save + Open quotation PDF</button>
     <button class="btn" id="btnMail">Email quotation (Gmail)</button>
     <button class="btn pri" id="btnSave">Save quotation (and download PDF)</button>
     <button class="btn" id="btnPf2">Proforma invoice (PDF)</button>
@@ -471,7 +471,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 </section>
 </div>
 
-<div class="bar"><div class="t" id="barTot"></div><button class="btn pri" id="btnSave2" title="Save this quotation in the app">Save</button><button class="btn acc" id="btnPdf2">Open PDF</button></div>
+<div class="bar"><div class="t" id="barTot"></div><button class="btn pri" id="btnSave2" title="Save this quotation in the app">Save</button><button class="btn acc" id="btnPdf2" title="Saves the quotation in the app and opens the PDF">Save + Open PDF</button></div>
 <div id="pdfView" class="hide" style="position:fixed;inset:0;z-index:50;background:#3a3f48;display:flex;flex-direction:column">
   <div id="pvHead" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 10px;background:var(--navy);color:var(--navy-ink)">
     <button class="btn sm" id="pvClose">Close</button><b id="pvName" style="flex:1 1 120px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
@@ -1338,6 +1338,12 @@ async function emailQuote(fromViewer){
     }
   }catch(e){if(w)try{w.close()}catch(_){}toast('Could not prepare the email: '+(e&&e.message||e))}
 }
+/* Open PDF always saves the quotation first (so it is never forgotten); the separate Save buttons stay as they are */
+async function saveOpenPdf(){
+  if(!reqCheck())return;
+  await saveQuoteCore();
+  await doPdf();
+}
 async function doPdf(dl){
   if(!reqCheck())return;
   if(!window.jspdf){toast('PDF library not loaded yet. Open the app once with internet, then it works offline.');return}
@@ -1349,7 +1355,7 @@ async function doPdf(dl){
     if(dl===true)savePdfFile(bytes,name);
     await showPdf(bytes,name);
   }catch(e){toast('Could not make the PDF: '+(e&&e.message||e))}
-  [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Open quotation PDF';
+  [b1,b2].forEach(b=>b.disabled=false);b1.textContent='Save + Open quotation PDF';
 }
 async function saveQuote(){
   if(!reqCheck())return;
@@ -1772,7 +1778,7 @@ function bindForm(){
   $('pvShare').onclick=async()=>{if(!lastPdf)return;const r=await shareNow(lastPdf.bytes,lastPdf.name);toast(r==='cancel'?'Cancelled':r==='shared'?'Shared':'PDF saved to downloads')};
   $('pvDl').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF downloaded to this device')};
   $('pvSave').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};
-  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=()=>doPdf();$('btnPdf2').onclick=()=>doPdf();$('btnSave').onclick=saveQuote;$('btnSave2').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=newQuote;
+  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=saveOpenPdf;$('btnPdf2').onclick=saveOpenPdf;$('btnSave').onclick=saveQuote;$('btnSave2').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=newQuote;
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
 
@@ -2234,7 +2240,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v122-nptrates';
+const APP_BUILD='v123-saveopenpdf';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
