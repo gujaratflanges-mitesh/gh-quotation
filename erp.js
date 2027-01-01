@@ -68,6 +68,8 @@ async function run(){
     if(j.rates)applyRates(j.rates);
     else if(j.me&&j.me.role==='owner'){const cur=LS('ghq_rates',null);if(cur&&cur.rates){try{const k=await call({action:'rates',rates:cur});if(k.rates)LSset('ghq_erp_rates',k.rates)}catch(e){}}}
     if(j.me&&j.me.role==='factory'){localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));setSyBtn('Synced',true);return {saved:0,parties:0}}
+    // the Sheet may turn a date into a long date text: keep it as YYYY-MM-DD
+    (j.saved||[]).forEach(r=>{if(r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){const d=new Date(r.date);if(!isNaN(d))r.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
     const m=syMerge({saved:j.saved||[],parties:j.parties||[],mine:j.mine||[],del:j.del||{},flr:j.flr||null,flsrc:j.flsrc||null});
     saved=m.saved;parties=m.parties;if(typeof mine!=='undefined'){mine=m.mine;LSset('ghq_mine',mine);if(typeof fillMine==='function')fillMine()}
     LSset('ghq_saved',saved);LSset('ghq_parties',parties);LSset('ghq_del',m.del);
