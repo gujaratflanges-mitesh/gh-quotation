@@ -62,12 +62,13 @@ async function run(){
     const at=+localStorage.getItem('ghq_erp_at')||0,last=+localStorage.getItem('ghq_erp_sent')||0,t0=Date.now();
     const sent=(saved||[]).filter(r=>!last||syTs(r)>last-10*60e3);
     const body={action:'sync',since:at,saved:sent,parties:parties,mine:typeof mine!=='undefined'?mine:[],del:syLs('ghq_del',{}),
-      flr:syLs('flrate1',null),flsrc:syFlsrc(),nn:CFG.set.nextNo,prefix:CFG.set.noPrefix,flows:LS('ghq_flows',[]),inquiries:LS('ghq_inq',[])};
+      flr:syLs('flrate1',null),flsrc:syFlsrc(),nn:CFG.set.nextNo,prefix:CFG.set.noPrefix,flows:LS('ghq_flows',[]),inquiries:LS('ghq_inq',[]),orders:LS('ghq_orders',[]),pos:LS('ghq_pos',[])};
     const j=await call(body);
     applyMe(j);
     if(j.rates)applyRates(j.rates);
     else if(j.me&&j.me.role==='owner'){const cur=LS('ghq_rates',null);if(cur&&cur.rates){try{const k=await call({action:'rates',rates:cur});if(k.rates)LSset('ghq_erp_rates',k.rates)}catch(e){}}}
-    if(j.me&&j.me.role==='factory'){localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));setSyBtn('Synced',true);return {saved:0,parties:0}}
+    takeOrders(j);
+    if(j.me&&j.me.role==='factory'){localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));const t=new Date();setSyBtn('Synced '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),true);if(typeof window.ordRender==='function')window.ordRender(true);return {saved:0,parties:0}}
     // the Sheet may turn a date into a long date text: keep it as YYYY-MM-DD
     (j.saved||[]).forEach(r=>{if(r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){const d=new Date(r.date);if(!isNaN(d))r.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
     const m=syMerge({saved:j.saved||[],parties:j.parties||[],mine:j.mine||[],del:j.del||{},flr:j.flr||null,flsrc:j.flsrc||null});
@@ -81,7 +82,7 @@ async function run(){
     LSset('ghq_flows',mergeTs(LS('ghq_flows',[]),j.flows||[]));
     LSset('ghq_inq',mergeTs(LS('ghq_inq',[]),j.inquiries||[]).filter(r=>!(del2[r.id]&&del2[r.id]>=(+r.ts||0))));
     if(j.wf){ERP.wf=j.wf;LSset('ghq_erp_wf',j.wf)}if(j.needs){ERP.needs=j.needs;LSset('ghq_erp_needs',j.needs)}
-    renderSaved();renderParties();if(typeof window.flowRender==='function')window.flowRender();
+    renderSaved();renderParties();if(typeof window.flowRender==='function')window.flowRender();if(typeof window.ordRender==='function')window.ordRender(true);
     localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));localStorage.setItem('ghq_erp_sent',String(t0));
     const t=new Date();setSyBtn('Synced '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),true);
     return {saved:saved.length,parties:parties.length};
@@ -90,6 +91,14 @@ async function run(){
     if(e.code==='wrong-key')toast('This team link does not work any more. Ask the owner for a new link.');
     throw e;
   }finally{ERP.busy=false;SY.busy=false;firstDone()}
+}
+// orders (work orders for everyone) and POs (only for people the owner allows)
+ERP.wo=LS('ghq_erp_wo',null);ERP.canPO=LS('ghq_erp_canpo',false);
+function takeOrders(j){
+  if(j.orders)LSset('ghq_orders',mergeTs(LS('ghq_orders',[]),j.orders));
+  if(j.wo){ERP.wo=j.wo;LSset('ghq_erp_wo',j.wo)}
+  if(j.canPO!==undefined){ERP.canPO=!!j.canPO;LSset('ghq_erp_canpo',ERP.canPO)}
+  if(j.pos)LSset('ghq_pos',ERP.canPO?mergeTs(LS('ghq_pos',[]),j.pos):[]);
 }
 // use the team server in place of Google Drive sync
 SY.tok='erp';SY.exp=9e15;SY.seen=true;
@@ -112,8 +121,7 @@ function ui(){
   let tb=document.getElementById('btnTeam');
   if(own&&!tb){tb=document.createElement('button');tb.id='btnTeam';tb.className='btn sm';tb.innerHTML='&#128101; Team';tb.onclick=openTeam;document.getElementById('btnSync').after(tb)}
   if(tb)tb.classList.toggle('hide',!own);
-  if(me&&me.role==='factory'){const n=document.getElementById('erpFactory');if(!n){const d=document.createElement('div');d.id='erpFactory';d.className='panel';d.innerHTML='<h2>Factory</h2><p class="note">Orders and work orders will show here soon.</p>';const w=document.querySelector('.wrap nav')||document.querySelector('.wrap header');w.after(d)}
-    ['tabNew','tabSaved','tabParties','tabMail','tabFiles'].forEach(id=>{const t=document.getElementById(id);if(t)t.classList.add('hide')})}
+  if(me&&me.role==='factory'){['tabNew','tabSaved','tabParties','tabMail','tabFiles'].forEach(id=>{const t=document.getElementById(id);if(t)t.classList.add('hide')})}
 }
 document.addEventListener('DOMContentLoaded',ui);
 
@@ -125,7 +133,7 @@ function dlg(html){
   d.innerHTML='<div class="in">'+html+'</div>';if(!d.open)d.showModal();return d;
 }
 const esc2=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RHELP='<p class="note" style="margin:0"><b>Office:</b> sees, makes and edits all quotations. No Cost or Rates tab.<br><b>Sales:</b> sees and makes only own quotations. No Cost or Rates tab.<br><b>Factory:</b> no quotations; sees orders and work orders (coming soon).</p>';
+const RHELP='<p class="note" style="margin:0"><b>Office:</b> sees, makes and edits all quotations. No Cost or Rates tab.<br><b>Sales:</b> sees and makes only own quotations. No Cost or Rates tab.<br><b>Factory:</b> no quotations; sees work orders (no rates) and updates their progress.<br><b>Sees PO:</b> can open uploaded PO files and see order rates. Tick it only for people you trust.</p>';
 function openTeam(){
   const d=dlg('<h2 style="margin:0">Team</h2>'+RHELP+'<div id="tmList" style="display:grid;gap:8px"><p class="note">Loading…</p></div><div class="r"><button class="btn pri" id="tmNew">+ New member</button><button class="btn" id="tmBin">&#128465; Recycle bin</button></div><button class="btn" id="tmClose">Close</button>');
   d.querySelector('#tmClose').onclick=()=>d.close();
@@ -136,18 +144,18 @@ function openTeam(){
 function teamLink(k){return location.origin+location.pathname+'#erp='+encodeURIComponent(E.url+'|'+k)}
 function drawTeam(){
   const el=document.getElementById('tmList');if(!el)return;
-  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (band)')+'</b><span class="note">'+ROLE[u.role]+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Edit</button></div></div>').join(''):'<p class="note">No members yet.</p>';
+  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (stopped)')+'</b><span class="note">'+ROLE[u.role]+(u.po?' · sees PO':'')+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Edit</button></div></div>').join(''):'<p class="note">No members yet.</p>';
   el.onclick=e=>{const w=e.target.closest('[data-wa]'),x=e.target.closest('[data-ed]');
     if(x)editUser(ERP.team[+x.dataset.ed]);
     if(w){const u=ERP.team[+w.dataset.wa];window.open('https://wa.me/?text='+encodeURIComponent('Gujarat Hose quotation app – '+u.name+' - your link. Open it in Chrome, then tap ⋮ > Add to Home screen. Do not share this link.\n'+teamLink(u.key)),'_blank')}};
 }
 function editUser(u){
-  const d=dlg('<h2 style="margin:0">'+(u?'Edit member':'New member')+'</h2><label>Name<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Role<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Active</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
+  const d=dlg('<h2 style="margin:0">'+(u?'Edit member':'New member')+'</h2><label>Name<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Role<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuPo" style="width:20px"'+(u&&u.po?' checked':'')+'> Can see PO files and rates</label>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Active</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
   if(u)d.querySelector('#tuRole').value=u.role;
   d.querySelector('#tuCancel').onclick=openTeam;
   d.querySelector('#tuSave').onclick=async()=>{const name=d.querySelector('#tuName').value.trim();if(!name){d.querySelector('#tuErr').textContent='Enter a name.';return}
     d.querySelector('#tuErr').textContent='Saving…';
-    try{const j=await call({action:'team',ukey:u?u.key:'',name,role:d.querySelector('#tuRole').value,active:u?d.querySelector('#tuAct').checked:true});applyMe(j);openTeam()}
+    try{const j=await call({action:'team',ukey:u?u.key:'',name,role:d.querySelector('#tuRole').value,po:d.querySelector('#tuPo').checked,active:u?d.querySelector('#tuAct').checked:true});applyMe(j);openTeam()}
     catch(e){d.querySelector('#tuErr').textContent=e.code==='name-taken'?'This name is already used.':'No internet. Try again.'}};
 }
 function openBin(){

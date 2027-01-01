@@ -493,8 +493,9 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <script src="cmd.js"></script>
 <script src="mail.js"></script>
 <script src="sync.js"></script>
-<script src="erp.js?v=5"></script>
-<script src="flow.js?v=2"></script>
+<script src="erp.js?v=6"></script>
+<script src="flow.js?v=3"></script>
+<script src="orders.js?v=1"></script>
 <script src="files.js?v=1"></script>
 <script src="bspcad.js?v=4"></script>
 <script>
@@ -2290,7 +2291,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v132-english';
+const APP_BUILD='v133-orders';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
