@@ -395,7 +395,6 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
   <div class="panel">
     <h2>Drawings</h2>
     <p class="note" style="margin:0 0 10px">Drawings are added after the quotation pages. Pick one or both.</p>
-    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="mktPage" style="width:auto"> Add product page (our products, industries, contact) at the end of the PDF</label>
     <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="autoDraw" style="width:auto"> Auto drawing from the items above (one drawing for each material, class and lining type)</label>
     <div style="margin-top:12px">
       <label>Upload your own drawings (PDF or image)<input type="file" id="upFiles" accept="application/pdf,image/png,image/jpeg" multiple></label>
@@ -423,6 +422,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
   <h2>Summary</h2>
   <dl id="sumDl"></dl>
   <div class="tot" id="sumTot"></div>
+  <label style="display:flex;flex-direction:row;align-items:center;gap:8px;margin:10px 0 2px;padding:8px 10px;border:1px solid #c93f08;border-radius:8px;background:#fff8f3;color:#00204f;font-size:14px;font-weight:600"><input type="checkbox" id="mktPage" style="width:auto;accent-color:#c93f08"> Add product page at the end of the PDF (tick = yes, untick = no)</label>
   <div class="btns">
     <button class="btn acc" id="btnPdf">Save + Open quotation PDF</button>
     <button class="btn" id="btnMail">Email quotation (Gmail)</button>
@@ -2288,7 +2288,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v128-mktheadlinks';
+const APP_BUILD='v129-mktoption';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
