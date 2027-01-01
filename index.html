@@ -1250,17 +1250,17 @@ function addMktPage(doc){
   doc.setFillColor(...NAVY);doc.rect(0,0,W,5,'F');doc.setFillColor(...BLUE);doc.rect(0,5,W,.9,'F');doc.setFillColor(...ORG);doc.rect(0,5.9,W,1.1,'F');
   const LW=66;doc.addImage(IMG.logo,'PNG',LM,11,LW,LW*439/1600);
   doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...NAVY);doc.text('OUR PRODUCTS',W-RM,19,{align:'right'});
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text('Hose pipes, PTFE lined pipes, fittings and flanges',W-RM,24.5,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GREY);doc.text('Tap any blue product to open it on gujarathose.com',W-RM,24.5,{align:'right'});
   doc.setDrawColor(...NAVY);doc.setLineWidth(.5);doc.line(LM,34,W-RM,34);doc.setDrawColor(...ORG);doc.setLineWidth(.9);doc.line(LM,34,LM+28,34);
   const cards=[
-   ['STAINLESS STEEL FLEXIBLE HOSE',['SS corrugated flexible hose, single and double wire braided','SS304 and SS316, with PTFE liner if required','Ends: swivel or fixed flange, TC clamp, camlock, BSP, NPT, pipe nipple','SS steam hose and SS hose bellows'],'mk1','/ss-flexible-hose'],
-   ['HYDRAULIC HOSE',['High pressure hydraulic hose pipe, 4SH type','JCB and Hitachi hose pipes, Parker type','Crimped fittings: BSP, Metric, flange, bend and male ends','Hydraulic hose assembly made to your length'],'mk2','/hydraulic-hose'],
-   ['PTFE HOSE AND PTFE LINED PIPE',['PTFE hose pipe and SS / flexible Teflon hose','MS and SS PTFE lined pipe','PTFE lined fittings','PTFE lined valves (supplied)'],'mk3','/ptfe-lined-hose'],
-   ['RUBBER, CHEMICAL AND FOOD GRADE',['Rubber steam hose, chemical and oxygen hose','Steel and rubber hose pipes','UHMWPE food grade hose with SMS, flange or TC ends','PVC thunder hose pipe','Polyhose and Super Hoze'],'mk4','/rubber-steam-hose'],
-   ['FLANGES AND FITTINGS',['Flanges and stub ends in MS, SS304 and SS316','Camlock couplings and TC clamp fittings','Hose fittings and weld nipples','Valves, gaskets and accessories (supplied)'],'mk5','/']
+   ['STAINLESS STEEL FLEXIBLE HOSE',['SS corrugated flexible hose, single and double wire braided|/ss-flexible-hose','SS304 and SS316, with PTFE liner if required|/ss-flexible-hose','Ends: swivel or fixed flange, TC clamp, camlock, BSP, NPT, pipe nipple|/ss-flexible-hose','SS steam hose|/ss-flexible-hose','SS hose bellows|/expansion-bellows'],'mk1','/ss-flexible-hose'],
+   ['HYDRAULIC HOSE',['High pressure hydraulic hose pipe, 4SH type|/hydraulic-hose','JCB and Hitachi hose pipes, Parker type|/hydraulic-hose','Crimped fittings: BSP, Metric, flange, bend and male ends|/hydraulic-fittings','Hydraulic hose assembly made to your length|/hydraulic-hose'],'mk2','/hydraulic-hose'],
+   ['PTFE HOSE AND PTFE LINED PIPE',['PTFE hose pipe and SS / flexible Teflon hose|/ptfe-hose','PTFE lined hose|/ptfe-lined-hose','MS and SS PTFE lined pipe|/ptfe-lined-pipe','PTFE lined fittings|/ptfe-lined-pipe','PTFE lined valves (supplied)|/ptfe-lined-valves'],'mk3','/ptfe-lined-hose'],
+   ['RUBBER, CHEMICAL AND FOOD GRADE',['Rubber steam hose|/rubber-steam-hose','Chemical and oxygen hose|/xlpe-chemical-hose','Steel and rubber hose pipes|/rubber-steam-hose','UHMWPE food grade hose with SMS, flange or TC ends|/uhmwpe-food-grade-hose','PVC thunder hose pipe, Polyhose and Super Hoze|/'],'mk4','/rubber-steam-hose'],
+   ['FLANGES AND FITTINGS',['Flanges and stub ends in MS, SS304 and SS316|/ss-flexible-hose','Camlock couplings|/camlock-coupling','TC clamp fittings|/tc-clamp','Hose fittings and weld nipples|/hydraulic-fittings','Valves, gaskets and accessories (supplied)|/industrial-gasket'],'mk5','/']
   ];
-  const gx=6,cw=(CW-gx)/2,LS=4.5,FS=8.8,IH=12.5,MKD={"mk1": [760, 257], "mk2": [760, 250], "mk3": [760, 283], "mk4": [760, 250], "mk5": [760, 499]};
-  const prep=cards.map((c,i)=>{const w=i===cards.length-1?CW:cw;doc.setFont('helvetica','normal');doc.setFontSize(FS);const lines=[];c[1].forEach(t=>doc.splitTextToSize(t,w-11).forEach((l,k)=>lines.push([l,k===0])));return {c,lines,w,h:IH+15+lines.length*LS}});
+  const gx=6,cw=(CW-gx)/2,LS=4.15,FS=8.6,IH=11,MKD={"mk1": [760, 257], "mk2": [760, 250], "mk3": [760, 283], "mk4": [760, 250], "mk5": [760, 499]};
+  const prep=cards.map((c,i)=>{const w=i===cards.length-1?CW:cw;doc.setFont('helvetica','normal');doc.setFontSize(FS);const lines=[];c[1].forEach(t=>{const [tx,u]=t.split('|');doc.splitTextToSize(tx,w-11).forEach((l,k)=>lines.push([l,k===0,u]))});return {c,lines,w,h:IH+15+lines.length*LS}});
   let y=40;
   for(let i=0;i<prep.length;i+=2){const row=prep.slice(i,i+2);const H=Math.max(...row.map(r=>r.h));
     row.forEach((r,j)=>{const x=LM+j*(cw+gx);
@@ -1270,12 +1270,12 @@ function addMktPage(doc){
       doc.setFont('helvetica','bold');doc.setFontSize(9.6);doc.setTextColor(...NAVY);doc.text(r.c[0],x+5,y+IH+8.6);
       if(r.c[3]){const tw=doc.getTextWidth(r.c[0]);doc.link(x+5,y+IH+4.2,tw,5.2,{url:'https://www.gujarathose.com'+r.c[3]})}
       doc.setFont('helvetica','normal');doc.setFontSize(FS);doc.setTextColor(...INK);let yy=y+IH+14;
-      r.lines.forEach(([l,first])=>{if(first){doc.setFillColor(...ORGD);doc.circle(x+5.6,yy-1.1,.65,'F')}doc.text(l,x+8,yy);yy+=LS})});
+      r.lines.forEach(([l,first,u])=>{if(first){doc.setFillColor(...ORGD);doc.circle(x+5.6,yy-1.1,.65,'F')}doc.setTextColor(...(u?[20,90,160]:INK));doc.text(l,x+8,yy);if(u)doc.link(x+8,yy-3.4,doc.getTextWidth(l),4.4,{url:'https://www.gujarathose.com'+u});yy+=LS});doc.setTextColor(...INK)});
     y+=H+4}
   // industries
-  doc.setFillColor(...NAVY);doc.rect(LM,y,CW,17,'F');doc.setFillColor(...ORG);doc.rect(LM,y,1.4,17,'F');
-  doc.setFont('helvetica','bold');doc.setFontSize(9.4);doc.setTextColor(255);doc.text('INDUSTRIES WE SUPPLY',LM+5,y+6.6);
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Pharma  |  Chemical  |  Steel plant  |  HVAC  |  Solar cell',LM+5,y+13);y+=23;
+  doc.setFillColor(...NAVY);doc.rect(LM,y,CW,16,'F');doc.setFillColor(...ORG);doc.rect(LM,y,1.4,16,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(9.4);doc.setTextColor(255);doc.text('INDUSTRIES WE SUPPLY',LM+5,y+6.2);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Pharma  |  Chemical  |  Steel plant  |  HVAC  |  Solar cell',LM+5,y+12.4);y+=21.5;
   // why us
   doc.setFont('helvetica','bold');doc.setFontSize(9.4);doc.setTextColor(...NAVY);doc.text('WHY GUJARAT HOSE',LM,y);doc.setDrawColor(...ORG);doc.setLineWidth(.8);doc.line(LM,y+1.6,LM+18,y+1.6);y+=7;
   const why=[['Own manufacturing','Crimping, welding, testing, CNC, lathe and PTFE lining machines in our own works.'],['Made to order','Hose assembly cut and made to your size, material, length and end connection.'],['Quotation with drawing','Clear technical drawing and size table with every quotation.'],['Since 2018','Manufacturing at Rakhial, Ahmedabad.']];
@@ -2288,7 +2288,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v126-mktphotos';
+const APP_BUILD='v127-mktlinks';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
