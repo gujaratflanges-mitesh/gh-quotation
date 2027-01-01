@@ -33,7 +33,10 @@ async function call(body){
   const r=await _fetch(E.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:E.key},body)),redirect:'follow'});
   const j=await r.json();if(!j.ok){const e=new Error(j.error||'error');e.code=j.error;throw e}return j;
 }
-ERP.call=call;
+ERP.call=call;ERP.run=()=>run();
+ERP.wf=LS('ghq_erp_wf',null);ERP.needs=LS('ghq_erp_needs',{});
+function mergeTs(a,b){const m=new Map();[...(a||[]),...(b||[])].forEach(r=>{if(!r||!r.id)return;const o=m.get(r.id);if(!o||(+r.ts||0)>(+o.ts||0))m.set(r.id,r)});return [...m.values()]}
+ERP.mergeTs=mergeTs;
 function applyMe(j){
   if(j.me){ERP.me=j.me;LSset('ghq_erp_me',j.me)}
   if(j.team)ERP.team=j.team;
@@ -59,7 +62,7 @@ async function run(){
     const at=+localStorage.getItem('ghq_erp_at')||0,last=+localStorage.getItem('ghq_erp_sent')||0,t0=Date.now();
     const sent=(saved||[]).filter(r=>!last||syTs(r)>last-10*60e3);
     const body={action:'sync',since:at,saved:sent,parties:parties,mine:typeof mine!=='undefined'?mine:[],del:syLs('ghq_del',{}),
-      flr:syLs('flrate1',null),flsrc:syFlsrc(),nn:CFG.set.nextNo,prefix:CFG.set.noPrefix};
+      flr:syLs('flrate1',null),flsrc:syFlsrc(),nn:CFG.set.nextNo,prefix:CFG.set.noPrefix,flows:LS('ghq_flows',[]),inquiries:LS('ghq_inq',[])};
     const j=await call(body);
     applyMe(j);
     if(j.rates)applyRates(j.rates);
@@ -71,7 +74,11 @@ async function run(){
     syRaiseNext(j.nn);const renum=syFixNo();if(renum)toast('Quotation number changed to '+Q.no+' (the old number was already used)');
     // the server may have given a quotation a new number (same number saved on two devices)
     if(Q&&Q.id){const s=saved.find(r=>r.id===Q.id);if(s&&s.no!==Q.no){Q.no=s.no;const el=$('qNo');if(el)el.value=Q.no;toast('This quotation got number '+Q.no+' (the old one was already used)')}}
-    renderSaved();renderParties();
+    const del2=m.del||{};
+    LSset('ghq_flows',mergeTs(LS('ghq_flows',[]),j.flows||[]));
+    LSset('ghq_inq',mergeTs(LS('ghq_inq',[]),j.inquiries||[]).filter(r=>!(del2[r.id]&&del2[r.id]>=(+r.ts||0))));
+    if(j.wf){ERP.wf=j.wf;LSset('ghq_erp_wf',j.wf)}if(j.needs){ERP.needs=j.needs;LSset('ghq_erp_needs',j.needs)}
+    renderSaved();renderParties();if(typeof window.flowRender==='function')window.flowRender();
     localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));localStorage.setItem('ghq_erp_sent',String(t0));
     const t=new Date();setSyBtn('Synced '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),true);
     return {saved:saved.length,parties:parties.length};
