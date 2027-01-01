@@ -15,7 +15,7 @@ try{
 const E=LS('ghq_erp',null);
 window.ERP={on:!!(E&&E.url&&E.key),me:LS('ghq_erp_me',null),team:[],busy:false};
 if(!ERP.on)return;
-const ROLE={owner:'Malik',office:'Office',sales:'Sales',factory:'Factory'};
+const ROLE={owner:'Owner',office:'Office',sales:'Sales',factory:'Factory'};
 
 // the price list comes from the private Sheet, not from the public file
 const _fetch=window.fetch.bind(window);
@@ -125,37 +125,37 @@ function dlg(html){
   d.innerHTML='<div class="in">'+html+'</div>';if(!d.open)d.showModal();return d;
 }
 const esc2=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RHELP='<p class="note" style="margin:0"><b>Office:</b> badhi quotation jove, banave ane sudhare. Cost ane Rates tab nahi.<br><b>Sales:</b> fakt potani quotation jove ane banave. Cost ane Rates tab nahi.<br><b>Factory:</b> quotation nahi; order ane work order (aagal na phase ma).</p>';
+const RHELP='<p class="note" style="margin:0"><b>Office:</b> sees, makes and edits all quotations. No Cost or Rates tab.<br><b>Sales:</b> sees and makes only own quotations. No Cost or Rates tab.<br><b>Factory:</b> no quotations; sees orders and work orders (coming soon).</p>';
 function openTeam(){
   const d=dlg('<h2 style="margin:0">Team</h2>'+RHELP+'<div id="tmList" style="display:grid;gap:8px"><p class="note">Loading…</p></div><div class="r"><button class="btn pri" id="tmNew">+ New member</button><button class="btn" id="tmBin">&#128465; Recycle bin</button></div><button class="btn" id="tmClose">Close</button>');
   d.querySelector('#tmClose').onclick=()=>d.close();
   d.querySelector('#tmNew').onclick=()=>editUser(null);
   d.querySelector('#tmBin').onclick=openBin;
-  call({action:'state'}).then(j=>{applyMe(j);drawTeam()}).catch(()=>{d.querySelector('#tmList').innerHTML='<p class="note">Internet joie.</p>'});
+  call({action:'state'}).then(j=>{applyMe(j);drawTeam()}).catch(()=>{d.querySelector('#tmList').innerHTML='<p class="note">No internet. Try again.</p>'});
 }
 function teamLink(k){return location.origin+location.pathname+'#erp='+encodeURIComponent(E.url+'|'+k)}
 function drawTeam(){
   const el=document.getElementById('tmList');if(!el)return;
-  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (band)')+'</b><span class="note">'+ROLE[u.role]+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Badlo</button></div></div>').join(''):'<p class="note">Haji koi member nathi.</p>';
+  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (band)')+'</b><span class="note">'+ROLE[u.role]+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Edit</button></div></div>').join(''):'<p class="note">No members yet.</p>';
   el.onclick=e=>{const w=e.target.closest('[data-wa]'),x=e.target.closest('[data-ed]');
     if(x)editUser(ERP.team[+x.dataset.ed]);
-    if(w){const u=ERP.team[+w.dataset.wa];window.open('https://wa.me/?text='+encodeURIComponent('Gujarat Hose quotation app – '+u.name+' maate link. Chrome ma kholo, pachhi ⋮ > Add to Home screen. Aa link bija koine na mokalta.\n'+teamLink(u.key)),'_blank')}};
+    if(w){const u=ERP.team[+w.dataset.wa];window.open('https://wa.me/?text='+encodeURIComponent('Gujarat Hose quotation app – '+u.name+' - your link. Open it in Chrome, then tap ⋮ > Add to Home screen. Do not share this link.\n'+teamLink(u.key)),'_blank')}};
 }
 function editUser(u){
-  const d=dlg('<h2 style="margin:0">'+(u?'Member badlo':'New member')+'</h2><label>Naam<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Role<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Chalu</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
+  const d=dlg('<h2 style="margin:0">'+(u?'Edit member':'New member')+'</h2><label>Name<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Role<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Active</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
   if(u)d.querySelector('#tuRole').value=u.role;
   d.querySelector('#tuCancel').onclick=openTeam;
-  d.querySelector('#tuSave').onclick=async()=>{const name=d.querySelector('#tuName').value.trim();if(!name){d.querySelector('#tuErr').textContent='Naam nakho.';return}
-    d.querySelector('#tuErr').textContent='Save thay chhe…';
+  d.querySelector('#tuSave').onclick=async()=>{const name=d.querySelector('#tuName').value.trim();if(!name){d.querySelector('#tuErr').textContent='Enter a name.';return}
+    d.querySelector('#tuErr').textContent='Saving…';
     try{const j=await call({action:'team',ukey:u?u.key:'',name,role:d.querySelector('#tuRole').value,active:u?d.querySelector('#tuAct').checked:true});applyMe(j);openTeam()}
-    catch(e){d.querySelector('#tuErr').textContent=e.code==='name-taken'?'Aa naam pehla thi chhe.':'Internet joie.'}};
+    catch(e){d.querySelector('#tuErr').textContent=e.code==='name-taken'?'This name is already used.':'No internet. Try again.'}};
 }
 function openBin(){
-  const d=dlg('<h2 style="margin:0">Recycle bin</h2><p class="note" style="margin:0">Delete thayeli quotation. Restore dabavo etle pachhi aavi jay.</p><div id="bnList"><p class="note">Loading…</p></div><button class="btn" id="bnBack">Back</button>');
+  const d=dlg('<h2 style="margin:0">Recycle bin</h2><p class="note" style="margin:0">Deleted quotations. Tap Restore to bring one back.</p><div id="bnList"><p class="note">Loading…</p></div><button class="btn" id="bnBack">Back</button>');
   d.querySelector('#bnBack').onclick=openTeam;
-  const draw=j=>{const el=d.querySelector('#bnList');el.innerHTML=(j.bin||[]).length?j.bin.map(b=>'<div class="m"><div class="top"><b>'+esc2(b.no)+'</b><span class="note">Rs '+esc2(b.total)+'</span></div><div class="note">'+esc2(b.customer)+' · '+esc2(b.deleted)+'</div><button class="btn sm" data-rs="'+esc2(b.id)+'">Restore</button></div>').join(''):'<p class="note">Khali chhe.</p>';
+  const draw=j=>{const el=d.querySelector('#bnList');el.innerHTML=(j.bin||[]).length?j.bin.map(b=>'<div class="m"><div class="top"><b>'+esc2(b.no)+'</b><span class="note">Rs '+esc2(b.total)+'</span></div><div class="note">'+esc2(b.customer)+' · '+esc2(b.deleted)+'</div><button class="btn sm" data-rs="'+esc2(b.id)+'">Restore</button></div>').join(''):'<p class="note">Recycle bin is empty.</p>';
     el.onclick=async e=>{const x=e.target.closest('[data-rs]');if(!x)return;x.disabled=true;
-      try{const k=await call({action:'team',restore:x.dataset.rs});const dl=syLs('ghq_del',{});delete dl[x.dataset.rs];LSset('ghq_del',dl);localStorage.setItem('ghq_erp_at','0');draw(k);run().catch(()=>{});toast('Quotation pachhi aavi gai')}catch(er){x.disabled=false;toast('Internet joie.')}}};
-  call({action:'team',bin:1}).then(draw).catch(()=>{d.querySelector('#bnList').innerHTML='<p class="note">Internet joie.</p>'});
+      try{const k=await call({action:'team',restore:x.dataset.rs});const dl=syLs('ghq_del',{});delete dl[x.dataset.rs];LSset('ghq_del',dl);localStorage.setItem('ghq_erp_at','0');draw(k);run().catch(()=>{});toast('Quotation restored')}catch(er){x.disabled=false;toast('No internet. Try again.')}}};
+  call({action:'team',bin:1}).then(draw).catch(()=>{d.querySelector('#bnList').innerHTML='<p class="note">No internet. Try again.</p>'});
 }
 })();

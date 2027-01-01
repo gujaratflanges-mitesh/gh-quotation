@@ -5,8 +5,8 @@ if(!window.ERP||!ERP.on)return;
 const LS=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ST={inquiry:['Inquiry','#475467','#eef2f6'],draft:['Draft','#5d6878','#eceff3'],approval:['Approval baaki','#8a4b00','#fff1db'],approved:['Approved','#175cd3','#e6efff'],
-  sent:['Sent','#00204f','#e3e9f5'],followup:['Follow-up','#6941c6','#f1ecff'],won:['Order malyo','#1c7a4a','#e3f5ea'],lost:['Lost','#b42318','#fde8e6'],hold:['Hold','#b54708','#fff0e0']};
+const ST={inquiry:['Inquiry','#475467','#eef2f6'],draft:['Draft','#5d6878','#eceff3'],approval:['Needs approval','#8a4b00','#fff1db'],approved:['Approved','#175cd3','#e6efff'],
+  sent:['Sent','#00204f','#e3e9f5'],followup:['Follow-up','#6941c6','#f1ecff'],won:['Won','#1c7a4a','#e3f5ea'],lost:['Lost','#b42318','#fde8e6'],hold:['Hold','#b54708','#fff0e0']};
 const ORDER=['inquiry','draft','approval','approved','sent','followup','hold','won','lost'];
 const SRC=['Phone','WhatsApp','Email','IndiaMART','Visit','Reference','Tender','Other'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -15,7 +15,7 @@ const fd=s=>{if(!s)return '';try{return typeof fmtDate==='function'?fmtDate(s):s
 const rs=n=>'Rs '+(typeof inr0==='function'?inr0(+n||0):Math.round(+n||0).toLocaleString('en-IN'));
 const me=()=>ERP.me||{name:'',role:''};
 const own=()=>me().role==='owner';
-const wf=()=>Object.assign({disc:10,amt:200000,sales:true,lost:['Bhav vadhare','Delivery time','Bija ne order','Project cancel','Javab nathi']},ERP.wf||{});
+const wf=()=>Object.assign({disc:10,amt:200000,sales:true,lost:['Price too high','Delivery time','Order went to others','Project cancelled','No reply']},ERP.wf||{});
 const flows=()=>LS('ghq_flows',[]);
 const inqs=()=>LS('ghq_inq',[]).filter(x=>x.status!=='deleted');
 const flowOf=id=>flows().find(f=>f.id===id)||null;
@@ -103,10 +103,10 @@ function setup(){
   const tb=document.createElement('button');tb.setAttribute('role','tab');tb.id='tabDesk';tb.dataset.tab='desk';tb.setAttribute('aria-selected','false');tb.innerHTML='&#128202; Dashboard';
   nav.insertBefore(tb,nav.firstChild);
   const sec=document.createElement('section');sec.id='pDesk';sec.className='hide';
-  sec.innerHTML='<div class="dk-top"><h2>Sales dashboard</h2><div class="row" style="gap:8px"><button class="btn pri" id="dkNewInq">+ Navi inquiry</button><button class="btn" id="dkRules">&#9881; Approval niyam</button></div></div>'+
+  sec.innerHTML='<div class="dk-top"><h2>Sales dashboard</h2><div class="row" style="gap:8px"><button class="btn pri" id="dkNewInq">+ New inquiry</button><button class="btn" id="dkRules">&#9881; Approval rules</button></div></div>'+
     '<div class="dk-kpis" id="dkKpis"></div>'+
-    '<div class="panel"><h2>Aaje nu kaam</h2><div id="dkToday"></div></div>'+
-    '<div class="panel"><h2>Badhi inquiry ane quotation</h2><div class="dk-chips" id="dkChips"></div><input class="dk-search" id="dkQ" type="search" placeholder="Shodho: party, number, rakam…"><div id="dkList"></div></div>';
+    '<div class="panel"><h2>Today&#39;s work</h2><div id="dkToday"></div></div>'+
+    '<div class="panel"><h2>All inquiries and quotations</h2><div class="dk-chips" id="dkChips"></div><input class="dk-search" id="dkQ" type="search" placeholder="Search: party, number, amount…"><div id="dkList"></div></div>';
   const first=document.getElementById('pNew');first.parentNode.insertBefore(sec,first);
   // the app's own tab switcher knows its 7 tabs; hide/show the dashboard next to it
   const show=on=>{sec.classList.toggle('hide',!on);document.body.classList.toggle('dk-on',on);tb.setAttribute('aria-selected',String(on));if(on){document.querySelectorAll('nav.tabs button').forEach(b=>{if(b!==tb)b.setAttribute('aria-selected','false')});
@@ -150,19 +150,19 @@ function kpis(){
   const pct=won.length+lost.length?Math.round(won.length*100/(won.length+lost.length)):0;
   const k=(f,l,v,s,c)=>'<button class="kp '+(c||'')+'" data-f="'+f+'"><small>'+l+'</small><b>'+v+'</b><span>'+s+'</span></button>';
   document.getElementById('dkKpis').innerHTML=
-    k('inquiry','Khuli inquiry',openI,'quotation banavvani',openI?'warn':'')+
-    k('approval','Approval baaki',appr,own()?'tamari approval joie':'Malik pase',appr?'warn':'')+
-    k('due','Follow-up aaje / moda',due,'phone ke email karo',due?'alert':'')+
-    k('live','Chalu quotation',live.length,rs(live.reduce((a,x)=>a+x.amt,0)))+
-    k('month','Aa mahine quotation',mq.length,rs(mq.reduce((a,x)=>a+x.amt,0)))+
-    k('won','Aa mahine order',wonM.length,rs(wonVal)+' · jeet '+pct+'%','good');
+    k('inquiry','Open inquiries',openI,'to be quoted',openI?'warn':'')+
+    k('approval','Needs approval',appr,own()?'waiting for you':'with owner',appr?'warn':'')+
+    k('due','Follow-ups due',due,'today or late',due?'alert':'')+
+    k('live','Open quotations',live.length,rs(live.reduce((a,x)=>a+x.amt,0)))+
+    k('month','Quotations this month',mq.length,rs(mq.reduce((a,x)=>a+x.amt,0)))+
+    k('won','Orders this month',wonM.length,rs(wonVal)+' · win rate '+pct+'%','good');
 }
 function rowHtml(x){
   const t=today(),late=x.next&&x.next<t,dueT=x.next===t;
   const sub=x.k==='i'?[(x.x.source||''),fd(x.date),x.x.contact||'',(x.x.text||'').slice(0,60)].filter(Boolean).join(' · ')
     :[x.s.no,fd(x.date),x.by].filter(Boolean).join(' · ');
-  const nx=x.next&&['sent','followup','inquiry','hold'].includes(x.stage)?'<small class="'+(late?'dk-late':'')+'">'+(late?'Moda: ':dueT?'Aaje: ':'Follow-up: ')+fd(x.next)+'</small>':(x.need&&x.stage==='draft'?'<small style="color:var(--warn)">Approval joishe</small>':'');
-  return '<button class="row2" data-open="'+x.k+':'+E(x.id)+'"><span class="t">'+badge(x.stage)+' <b>'+E(x.name||'(naam nathi)')+'</b><div class="s">'+E(sub)+'</div></span><span class="a">'+(x.k==='q'?rs(x.amt):'')+nx+'</span></button>';
+  const nx=x.next&&['sent','followup','inquiry','hold'].includes(x.stage)?'<small class="'+(late?'dk-late':'')+'">'+(late?'Late: ':dueT?'Today: ':'Follow-up: ')+fd(x.next)+'</small>':(x.need&&x.stage==='draft'?'<small style="color:var(--warn)">Needs approval</small>':'');
+  return '<button class="row2" data-open="'+x.k+':'+E(x.id)+'"><span class="t">'+badge(x.stage)+' <b>'+E(x.name||'(no name)')+'</b><div class="s">'+E(sub)+'</div></span><span class="a">'+(x.k==='q'?rs(x.amt):'')+nx+'</span></button>';
 }
 function today_(){
   const A=all(),t=today(),jobs=[];
@@ -172,13 +172,13 @@ function today_(){
     else if(x.k==='i'&&!x.next&&x.date<=addD(t,-2))jobs.push([3,x]);
   });
   jobs.sort((a,b)=>a[0]-b[0]);
-  document.getElementById('dkToday').innerHTML=jobs.length?jobs.slice(0,12).map(j=>rowHtml(j[1])).join(''):'<p class="note" style="margin:0">Aaje koi baaki kaam nathi. &#128077;</p>';
+  document.getElementById('dkToday').innerHTML=jobs.length?jobs.slice(0,12).map(j=>rowHtml(j[1])).join(''):'<p class="note" style="margin:0">Nothing pending today. &#128077;</p>';
 }
 function chips(){
   const A=all(),c={all:A.length,due:0,live:0,month:0};const t=today(),m=t.slice(0,7);
   A.forEach(x=>{c[x.stage]=(c[x.stage]||0)+1;if(x.next&&x.next<=t&&['sent','followup','inquiry'].includes(x.stage))c.due++;if(x.k==='q'&&['approved','sent','followup','hold'].includes(x.stage))c.live++;if(x.k==='q'&&String(x.date).slice(0,7)===m)c.month++});
-  const L=[['all','Badha']].concat(ORDER.map(s=>[s,ST[s][0]]));
-  if(['due','live','month'].includes(filt))L.unshift([filt,{due:'Follow-up baaki',live:'Chalu',month:'Aa mahino'}[filt]]);
+  const L=[['all','All']].concat(ORDER.map(s=>[s,ST[s][0]]));
+  if(['due','live','month'].includes(filt))L.unshift([filt,{due:'Follow-ups due',live:'Open',month:'This month'}[filt]]);
   document.getElementById('dkChips').innerHTML=L.map(([k,l])=>'<button data-f="'+k+'" class="'+(filt===k?'on':'')+'">'+l+'<i>'+(c[k]||0)+'</i></button>').join('');
 }
 function list(){
@@ -186,17 +186,17 @@ function list(){
   let L=A.filter(x=>filt==='all'||x.stage===filt||(filt==='due'&&x.next&&x.next<=t&&['sent','followup','inquiry'].includes(x.stage))||(filt==='live'&&x.k==='q'&&['approved','sent','followup','hold'].includes(x.stage))||(filt==='month'&&x.k==='q'&&String(x.date).slice(0,7)===m));
   if(q)L=L.filter(x=>[x.name,x.k==='q'?x.s.no:'',x.amt,x.by,x.k==='i'?x.x.text:'',x.k==='i'?x.x.contact:''].join(' ').toLowerCase().includes(q));
   L.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  document.getElementById('dkList').innerHTML=L.length?L.slice(0,200).map(rowHtml).join(''):'<p class="note" style="margin:0">Aa list ma kai nathi.</p>';
+  document.getElementById('dkList').innerHTML=L.length?L.slice(0,200).map(rowHtml).join(''):'<p class="note" style="margin:0">Nothing here.</p>';
 }
 
 // ---------- dialog helpers ----------
 function dlg(html){let d=document.getElementById('dkDlg');if(!d){d=document.createElement('dialog');d.id='dkDlg';document.body.appendChild(d)}d.innerHTML='<div class="in">'+html+'</div>';if(!d.open)d.showModal();return d}
 const X='<button class="btn sm" data-x style="flex:none">&#10005;</button>';
 function bindX(d){d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
-function tl(log){return log&&log.length?'<div><div class="note" style="font-weight:700;margin-bottom:6px">Itihas (history)</div><ul class="tl">'+log.slice().reverse().map(l=>'<li><b>'+E(l.by)+'</b> <span>'+new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</span><br>'+E(l.txt)+'</li>').join('')+'</ul></div>':''}
+function tl(log){return log&&log.length?'<div><div class="note" style="font-weight:700;margin-bottom:6px">History</div><ul class="tl">'+log.slice().reverse().map(l=>'<li><b>'+E(l.by)+'</b> <span>'+new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</span><br>'+E(l.txt)+'</li>').join('')+'</ul></div>':''}
 function steps(st){
   const S=['draft','approval','sent','followup','won'],i=st==='approved'?1:st==='hold'?3:S.indexOf(st);
-  return '<div><div class="steps">'+S.map((s,k)=>'<div class="'+(st==='lost'?(k<=3?'lost':''):st==='won'?'won':(k<=i?'on':''))+'"></div>').join('')+'</div><div class="sl"><span>Draft</span><span>Approval</span><span>Sent</span><span>Follow-up</span><span>Order</span></div></div>';
+  return '<div><div class="steps">'+S.map((s,k)=>'<div class="'+(st==='lost'?(k<=3?'lost':''):st==='won'?'won':(k<=i?'on':''))+'"></div>').join('')+'</div><div class="sl"><span>Draft</span><span>Approval</span><span>Sent</span><span>Follow-up</span><span>Won</span></div></div>';
 }
 
 // ---------- quotation details and actions ----------
@@ -204,26 +204,26 @@ function viewQ(id){
   const s=(saved||[]).find(x=>x.id===id);if(!s)return;
   const f=flowOf(id)||{id,stage:'draft',log:[]},st=f.stage||'draft',need=needs(s),o=own(),mine=s.by===me().name||!s.by;
   const canEdit=o||me().role==='office'||mine;
-  const info=[['Number',s.no],['Tarikh',fd(s.date)],['Banavnar',s.by||me().name],['Discount',discOf(s)+'%'],
-    ['Approval',f.appr?('Malik · '+new Date(f.appr.at).toLocaleDateString('en-IN')+' · '+rs(f.appr.total)):(need?'Joie chhe':'Jarur nathi')],
+  const info=[['Number',s.no],['Date',fd(s.date)],['Made by',s.by||me().name],['Discount',discOf(s)+'%'],
+    ['Approval',f.appr?('Owner · '+new Date(f.appr.at).toLocaleDateString('en-IN')+' · '+rs(f.appr.total)):(need?'Needed':'Not needed')],
     ['Follow-up',f.next?fd(f.next):''],['Inquiry',f.inq?((inqs().concat(LS('ghq_inq',[]))).find(i=>i.id===f.inq)||{}).customer||'':''],
-    ['PO',f.po?[f.po.no,fd(f.po.date),f.po.value?rs(f.po.value):''].filter(Boolean).join(' · '):''],['Karan',f.reason||'']].filter(r=>r[1]);
+    ['PO',f.po?[f.po.no,fd(f.po.date),f.po.value?rs(f.po.value):''].filter(Boolean).join(' · '):''],['Reason',f.reason||'']].filter(r=>r[1]);
   let acts='';
   const B=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   if(canEdit){
-    if(st==='draft'){acts+=need?B('ask','Approval maango','pri'):B('sent','Customer ne mokli didhi','pri');if(o&&need)acts+=B('approve','Approve karo','pri')}
-    if(st==='approval'){acts+=o?B('approve','&#10003; Approve karo','pri')+B('reject','Pachhi mokalo (reject)'):B('remind','Malik ne WhatsApp karo')}
-    if(st==='approved')acts+=B('sent','Customer ne mokli didhi','pri');
-    if(st==='sent'||st==='followup')acts+=B('fu','Follow-up umero','pri')+B('won','&#127881; Order malyo','acc')+B('lost','Lost')+B('hold','Hold');
-    if(st==='hold')acts+=B('resume','Pachhu chalu karo','pri')+B('lost','Lost');
-    if(st==='lost')acts+=B('resume','Pachhu kholo');
-    if(st==='won')acts+=B('edpo','PO vigat sudharo');
+    if(st==='draft'){acts+=need?B('ask','Ask for approval','pri'):B('sent','Mark as sent','pri');if(o&&need)acts+=B('approve','Approve','pri')}
+    if(st==='approval'){acts+=o?B('approve','&#10003; Approve','pri')+B('reject','Send back'):B('remind','Remind owner on WhatsApp')}
+    if(st==='approved')acts+=B('sent','Mark as sent','pri');
+    if(st==='sent'||st==='followup')acts+=B('fu','Add follow-up','pri')+B('won','&#127881; Won (PO received)','acc')+B('lost','Lost')+B('hold','Hold');
+    if(st==='hold')acts+=B('resume','Resume','pri')+B('lost','Lost');
+    if(st==='lost')acts+=B('resume','Reopen');
+    if(st==='won')acts+=B('edpo','Edit PO details');
   }
-  const warn=need&&st!=='approval'&&!['won','lost'].includes(st)&&!f.appr?'<div class="warnbox">Aa quotation ne Malik ni approval joie chhe (discount '+discOf(s)+'% ke rakam '+rs(s.total)+').</div>':
-    (f.appr&&Math.abs(f.appr.total-s.total)>=1?'<div class="warnbox">Approval pachhi quotation badlai chhe. Pharithi approval joie.</div>':'');
+  const warn=need&&st!=='approval'&&!['won','lost'].includes(st)&&!f.appr?'<div class="warnbox">This quotation needs owner approval (discount '+discOf(s)+'% or amount '+rs(s.total)+').</div>':
+    (f.appr&&Math.abs(f.appr.total-s.total)>=1?'<div class="warnbox">The quotation changed after approval. It needs approval again.</div>':'');
   const d=dlg('<div class="hd"><div>'+badge(st)+'<h3 style="margin-top:6px">'+E(s.customer)+'</h3></div>'+X+'</div><div class="big">'+rs(s.total)+'</div>'+steps(st)+warn+
     '<dl class="kv">'+info.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('')+'</dl>'+
-    '<div class="acts">'+acts+B('open','Quotation kholo')+'</div><div id="dkFrm"></div>'+tl(f.log));
+    '<div class="acts">'+acts+B('open','Open quotation')+'</div><div id="dkFrm"></div>'+tl(f.log));
   bindX(d);
   d.querySelector('.acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;act(b.dataset.a,s,Object.assign({id,log:[]},f))};
 }
@@ -237,51 +237,51 @@ const v=id=>(document.getElementById(id)||{}).value||'';
 function act(a,s,f){
   const done=(st,txt,extra)=>{Object.assign(f,{stage:st},extra||{});saveFlow(f,txt);viewQ(s.id);toast(txt)};
   if(a==='open'){document.getElementById('dkDlg').close();openSaved(s.id,false);return}
-  if(a==='ask'){done('approval','Approval maangi');return}
-  if(a==='approve'){done('approved','Approve kari ('+rs(s.total)+', discount '+discOf(s)+'%)',{appr:{by:me().name,at:Date.now(),total:+s.total,disc:discOf(s)}});return}
-  if(a==='remind'){window.open('https://wa.me/?text='+encodeURIComponent('Quotation '+s.no+' ('+s.customer+', '+rs(s.total)+') ni approval baaki chhe. Quotation app ma Dashboard kholo.'),'_blank');return}
-  if(a==='reject'){frm('<label>Shu sudharvu? (karan)<textarea id="fR" placeholder="Jem ke: discount 5% thi vadhare na aapo"></textarea></label>',()=>{if(!v('fR').trim())return 'Karan lakho.';done('draft','Approval pachhi mokli: '+v('fR').trim(),{reason:v('fR').trim()})},'Pachhi mokalo');return}
-  if(a==='sent'){frm('<div class="two"><label>Kai rite mokli?<select id="fM"><option>Email</option><option>WhatsApp</option><option>Haath ma</option><option>Courier</option></select></label><label>Follow-up kyare?<input type="date" id="fN" value="'+addD(today(),3)+'"></label></div>',()=>{done('sent','Customer ne mokli ('+v('fM')+')',{next:v('fN'),via:v('fM')})});return}
-  if(a==='fu'){frm('<label>Shu vaat thai?<textarea id="fT" placeholder="Jem ke: purchase manager e kahyu next week final thashe"></textarea></label><label>Have pachho follow-up kyare?<input type="date" id="fN" value="'+addD(today(),3)+'"></label>',()=>{if(!v('fT').trim())return 'Vaat lakho.';done('followup',v('fT').trim()+' · Next: '+fd(v('fN')),{next:v('fN')})});return}
-  if(a==='won'||a==='edpo'){const p=f.po||{};frm('<div class="two"><label>PO number<input id="fP" value="'+E(p.no||'')+'"></label><label>PO tarikh<input type="date" id="fD" value="'+E(p.date||today())+'"></label></div><label>PO rakam (Rs)<input id="fV" inputmode="decimal" value="'+E(p.value||s.total)+'"></label>',()=>{done('won',(a==='won'?'Order malyo':'PO sudhari')+': '+[v('fP'),fd(v('fD')),rs(v('fV'))].filter(Boolean).join(' · '),{next:'',po:{no:v('fP').trim(),date:v('fD'),value:+v('fV')||+s.total}})},a==='won'?'Order save karo':'Save');return}
-  if(a==='lost'){frm('<label>Kem na malyo?<select id="fR">'+wf().lost.map(r=>'<option>'+E(r)+'</option>').join('')+'</select></label><label>Vadhu vigat (optional)<input id="fT"></label>',()=>{const r=v('fR')+(v('fT').trim()?' – '+v('fT').trim():'');done('lost','Lost: '+r,{reason:r,next:''})},'Lost karo');return}
-  if(a==='hold'){frm('<label>Hold nu karan<input id="fT" placeholder="Jem ke: customer nu budget approval baaki"></label><label>Pachho kyare puchhvu?<input type="date" id="fN" value="'+addD(today(),7)+'"></label>',()=>{if(!v('fT').trim())return 'Karan lakho.';done('hold','Hold: '+v('fT').trim(),{reason:v('fT').trim(),next:v('fN')})},'Hold karo');return}
-  if(a==='resume'){done(f.appr||!needs(s)?'sent':'draft','Pachhu chalu karyu',{reason:'',next:addD(today(),2)});return}
+  if(a==='ask'){done('approval','Asked for approval');return}
+  if(a==='approve'){done('approved','Approved ('+rs(s.total)+', discount '+discOf(s)+'%)',{appr:{by:me().name,at:Date.now(),total:+s.total,disc:discOf(s)}});return}
+  if(a==='remind'){window.open('https://wa.me/?text='+encodeURIComponent('Please approve quotation '+s.no+' ('+s.customer+', '+rs(s.total)+'). Open the Dashboard in the quotation app.'),'_blank');return}
+  if(a==='reject'){frm('<label>What should change?<textarea id="fR" placeholder="e.g. Do not give more than 5% discount"></textarea></label>',()=>{if(!v('fR').trim())return 'Write the reason.';done('draft','Sent back: '+v('fR').trim(),{reason:v('fR').trim()})},'Send back');return}
+  if(a==='sent'){frm('<div class="two"><label>Sent by<select id="fM"><option>Email</option><option>WhatsApp</option><option>By hand</option><option>Courier</option></select></label><label>Follow-up date<input type="date" id="fN" value="'+addD(today(),3)+'"></label></div>',()=>{done('sent','Sent to customer ('+v('fM')+')',{next:v('fN'),via:v('fM')})});return}
+  if(a==='fu'){frm('<label>What did the customer say?<textarea id="fT" placeholder="e.g. Purchase manager will decide next week"></textarea></label><label>Next follow-up date<input type="date" id="fN" value="'+addD(today(),3)+'"></label>',()=>{if(!v('fT').trim())return 'Write a short note.';done('followup',v('fT').trim()+' · Next: '+fd(v('fN')),{next:v('fN')})});return}
+  if(a==='won'||a==='edpo'){const p=f.po||{};frm('<div class="two"><label>PO number<input id="fP" value="'+E(p.no||'')+'"></label><label>PO date<input type="date" id="fD" value="'+E(p.date||today())+'"></label></div><label>PO amount (Rs)<input id="fV" inputmode="decimal" value="'+E(p.value||s.total)+'"></label>',()=>{done('won',(a==='won'?'Won':'PO edited')+': '+[v('fP'),fd(v('fD')),rs(v('fV'))].filter(Boolean).join(' · '),{next:'',po:{no:v('fP').trim(),date:v('fD'),value:+v('fV')||+s.total}})},a==='won'?'Save order':'Save');return}
+  if(a==='lost'){frm('<label>Why lost?<select id="fR">'+wf().lost.map(r=>'<option>'+E(r)+'</option>').join('')+'</select></label><label>More details (optional)<input id="fT"></label>',()=>{const r=v('fR')+(v('fT').trim()?' – '+v('fT').trim():'');done('lost','Lost: '+r,{reason:r,next:''})},'Mark as lost');return}
+  if(a==='hold'){frm('<label>Reason for hold<input id="fT" placeholder="e.g. Customer budget not approved yet"></label><label>Check again on<input type="date" id="fN" value="'+addD(today(),7)+'"></label>',()=>{if(!v('fT').trim())return 'Write the reason.';done('hold','Hold: '+v('fT').trim(),{reason:v('fT').trim(),next:v('fN')})},'Put on hold');return}
+  if(a==='resume'){done(f.appr||!needs(s)?'sent':'draft','Resumed',{reason:'',next:addD(today(),2)});return}
 }
 
 // ---------- inquiries ----------
 function partyNames(){try{return (typeof allParties==='function'?allParties():parties).map(p=>p.name).filter(Boolean)}catch(e){return []}}
 function editInq(x){
   const t=me().role==='owner'?(ERP.team||[]).filter(u=>u.active&&u.role!=='factory').map(u=>u.name):[];
-  const d=dlg('<div class="hd"><h3>'+(x?'Inquiry sudharo':'Navi inquiry')+'</h3>'+X+'</div>'+
+  const d=dlg('<div class="hd"><h3>'+(x?'Edit inquiry':'New inquiry')+'</h3>'+X+'</div>'+
     '<label>Party / company *<input id="iC" list="iCl" value="'+E(x?x.customer:'')+'" autocomplete="off"><datalist id="iCl">'+partyNames().map(n=>'<option value="'+E(n)+'">').join('')+'</datalist></label>'+
-    '<div class="two"><label>Contact vyakti<input id="iP" value="'+E(x?x.contact:'')+'"></label><label>Phone<input id="iF" inputmode="tel" value="'+E(x?x.phone:'')+'"></label></div>'+
-    '<div class="two"><label>Email<input id="iE" inputmode="email" value="'+E(x?x.email:'')+'"></label><label>Kyan thi aavi?<select id="iS">'+SRC.map(s=>'<option'+(x&&x.source===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
-    '<label>Shu joie chhe? (inquiry)<textarea id="iT" placeholder="Jem ke: 50NB SS hose 3 mtr 5 nos, 80NB PTFE lined 2 nos">'+E(x?x.text:'')+'</textarea></label>'+
-    '<div class="two"><label>Reference / project<input id="iR" value="'+E(x?x.ref:'')+'"></label><label>Quotation kyare sudhi aapvi?<input type="date" id="iN" value="'+E(x?x.next:addD(today(),1))+'"></label></div>'+
-    (t.length?'<label>Kone sopvi?<select id="iA"><option value="">Mane (Malik)</option>'+t.map(n=>'<option'+(x&&x.assign===n?' selected':'')+'>'+E(n)+'</option>').join('')+'</select></label>':'')+
+    '<div class="two"><label>Contact person<input id="iP" value="'+E(x?x.contact:'')+'"></label><label>Phone<input id="iF" inputmode="tel" value="'+E(x?x.phone:'')+'"></label></div>'+
+    '<div class="two"><label>Email<input id="iE" inputmode="email" value="'+E(x?x.email:'')+'"></label><label>Source<select id="iS">'+SRC.map(s=>'<option'+(x&&x.source===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+    '<label>Requirement<textarea id="iT" placeholder="e.g. 50NB SS hose 3 mtr 5 nos, 80NB PTFE lined 2 nos">'+E(x?x.text:'')+'</textarea></label>'+
+    '<div class="two"><label>Reference / project<input id="iR" value="'+E(x?x.ref:'')+'"></label><label>Quote by<input type="date" id="iN" value="'+E(x?x.next:addD(today(),1))+'"></label></div>'+
+    (t.length?'<label>Assign to<select id="iA"><option value="">Me (owner)</option>'+t.map(n=>'<option'+(x&&x.assign===n?' selected':'')+'>'+E(n)+'</option>').join('')+'</select></label>':'')+
     '<p class="err" id="iErr"></p><div class="row" style="gap:8px"><button class="btn" data-x>Cancel</button><button class="btn pri" id="iOk">Save</button></div>');
   bindX(d);
-  d.querySelector('#iOk').onclick=()=>{const c=v('iC').trim();if(!c){d.querySelector('#iErr').textContent='Party nu naam lakho.';return}
+  d.querySelector('#iOk').onclick=()=>{const c=v('iC').trim();if(!c){d.querySelector('#iErr').textContent='Enter the party name.';return}
     const o=x?Object.assign({},x):{id:'I'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),status:'open',date:today(),by:me().name,log:[]};
     Object.assign(o,{customer:c,contact:v('iP').trim(),phone:v('iF').trim(),email:v('iE').trim(),source:v('iS'),text:v('iT').trim(),ref:v('iR').trim(),next:v('iN'),assign:v('iA')||o.assign||''});
-    saveInq(o,x?'Inquiry sudhari':'Inquiry aavi ('+o.source+')');d.close();toast('Inquiry save thai')};
+    saveInq(o,x?'Inquiry edited':'Inquiry received ('+o.source+')');d.close();toast('Inquiry saved')};
 }
 function viewInq(id){
   const x=LS('ghq_inq',[]).find(i=>i.id===id);if(!x)return;
-  const info=[['Tarikh',fd(x.date)],['Kyan thi',x.source],['Contact',x.contact],['Phone',x.phone],['Email',x.email],['Reference',x.ref],['Sopi',x.assign||''],['Quotation sudhi',fd(x.next)],['Nodh',x.by]].filter(r=>r[1]);
+  const info=[['Date',fd(x.date)],['Source',x.source],['Contact',x.contact],['Phone',x.phone],['Email',x.email],['Reference',x.ref],['Assigned to',x.assign||''],['Quote by',fd(x.next)],['Added by',x.by]].filter(r=>r[1]);
   const d=dlg('<div class="hd"><div>'+badge('inquiry')+'<h3 style="margin-top:6px">'+E(x.customer)+'</h3></div>'+X+'</div>'+
     (x.text?'<div class="frm" style="white-space:pre-wrap;font-size:14px">'+E(x.text)+'</div>':'')+
     '<dl class="kv">'+info.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('')+'</dl>'+
-    '<div class="acts"><button class="btn pri" data-a="mk">&#128221; Quotation banavo</button><button class="btn" data-a="fu">Vaat nodho</button><button class="btn" data-a="ed">Sudharo</button><button class="btn" data-a="lost">Lost</button>'+(x.phone?'<a class="btn" href="tel:'+E(x.phone)+'" style="text-align:center;text-decoration:none">&#128222; Phone</a>':'')+'</div><div id="dkFrm"></div>'+tl(x.log));
+    '<div class="acts"><button class="btn pri" data-a="mk">&#128221; Make quotation</button><button class="btn" data-a="fu">Add note</button><button class="btn" data-a="ed">Edit</button><button class="btn" data-a="lost">Lost</button>'+(x.phone?'<a class="btn" href="tel:'+E(x.phone)+'" style="text-align:center;text-decoration:none">&#128222; Phone</a>':'')+'</div><div id="dkFrm"></div>'+tl(x.log));
   bindX(d);
   d.querySelector('.acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='ed'){editInq(x);return}
     if(a==='mk'){d.close();try{newQuote()}catch(er){}Q.name=x.customer;Q.email=x.email||'';Q.ref=x.ref||('Inquiry '+fd(x.date)+(x.contact?' – '+x.contact:''));fillForm();
       const it=document.getElementById('inqText');if(it)it.value=x.text||'';LSset('ghq_erp_link',{inq:x.id,at:Date.now()});
-      document.getElementById('tabNew').click();window.scrollTo({top:0});toast('Inquiry mathi quotation: items tapaso ane Save karo');return}
-    if(a==='fu'){frm('<label>Shu vaat thai?<textarea id="fT"></textarea></label><label>Pachho kyare?<input type="date" id="fN" value="'+addD(today(),2)+'"></label>',()=>{if(!v('fT').trim())return 'Vaat lakho.';x.next=v('fN');saveInq(x,v('fT').trim());viewInq(x.id)});return}
-    if(a==='lost'){frm('<label>Kem?<select id="fR">'+wf().lost.map(r=>'<option>'+E(r)+'</option>').join('')+'</select></label>',()=>{x.status='lost';x.reason=v('fR');saveInq(x,'Lost: '+v('fR'));d.close()},'Lost karo');return}
+      document.getElementById('tabNew').click();window.scrollTo({top:0});toast('Check the items and save the quotation');return}
+    if(a==='fu'){frm('<label>Note<textarea id="fT"></textarea></label><label>Next follow-up date<input type="date" id="fN" value="'+addD(today(),2)+'"></label>',()=>{if(!v('fT').trim())return 'Write a short note.';x.next=v('fN');saveInq(x,v('fT').trim());viewInq(x.id)});return}
+    if(a==='lost'){frm('<label>Why lost?<select id="fR">'+wf().lost.map(r=>'<option>'+E(r)+'</option>').join('')+'</select></label>',()=>{x.status='lost';x.reason=v('fR');saveInq(x,'Lost: '+v('fR'));d.close()},'Mark as lost');return}
   };
 }
 // after a quotation made from an inquiry is saved, link the two
@@ -291,22 +291,22 @@ function link(){
   const s=(saved||[]).find(x=>x.id===Q.id);if(!s)return;
   localStorage.removeItem('ghq_erp_link');
   const x=LS('ghq_inq',[]).find(i=>i.id===L.inq);
-  const f=newFlow(s.id);f.inq=L.inq;saveFlow(f,'Inquiry mathi quotation bani');
-  if(x){x.status='quoted';x.quote=s.id;saveInq(x,'Quotation '+s.no+' bani')}
+  const f=newFlow(s.id);f.inq=L.inq;saveFlow(f,'Quotation made from inquiry');
+  if(x){x.status='quoted';x.quote=s.id;saveInq(x,'Quotation '+s.no+' made')}
 }
 
 // ---------- approval rules (owner) ----------
 function rules(){
   const w=wf();
-  const d=dlg('<div class="hd"><h3>Approval na niyam</h3>'+X+'</div><p class="note" style="margin:0">Aa niyam pramane quotation Malik ni approval vagar customer ne "mokli" mark nahi thay.</p>'+
-    '<div class="two"><label>Discount aatla % thi vadhare<input id="rD" inputmode="decimal" value="'+E(w.disc)+'"></label><label>Rakam aatla Rs thi vadhare<input id="rA" inputmode="decimal" value="'+E(w.amt)+'"></label></div>'+
-    '<label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="rS" style="width:20px"'+(w.sales?' checked':'')+'> Sales ni darek quotation ne approval joie</label>'+
-    '<label>Lost na karan (ek line ma ek)<textarea id="rL">'+E(w.lost.join('\n'))+'</textarea></label><p class="note" style="margin:0">0 lakho to e niyam band.</p>'+
+  const d=dlg('<div class="hd"><h3>Approval rules</h3>'+X+'</div><p class="note" style="margin:0">A quotation that matches these rules cannot be marked as sent without owner approval.</p>'+
+    '<div class="two"><label>Discount more than (%)<input id="rD" inputmode="decimal" value="'+E(w.disc)+'"></label><label>Amount more than (Rs)<input id="rA" inputmode="decimal" value="'+E(w.amt)+'"></label></div>'+
+    '<label style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="rS" style="width:20px"'+(w.sales?' checked':'')+'> Every Sales quotation needs approval</label>'+
+    '<label>Lost reasons (one per line)<textarea id="rL">'+E(w.lost.join('\n'))+'</textarea></label><p class="note" style="margin:0">Enter 0 to turn a rule off.</p>'+
     '<p class="err" id="rErr"></p><div class="row" style="gap:8px"><button class="btn" data-x>Cancel</button><button class="btn pri" id="rOk">Save</button></div>');
   bindX(d);
-  d.querySelector('#rOk').onclick=async()=>{d.querySelector('#rErr').textContent='Save thay chhe…';
+  d.querySelector('#rOk').onclick=async()=>{d.querySelector('#rErr').textContent='Saving…';
     try{const j=await ERP.call({action:'wf',wf:{disc:+v('rD')||0,amt:+v('rA')||0,sales:document.getElementById('rS').checked,lost:v('rL').split('\n').map(x=>x.trim()).filter(Boolean)}});
-      ERP.wf=j.wf;LSset('ghq_erp_wf',j.wf);d.close();render();ERP.run().catch(()=>{});toast('Niyam save thaya')}catch(e){d.querySelector('#rErr').textContent='Internet joie.'}};
+      ERP.wf=j.wf;LSset('ghq_erp_wf',j.wf);d.close();render();ERP.run().catch(()=>{});toast('Rules saved')}catch(e){d.querySelector('#rErr').textContent='No internet. Try again.'}};
 }
 
 window.flowRender=()=>{try{link()}catch(e){}render()};
