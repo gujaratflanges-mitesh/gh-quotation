@@ -428,7 +428,7 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
     <button class="btn" id="btnMail">Email quotation (Gmail)</button>
     <button class="btn pri" id="btnSave">Save quotation (and download PDF)</button>
     <button class="btn" id="btnPf2">Proforma invoice (PDF)</button>
-    <button class="btn" id="btnNew">Start a new one</button>
+    <button class="btn acc" id="btnNew" style="font-weight:700;padding:9px 16px;box-shadow:0 2px 6px rgba(0,0,0,.25)">&#10010; Start a new quotation</button>
     <button class="btn hide" id="btnHydDxf">Hydraulic drawings (DXF)</button>
   </div>
   <p class="note" id="sumNote" style="margin-top:10px"></p>
@@ -1834,7 +1834,7 @@ function bindForm(){
   $('pvDl').onclick=()=>{if(!lastPdf)return;savePdfFile(lastPdf.bytes,lastPdf.name);toast('PDF downloaded to this device')};
   $('pvEdit').onclick=()=>{$('pvClose').onclick();selTab('new');window.scrollTo({top:0});toast('You can change this quotation now. Tap Save when done.')};
   $('pvSave').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};
-  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=saveOpenPdf;$('btnPdf2').onclick=saveOpenPdf;$('btnSave').onclick=saveQuote;$('btnSave2').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=newQuote;
+  $('btnMail').onclick=()=>emailQuote(false);$('pvMail').onclick=()=>emailQuote(true);$('btnPdf').onclick=saveOpenPdf;$('btnPdf2').onclick=saveOpenPdf;$('btnSave').onclick=saveQuote;$('btnSave2').onclick=async()=>{if(!reqCheck())return;await saveQuoteCore();toast('Quotation saved in the app (see Saved tab)')};$('btnPf').onclick=doProforma;$('btnPf2').onclick=doProforma;$('btnAddAdv').onclick=()=>{(Q.adv=Q.adv||[]).push({amt:'',date:todayISO(),ref:''});renderAdv();draftSave()};$('btnNew').onclick=()=>{if(confirm('Start a new quotation?\n\nWhatever is not saved on this screen will be cleared.'))newQuote()};
 }
 function renderUploads(){$('upList').innerHTML=uploads.map((u,i)=>'<div class="up"><span>'+esc(u.name)+' <span class="muted">('+Math.round(u.data.byteLength/1024)+' KB)</span></span><button class="btn sm del" data-u="'+i+'">Remove</button></div>').join('')}
 
@@ -2313,7 +2313,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v139-viewfirst';
+const APP_BUILD='v140-newbtn';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
