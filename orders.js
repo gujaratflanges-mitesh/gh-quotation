@@ -16,9 +16,11 @@ const rs=n=>'Rs '+(typeof inr0==='function'?inr0(+n||0):Math.round(+n||0).toLoca
 const me=()=>ERP.me||{name:'',role:''};
 const role=()=>me().role;
 const own=()=>role()==='owner';
-const fac=()=>role()==='factory';
-const canPO=()=>own()||!!ERP.canPO;
-const boss=()=>own()||role()==='office';
+const fac=()=>!ERP.can('wo');
+const acc=()=>ERP.can('ac');
+const seeOrd=()=>ERP.can('wo')||ERP.can('ws')||ERP.can('ac');
+const canPO=()=>own()||(!!ERP.canPO&&ERP.can('po'));
+const boss=()=>own()||ERP.can('wo');
 const WO=()=>Object.assign({steps:['Material issued','Cutting','Assembly / Crimping','Welding','Pressure testing','Packing'],prefix:'WO-',tally:{sales:'Sales',cgst:'CGST',sgst:'SGST',igst:'IGST',freight:'Freight',gst:18}},ERP.wo||{});
 const steps=()=>WO().steps.length?WO().steps:['Production'];
 const orders=()=>LS('ghq_orders',[]);
@@ -150,7 +152,8 @@ function setup(){
   document.getElementById('orChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;chips();list()};
   document.getElementById('orKpis').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;chips();list()};
   sec.addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r)view(r.dataset.open,true)});
-  setTimeout(()=>{if(fac())show(true)},80);
+  tb.classList.toggle('hide',!seeOrd());
+  setTimeout(()=>{if(seeOrd()&&!ERP.can('q')&&!ERP.can('qa')&&!ERP.can('fl'))show(true)},80);
 }
 function render(force){
   if(!document.getElementById('pOrd'))return;
@@ -351,23 +354,23 @@ function view(id,toggle){ // opens the work order INSIDE the list (no popup)
 }
 function fillPanel(o){
   const box=document.getElementById('woX');if(!box)return;
-  const id=o.id,P=canPO()?poOf(id):null,S=steps(),n=S.length,closed=['billed','cancelled'].includes(o.st),itLock=closed||o.st==='dispatched',stLock=!['new','prod','hold'].includes(o.st);
+  const id=o.id,P=canPO()?poOf(id):null,S=steps(),n=S.length,closed=['billed','cancelled'].includes(o.st),noStep=!(ERP.can('ws')||!fac()),itLock=closed||o.st==='dispatched'||noStep,stLock=!['new','prod','hold'].includes(o.st)||noStep;
   const qt=o.quote?(saved||[]).find(s=>s.id===o.quote):null,its=o.items||[];
   const info=[['Date',fd(o.date)],['Delivery by',o.due?fd(o.due)+(late(o)?' (late)':''):''],['PO number',o.poNo],['Came by',o.src],['Made by',o.by],['Quotation',qt?qt.no:''],
     ['Dispatch',o.disp?[fd(o.disp.date),o.disp.via,o.disp.lr?'LR '+o.disp.lr:''].filter(Boolean).join(' · '):''],['Bill',o.bill?o.bill.no+' · '+fd(o.bill.date):'']].filter(r=>r[1]);
   const B=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   let acts='';
-  if(!closed&&o.st!=='dispatched'){
+  if(!closed&&o.st!=='dispatched'&&(ERP.can('ws')||!fac())){
     if(o.st==='new')acts+=B('start','&#9654; Start work: '+E(S[0]),'pri');
     if(o.st==='prod')acts+=o.step<n-1?B('next','Next: '+E(S[o.step+1]),'pri')+B('ready','&#9989; Material ready','acc'):B('ready','&#9989; Material ready','acc pri');
     if(o.st==='hold')acts+=B('resume','Resume work','pri');
     if(['new','prod'].includes(o.st))acts+=B('hold','Hold');
   }
-  if(!fac()){
-    if(o.st==='ready')acts+=B('disp','&#128666; Dispatch','pri');
-    if(o.st==='dispatched'&&canPO())acts+=B('bill','&#129534; Make bill for Tally','pri');
-    if(o.st==='billed'&&canPO())acts+=B('bill','Tally file again');
-    if(!closed)acts+=B('edit','Edit order');
+  if(!fac()||acc()){
+    if(o.st==='ready'&&acc())acts+=B('disp','&#128666; Dispatch','pri');
+    if(o.st==='dispatched'&&canPO()&&acc())acts+=B('bill','&#129534; Make bill for Tally','pri');
+    if(o.st==='billed'&&canPO()&&acc())acts+=B('bill','Tally file again');
+    if(!closed&&!fac())acts+=B('edit','Edit order');
     if(boss()&&!closed)acts+=B('cancel','Cancel order');
     if(o.st==='cancelled'&&boss())acts+=B('reopen','Open again');
   }

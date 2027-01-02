@@ -121,9 +121,9 @@ function setup(){
   document.getElementById('dkChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;list();chips()};
   document.getElementById('dkKpis').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;chips();list();document.getElementById('dkList').scrollIntoView({behavior:'smooth',block:'start'})};
   sec.addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(!r)return;const [k,id]=r.dataset.open.split(':');k==='i'?viewInq(id):viewQ(id)});
-  if(me().role==='factory'){tb.classList.add('hide')}
+  if(!ERP.can('fl')&&!ERP.can('q')){tb.classList.add('hide')}
   // a team member lands on the dashboard first
-  setTimeout(()=>{if(me().role&&me().role!=='factory')show(true)},50);
+  setTimeout(()=>{if(me().role&&(ERP.can('fl')||ERP.can('q')))show(true)},50);
 }
 
 function all(){
@@ -203,7 +203,7 @@ function steps(st){
 function viewQ(id){
   const s=(saved||[]).find(x=>x.id===id);if(!s)return;
   const f=flowOf(id)||{id,stage:'draft',log:[]},st=f.stage||'draft',need=needs(s),o=own(),mine=s.by===me().name||!s.by;
-  const canEdit=o||me().role==='office'||mine;
+  const canEdit=ERP.can('fl')&&(o||ERP.can('qa')||mine);
   const info=[['Number',s.no],['Date',fd(s.date)],['Made by',s.by||me().name],['Discount',discOf(s)+'%'],
     ['Approval',f.appr?('Owner · '+new Date(f.appr.at).toLocaleDateString('en-IN')+' · '+rs(f.appr.total)):(need?'Needed':'Not needed')],
     ['Follow-up',f.next?fd(f.next):''],['Inquiry',f.inq?((inqs().concat(LS('ghq_inq',[]))).find(i=>i.id===f.inq)||{}).customer||'':''],

@@ -14,7 +14,14 @@ try{
 }catch(e){}
 const E=LS('ghq_erp',null);
 window.ERP={on:!!(E&&E.url&&E.key),me:LS('ghq_erp_me',null),team:[],busy:false};
+ERP.can=()=>true;
 if(!ERP.on)return;
+// what each person may do (ticks set by the owner in the Team screen)
+const PERMS=[['q','Make quotations'],['qa','See all quotations (not only own)'],['fl','Follow-up and quotation flow'],['wo','Make and edit work orders'],['ws','See work orders and move stages'],['po','See PO files and PO rates'],['ac','Dispatch and Tally bill (accounts)'],['rt','Change rates (price list and flange rates)']];
+const DEFP={office:['q','qa','fl','wo','ws','ac'],sales:['q','fl','wo','ws','ac'],factory:['ws']};
+const permsOf=u=>Array.isArray(u&&u.p)?u.p:Array.isArray(u&&u.perms)?u.perms:((DEFP[u&&u.role]||[]).concat(u&&u.po&&u.role!=='factory'?['po']:[]));
+ERP.can=k=>{const m=ERP.me;if(!m)return true;if(m.role==='owner')return true;return permsOf(m).indexOf(k)>=0};
+ERP.perms=PERMS;
 const ROLE={owner:'Owner',office:'Office',sales:'Sales',factory:'Factory'};
 
 // the price list comes from the private Sheet, not from the public file
@@ -68,7 +75,7 @@ async function run(){
     if(j.rates)applyRates(j.rates);
     else if(j.me&&j.me.role==='owner'){const cur=LS('ghq_rates',null);if(cur&&cur.rates){try{const k=await call({action:'rates',rates:cur});if(k.rates)LSset('ghq_erp_rates',k.rates)}catch(e){}}}
     takeOrders(j);
-    if(j.me&&j.me.role==='factory'){localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));const t=new Date();setSyBtn('Synced '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),true);if(typeof window.ordRender==='function')window.ordRender(true);return {saved:0,parties:0}}
+    if(j.me&&!(ERP.can('q')||ERP.can('qa')||ERP.can('fl'))){localStorage.setItem('ghq_erp_at',String(j.at||Date.now()));const t=new Date();setSyBtn('Synced '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),true);if(typeof window.ordRender==='function')window.ordRender(true);return {saved:0,parties:0}}
     // the Sheet may turn a date into a long date text: keep it as YYYY-MM-DD
     (j.saved||[]).forEach(r=>{if(r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){const d=new Date(r.date);if(!isNaN(d))r.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}});
     const m=syMerge({saved:j.saved||[],parties:j.parties||[],mine:j.mine||[],del:j.del||{},flr:j.flr||null,flsrc:j.flsrc||null});
@@ -117,11 +124,15 @@ function ui(){
   if(!chip){chip=document.createElement('span');chip.id='erpWho';chip.className='chip';chip.style.cssText='background:#e8f0fa;color:#00204f;font-weight:600';document.getElementById('btnSync').before(chip)}
   chip.textContent=me?me.name+' · '+ROLE[me.role]:'Team';
   const own=me&&me.role==='owner';
-  ['tabCost','tabRates'].forEach(id=>{const t=document.getElementById(id);if(t)t.classList.toggle('hide',!!me&&!own)});
+  const t1=document.getElementById('tabCost');if(t1)t1.classList.toggle('hide',!!me&&!own);
+  const t2=document.getElementById('tabRates');if(t2)t2.classList.toggle('hide',!!me&&!own&&!ERP.can('rt'));
   let tb=document.getElementById('btnTeam');
   if(own&&!tb){tb=document.createElement('button');tb.id='btnTeam';tb.className='btn sm';tb.innerHTML='&#128101; Team';tb.onclick=openTeam;document.getElementById('btnSync').after(tb)}
   if(tb)tb.classList.toggle('hide',!own);
-  if(me&&me.role==='factory'){['tabNew','tabSaved','tabParties','tabMail','tabFiles'].forEach(id=>{const t=document.getElementById(id);if(t)t.classList.add('hide')})}
+  const noQ=me&&!own&&!ERP.can('q')&&!ERP.can('qa');
+  ['tabNew','tabSaved','tabParties','tabMail','tabFiles'].forEach(id=>{const t=document.getElementById(id);if(t)t.classList.toggle('hide',!!noQ)});
+  const to=document.getElementById('tabOrd');if(to)to.classList.toggle('hide',!!me&&!own&&!(ERP.can('wo')||ERP.can('ws')||ERP.can('ac')));
+  const td=document.getElementById('tabDesk');if(td)td.classList.toggle('hide',!!me&&!own&&!(ERP.can('fl')||ERP.can('q')));
 }
 document.addEventListener('DOMContentLoaded',ui);
 
@@ -144,18 +155,19 @@ function openTeam(){
 function teamLink(k){return location.origin+location.pathname+'#erp='+encodeURIComponent(E.url+'|'+k)}
 function drawTeam(){
   const el=document.getElementById('tmList');if(!el)return;
-  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (stopped)')+'</b><span class="note">'+ROLE[u.role]+(u.po?' · sees PO':'')+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Edit</button></div></div>').join(''):'<p class="note">No members yet.</p>';
+  el.innerHTML=ERP.team.length?ERP.team.map((u,n)=>'<div class="m"><div class="top"><b>'+esc2(u.name)+(u.active?'':' (stopped)')+'</b><span class="note">'+ROLE[u.role]+' · '+permsOf(u).length+' of '+PERMS.length+' allowed'+'</span></div><div class="r">'+(u.active?'<button class="btn sm pri" data-wa="'+n+'">WhatsApp link</button>':'')+'<button class="btn sm" data-ed="'+n+'">Edit</button></div></div>').join(''):'<p class="note">No members yet.</p>';
   el.onclick=e=>{const w=e.target.closest('[data-wa]'),x=e.target.closest('[data-ed]');
     if(x)editUser(ERP.team[+x.dataset.ed]);
     if(w){const u=ERP.team[+w.dataset.wa];window.open('https://wa.me/?text='+encodeURIComponent('Gujarat Hose quotation app – '+u.name+' - your link. Open it in Chrome, then tap ⋮ > Add to Home screen. Do not share this link.\n'+teamLink(u.key)),'_blank')}};
 }
 function editUser(u){
-  const d=dlg('<h2 style="margin:0">'+(u?'Edit member':'New member')+'</h2><label>Name<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Role<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuPo" style="width:20px"'+(u&&u.po?' checked':'')+'> Can see PO files and rates</label>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Active</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
+  const d=dlg('<h2 style="margin:0">'+(u?'Edit member':'New member')+'</h2><label>Name<input id="tuName" value="'+esc2(u?u.name:'')+'"></label><label>Type<select id="tuRole"><option value="office">Office</option><option value="sales">Sales</option><option value="factory">Factory</option></select></label><div id="tuPerms" style="display:grid;gap:6px;border:1px solid #dfe3e8;border-radius:10px;padding:10px"><b style="font-size:14px">What this person may do</b>'+PERMS.map(p=>'<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" data-perm="'+p[0]+'" style="width:20px;height:20px"'+(permsOf(u||{role:'office'}).indexOf(p[0])>=0?' checked':'')+'> '+p[1]+'</label>').join('')+'<span class="note">Changing the Type above fills the usual ticks for that type. Then change any tick you want.</span></div>'+(u?'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tuAct" style="width:20px"'+(u.active?' checked':'')+'> Active</label>':'')+RHELP+'<p class="note" id="tuErr" style="color:#c62828"></p><div class="r"><button class="btn" id="tuCancel">Cancel</button><button class="btn pri" id="tuSave">Save</button></div>');
   if(u)d.querySelector('#tuRole').value=u.role;
+  d.querySelector('#tuRole').onchange=e=>{const dp=DEFP[e.target.value]||[];d.querySelectorAll('[data-perm]').forEach(c=>{c.checked=dp.indexOf(c.dataset.perm)>=0})};
   d.querySelector('#tuCancel').onclick=openTeam;
   d.querySelector('#tuSave').onclick=async()=>{const name=d.querySelector('#tuName').value.trim();if(!name){d.querySelector('#tuErr').textContent='Enter a name.';return}
     d.querySelector('#tuErr').textContent='Saving…';
-    try{const j=await call({action:'team',ukey:u?u.key:'',name,role:d.querySelector('#tuRole').value,po:d.querySelector('#tuPo').checked,active:u?d.querySelector('#tuAct').checked:true});applyMe(j);openTeam()}
+    try{const j=await call({action:'team',ukey:u?u.key:'',name,role:d.querySelector('#tuRole').value,perms:[...d.querySelectorAll('[data-perm]')].filter(c=>c.checked).map(c=>c.dataset.perm),po:!!d.querySelector('[data-perm="po"]:checked'),active:u?d.querySelector('#tuAct').checked:true});applyMe(j);openTeam()}
     catch(e){d.querySelector('#tuErr').textContent=e.code==='name-taken'?'This name is already used.':'No internet. Try again.'}};
 }
 function openBin(){
