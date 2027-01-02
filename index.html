@@ -439,8 +439,10 @@ span.cap{display:flex;align-items:center;gap:5px;height:13px}input.ckf{width:13p
 <section id="pMail" class="hide"></section>
 <section id="pParties" class="hide"><div class="panel"><h2>Parties (repeat customers)</h2>
   <p class="note" style="margin:0 0 10px">Parties saved here are kept on this phone. Parties added by the admin show a tag and appear on every phone.</p>
+  <input id="ptQ" type="search" placeholder="Search: party name, GSTIN, address, email..." style="width:100%;margin-bottom:8px" autocomplete="off">
   <div id="partyListUi"></div></div></section>
 <section id="pSaved" class="hide"><div class="panel"><h2>Saved quotations</h2>
+  <input id="svQ" type="search" placeholder="Search: party name, quotation number, item, GSTIN, amount, date..." style="width:100%;margin-bottom:6px" autocomplete="off"><p class="note" id="svCnt" style="margin:0 0 8px"></p>
   <div class="row" style="margin-bottom:10px"><button class="btn sm" id="btnExp">Export all data (file)</button><label class="btn sm" style="cursor:pointer;display:inline-block;flex-direction:row">Import data (file)<input type="file" id="impFile" accept=".json,application/json" style="display:none"></label><span class="note">Moves saved quotations and parties between phone and computer without Google sign-in. Import merges, nothing is overwritten.</span></div>
   <div id="savedList"></div></div></section>
 
@@ -1473,8 +1475,8 @@ async function costChange(){
   try{localStorage.setItem('ghq_cpw',await costHash(o));toast('Cost password changed')}catch(e){toast('Could not save the password')}
 }
 function mineRender(){
-  const b=$('mineBox');if(!b)return;
-  b.innerHTML=(mine.length?'<div class="scroll"><table><tr><th>Item name</th><th>HSN</th><th>Unit</th><th>Sell rate Rs</th><th>Your cost Rs</th><th></th></tr>'+mine.map((m,i)=>'<tr data-mi="'+i+'"><td><input data-mk="name" value="'+esc(m.name)+'"></td><td><input data-mk="hsn" value="'+esc(m.hsn)+'" style="width:80px"></td><td><input data-mk="unit" value="'+esc(m.unit)+'" style="width:60px"></td><td><input data-mk="rate" type="number" min="0" step="any" value="'+esc(m.rate)+'" style="width:100px"></td><td><input data-mk="cost" type="number" min="0" step="any" value="'+esc(m.cost)+'" style="width:100px"></td><td><button class="btn sm del" data-md="'+i+'">Delete</button></td></tr>').join('')+'</table></div>':'<p class="note">No items yet.</p>')+'<div class="row" style="margin-top:8px"><button class="btn sm" id="mineAdd">+ New item</button></div>';
+  const b=$('mineBox');if(!b)return;const mq=(($('mineQ')||{}).value||'').trim().toLowerCase();
+  b.innerHTML=(mine.length?'<div class="scroll"><table><tr><th>Item name</th><th>HSN</th><th>Unit</th><th>Sell rate Rs</th><th>Your cost Rs</th><th></th></tr>'+mine.map((m,i)=>'<tr data-mi="'+i+'"'+(mq&&!mq.split(/\s+/).every(w=>[m.name,m.hsn,m.unit].join(' ').toLowerCase().includes(w))?' style="display:none"':'')+'><td><input data-mk="name" value="'+esc(m.name)+'"></td><td><input data-mk="hsn" value="'+esc(m.hsn)+'" style="width:80px"></td><td><input data-mk="unit" value="'+esc(m.unit)+'" style="width:60px"></td><td><input data-mk="rate" type="number" min="0" step="any" value="'+esc(m.rate)+'" style="width:100px"></td><td><input data-mk="cost" type="number" min="0" step="any" value="'+esc(m.cost)+'" style="width:100px"></td><td><button class="btn sm del" data-md="'+i+'">Delete</button></td></tr>').join('')+'</table></div>':'<p class="note">No items yet.</p>')+'<div class="row" style="margin-top:8px"><button class="btn sm" id="mineAdd">+ New item</button></div>';
   $('mineAdd').onclick=()=>{mine.push({id:'M'+Date.now(),ts:Date.now(),name:'New item',rate:'',unit:'nos',hsn:'',cost:''});mineSave();mineRender()};
   b.oninput=e=>{const k=e.target.dataset.mk;if(!k)return;const m=mine[+e.target.closest('tr').dataset.mi];m[k]=e.target.value;m.ts=Date.now();try{localStorage.setItem('ghq_mine',JSON.stringify(mine))}catch(x){}fillMine()};
   b.onchange=e=>{if(e.target.dataset.mk)mineSave()};
@@ -1535,8 +1537,8 @@ function costShow(){
    (T.trans?'<dt>Transportation charged</dt><dd style="margin:0;text-align:right">Rs '+nf(T.trans)+'</dd>':'')+
    '</dl>';
   b.insertAdjacentHTML('beforeend',plateHtml());plateBind();
-  b.insertAdjacentHTML('beforeend','<h3 style="margin:22px 0 6px;font-size:15px">My item list (items outside the price list)</h3><p class="note" style="margin:0 0 8px">Add your own items once, then pick them from the dropdown next to "Add other item". Your cost stays private here.</p><div id="mineBox"></div>');
-  mineRender();
+  b.insertAdjacentHTML('beforeend','<h3 style="margin:22px 0 6px;font-size:15px">My item list (items outside the price list)</h3><p class="note" style="margin:0 0 8px">Add your own items once, then pick them from the dropdown next to "Add other item". Your cost stays private here.</p><input id="mineQ" type="search" placeholder="Search my items..." style="width:100%;margin-bottom:8px" autocomplete="off"><div id="mineBox"></div>');
+  mineRender();$('mineQ').oninput=mineRender;
   $('costHide').onclick=costLock;$('costChg').onclick=costChange;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('pCost').classList.contains('hide'))costLock()});
@@ -1844,11 +1846,21 @@ function storBox(){const i=storInfo(),kb=n=>n>=1048576?(n/1048576).toFixed(1)+' 
    '<div style="height:8px;background:#e3e6ea;border-radius:4px;margin:6px 0;overflow:hidden"><div style="height:8px;width:'+Math.min(100,i.pct)+'%;background:'+col+'"></div></div>'+
    '<div class="note">Saved quotations: '+i.n+' ('+kb(i.sv)+(i.img?', of which drawing images '+kb(i.img):'')+'). Biggest: '+esc(i.big||'-')+'.</div>'+
    (i.pct>=65?'<div class="note" style="color:'+col+';font-weight:600">'+(i.pct>=85?'Almost full! ':'Getting full. ')+'Delete old saved quotations (keep them in Sync / Drive) and avoid big images in drawings.</div>':'<div class="note">All good. Synced data is also kept in your Google Drive.</div>')+'</div>'}
+const _svH=new Map();
+function svHay(s){ // text a saved quotation can be found by (cached per record version)
+  const k=s.id+'|'+(s.ts||'')+'|'+(s.json||'').length,c=_svH.get(s.id);if(c&&c.k===k)return c.h;
+  let x=[s.no,s.customer,s.date,fmtDate(s.date),s.total,inr0(s.total),(+s.total||0).toFixed(2),(+s.total||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})];
+  try{const q=JSON.parse(s.json);x=x.concat([q.name,q.gst,q.ref,q.addr,q.email,q.terms]);(q.items||[]).forEach(it=>{x.push(it.cdesc,it.desc,it.tags,it.spec,it.moc,it.kind==='hose'?it.dn+'nb':'',it.kind==='other'?'':'')})}catch(e){}
+  const h=x.filter(v=>v!=null&&v!=='').join(' ').toLowerCase();_svH.set(s.id,{k,h});return h}
+function svMatch(s,q){const h=svHay(s);return q.split(/\s+/).filter(Boolean).every(w=>h.includes(w))}
 function renderSaved(){
-  const el=$('savedList');
-  el.innerHTML=storBox()+(saved.length?saved.map(s=>'<div class="saved"><div><b>'+esc(s.no)+'</b> <span class="muted">'+esc(s.customer)+'</span><div class="note">'+esc(fmtDate(s.date))+' &middot; Rs '+inr0(s.total)+'</div></div><div class="row"><button class="btn sm" data-o="'+esc(s.id)+'">Open</button><button class="btn sm" data-c="'+esc(s.id)+'">Copy as new</button><button class="btn sm del" data-d="'+esc(s.id)+'">Delete</button></div></div>').join(''):'<p class="muted">Nothing saved yet. Use Save quotation on the New quotation tab.</p>');
+  const el=$('savedList');const q=($('svQ')&&$('svQ').value||'').trim().toLowerCase();
+  const L=q?saved.filter(s=>svMatch(s,q)):saved;
+  if($('svCnt'))$('svCnt').textContent=q?(L.length+' of '+saved.length+' quotations match'):(saved.length?saved.length+' saved quotations':'');
+  el.innerHTML=storBox()+(L.length?L.map(s=>'<div class="saved"><div><b>'+esc(s.no)+'</b> <span class="muted">'+esc(s.customer)+'</span><div class="note">'+esc(fmtDate(s.date))+' &middot; Rs '+inr0(s.total)+'</div></div><div class="row"><button class="btn sm" data-o="'+esc(s.id)+'">Open</button><button class="btn sm" data-c="'+esc(s.id)+'">Copy as new</button><button class="btn sm del" data-d="'+esc(s.id)+'">Delete</button></div></div>').join(''):(q?'<p class="muted">No quotation matches "'+esc(q)+'".</p>':'<p class="muted">Nothing saved yet. Use Save quotation on the New quotation tab.</p>'));
 }
 function openSaved(id,asCopy){const s=saved.find(x=>x.id===id);if(!s)return;try{Q=JSON.parse(s.json);Q.items=Q.items||[];if(asCopy){Q.id='';Q.no=nextNo();Q.date=todayISO()}else Q.id=id;fillForm();renderItems();renderSummary();selTab('new');window.scrollTo({top:0})}catch(e){toast('Could not open this quotation')}}
+$('svQ').addEventListener('input',()=>renderSaved());
 $('savedList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.o)openSaved(b.dataset.o,false);else if(b.dataset.c)openSaved(b.dataset.c,true);
   else if(b.dataset.d){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
@@ -1885,9 +1897,11 @@ function mineToItem(m){return{kind:'other',desc:m.name,qty:1,rate:m.rate||'',hsn
 function loadParties(){try{parties=JSON.parse(localStorage.getItem('ghq_parties')||'[]')}catch(e){parties=[]}}
 function allParties(){return sharedParties.map(p=>Object.assign({shared:true},p)).concat(parties)}
 function renderParties(){
-  const all=allParties();
-  $('partyListUi').innerHTML=all.length?all.map((p,i)=>'<div class="saved"><div><b>'+esc(p.name)+'</b> '+(p.shared?'<span class="tag">admin</span>':'')+'<div class="note">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ')):'')+'</div></div><div class="row"><button class="btn sm" data-pu="'+i+'">Use</button>'+(p.shared?'':'<button class="btn sm del" data-pd="'+esc(p.id)+'">Delete</button>')+'</div></div>').join(''):'<p class="muted">No parties yet. Fill a customer on the New quotation tab and press Save this party.</p>';
+  const all=allParties();const pq=($('ptQ')&&$('ptQ').value||'').trim().toLowerCase();
+  const vis=all.map((p,i)=>[p,i]).filter(([p])=>!pq||pq.split(/\s+/).every(w=>[p.name,p.gst,p.addr,p.email].join(' ').toLowerCase().includes(w)));
+  $('partyListUi').innerHTML=vis.length?vis.map(([p,i])=>'<div class="saved"><div><b>'+esc(p.name)+'</b> '+(p.shared?'<span class="tag">admin</span>':'')+'<div class="note">'+esc(p.gst||'')+(p.addr?' &middot; '+esc(String(p.addr).replace(/\n/g,', ')):'')+'</div></div><div class="row"><button class="btn sm" data-pu="'+i+'">Use</button>'+(p.shared?'':'<button class="btn sm del" data-pd="'+esc(p.id)+'">Delete</button>')+'</div></div>').join(''):'<p class="muted">No parties yet. Fill a customer on the New quotation tab and press Save this party.</p>'.replace('No parties yet.',all.length?'No party matches.':'No parties yet.');
 }
+$('ptQ').addEventListener('input',()=>renderParties());
 function showPartyDd(){
   const dd=$('partyDd');const q=$('cName').value.trim().toLowerCase();const all=allParties();
   const m=all.filter(p=>!q||p.name.toLowerCase().includes(q)||String(p.gst||'').toLowerCase().includes(q));
@@ -2291,7 +2305,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v134-woinline';
+const APP_BUILD='v136-search';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
