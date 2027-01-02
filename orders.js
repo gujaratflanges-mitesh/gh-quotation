@@ -81,15 +81,24 @@ body.or-on .bar{display:none!important}
 #pOrd .wo-x .rt td:last-child,#pOrd .wo-x .rt th:last-child{text-align:right;white-space:nowrap}
 #pOrd .wo-x .sec{font-size:12.5px;font-weight:700;color:var(--navy);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #pOrd .wo-x .sec span{font-weight:600;color:var(--muted)}
-#pOrd .ln{display:flex;flex-wrap:wrap;gap:6px}
-#pOrd .ln button,#pOrd .ln .fin{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 10px;font:600 12.5px var(--f-body);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
-#pOrd .ln button i,#pOrd .ln .fin i{font-style:normal;background:var(--soft);border-radius:99px;padding:0 7px;font-size:11.5px}
-#pOrd .ln .past{background:#dfe8f5;border-color:#c5d5ea}
-#pOrd .ln .cur{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)} #pOrd .ln .cur i{background:rgba(255,255,255,.22);color:inherit}
-#pOrd .ln .okc{background:#1c7a4a;color:#fff;border-color:#1c7a4a}
-#pOrd .ln .fin{cursor:default;color:var(--muted)} #pOrd .ln .fin.cur{color:var(--navy-ink)}
-#pOrd .ln button:disabled{opacity:.55;cursor:default}
-#pOrd .ln.sm button{padding:5px 8px;font-size:12px}
+#pOrd .ln{display:flex;flex-wrap:wrap;gap:8px}
+#pOrd .ln button,#pOrd .ln .fin{border:1.5px solid #00204f;background:#fff;color:#00204f;border-radius:9px;padding:8px 13px;min-height:38px;font:700 13px var(--f-body);cursor:pointer;display:inline-flex;gap:6px;align-items:center;box-shadow:0 1px 0 rgba(0,32,79,.18),0 2px 5px rgba(0,32,79,.08);transition:transform .08s,box-shadow .08s,background .08s}
+#pOrd .ln button:hover:not(:disabled){background:#eaf1fb;transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,32,79,.2)}
+#pOrd .ln button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+#pOrd .ln button i,#pOrd .ln .fin i{font-style:normal;background:#00204f;color:#fff;border-radius:99px;padding:1px 7px;font-size:11.5px;font-weight:700}
+#pOrd .ln .past{background:#e3f5ea;border-color:#1c7a4a;color:#14603a} #pOrd .ln .past::before{content:"\\2713";font-weight:800}
+#pOrd .ln .past:hover:not(:disabled){background:#d2eedd}
+#pOrd .ln .cur{background:#c93f08;border-color:#c93f08;color:#fff;box-shadow:0 2px 8px rgba(201,63,8,.4)} #pOrd .ln .cur::before{content:"\\25CF";font-size:10px}
+#pOrd .ln .cur:hover:not(:disabled){background:#b23606}
+#pOrd .ln .cur i{background:#fff;color:#c93f08}
+#pOrd .ln .okc{background:#1c7a4a;border-color:#1c7a4a;color:#fff;box-shadow:0 2px 8px rgba(28,122,74,.4)} #pOrd .ln .okc:hover:not(:disabled){background:#14603a}
+#pOrd .ln .fin{cursor:default;border-style:dashed;border-color:#7b8794;color:#5b6573;background:#f4f6f8;box-shadow:none} #pOrd .ln .fin.cur{background:#1c7a4a;border:1.5px solid #1c7a4a;color:#fff} #pOrd .ln .fin.cur::before{content:"\\2713"}
+#pOrd .ln .fin i{background:#5b6573}
+#pOrd .ln button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+#pOrd .ln.sm{gap:6px} #pOrd .ln.sm button{padding:6px 10px;min-height:34px;font-size:12.5px}
+#pOrd .lgd{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--muted);font-weight:600;align-items:center}
+#pOrd .lgd b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid #00204f;background:#fff}
+#pOrd .lgd b.g{background:#1c7a4a;border-color:#1c7a4a} #pOrd .lgd b.o{background:#c93f08;border-color:#c93f08}
 #pOrd .it2{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:var(--soft)}
 #pOrd .it2 .top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
 #pOrd .it2 .d{white-space:pre-wrap;font-size:13.5px;min-width:0;overflow-wrap:anywhere;flex:1}
@@ -379,9 +388,9 @@ function fillPanel(o){
   const rates=P&&P.rates?'<div class="frm"><b style="font-size:13px">PO rates (only you and allowed people see this)</b><table class="rt"><tr><th>Item</th><th>Qty × Rate</th></tr>'+its.map((i,k)=>'<tr><td>'+E(String(i.d).split('\n')[0].slice(0,70))+'</td><td>'+E(i.q)+' × '+rs(P.rates[k]||0)+'</td></tr>').join('')+(P.freight?'<tr><td>Freight</td><td>'+rs(P.freight)+'</td></tr>':'')+'<tr><th>PO value (before GST)</th><th>'+rs(P.value||0)+'</th></tr></table></div>':'';
   box.innerHTML='<div class="hd"><div>'+badge(o)+'<h3 style="margin-top:6px">'+E(o.no)+' · '+E(o.customer)+'</h3></div><button class="btn sm" data-x style="flex:none">&#10005; Close</button></div>'+
     (o.st==='hold'?'<div class="warnbox">On hold: '+E(o.hold||'')+'</div>':'')+(o.st==='ready'?'<div class="okbox">Material is ready. Office can dispatch it.</div>':'')+
-    '<div><div class="sec">Whole work order<span>'+doneN+' of '+its.length+' items done</span></div>'+whole+'</div>'+
+    '<div><div class="sec">Whole work order<span>'+doneN+' of '+its.length+' items done</span></div>'+whole+'<div class="lgd" style="margin-top:8px"><span><b class="g"></b>Finished</span><span><b class="o"></b>Running now</span><span><b></b>Tap to select a step</span></div></div>'+
     '<div class="acts">'+acts+'</div><div id="dkFrm"></div>'+
-    '<div><div class="sec">Item wise<span>tap a step to show where the pipe is now</span></div><div style="display:grid;gap:8px">'+itemsH+'</div></div>'+
+    '<div><div class="sec">Item wise<span>Tap a step to show where the pipe is now</span></div><div style="display:grid;gap:8px">'+itemsH+'</div></div>'+
     (o.note?'<div class="frm" style="white-space:pre-wrap;font-size:13.5px"><b>Note for factory:</b> '+E(o.note)+'</div>':'')+
     '<dl class="kv">'+info.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('')+'</dl>'+rates+hist(o.log);
   box.onclick=e=>{
