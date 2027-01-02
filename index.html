@@ -1842,10 +1842,9 @@ function storInfo(){let tot=0,per=[];try{Object.keys(localStorage).forEach(k=>{c
   const big=per.sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0].replace(/^ghq_/,'')+' '+Math.round(x[1]/1024)+' KB').join(', ');
   return{tot,LIM,pct:Math.round(tot*100/LIM),sv,img,big,n:saved.length}}
 function storBox(){const i=storInfo(),kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB',col=i.pct>=85?'#c62828':i.pct>=65?'#e65100':'#2e7d32';
-  return'<div class="saved" style="display:block;border-left:4px solid '+col+'"><b>Storage on this device: '+i.pct+'% used</b> <span class="muted">('+kb(i.tot)+' of about 5 MB)</span>'+
-   '<div style="height:8px;background:#e3e6ea;border-radius:4px;margin:6px 0;overflow:hidden"><div style="height:8px;width:'+Math.min(100,i.pct)+'%;background:'+col+'"></div></div>'+
-   '<div class="note">Saved quotations: '+i.n+' ('+kb(i.sv)+(i.img?', of which drawing images '+kb(i.img):'')+'). Biggest: '+esc(i.big||'-')+'.</div>'+
-   (i.pct>=65?'<div class="note" style="color:'+col+';font-weight:600">'+(i.pct>=85?'Almost full! ':'Getting full. ')+'Delete old saved quotations (keep them in Sync / Drive) and avoid big images in drawings.</div>':'<div class="note">All good. Synced data is also kept in your Google Drive.</div>')+'</div>'}
+  return'<details class="saved" style="display:block;border-left:4px solid '+col+';padding:5px 10px;margin:6px 0"><summary style="cursor:pointer;font-size:12px;display:flex;align-items:center;gap:8px"><b>Storage: '+i.pct+'% used</b><span style="flex:1;max-width:120px;height:5px;background:#e3e6ea;border-radius:3px;overflow:hidden"><span style="display:block;height:5px;width:'+Math.min(100,i.pct)+'%;background:'+col+'"></span></span><span class="muted">'+kb(i.tot)+' of 5 MB</span></summary>'+
+   '<div class="note" style="margin-top:4px">Saved quotations: '+i.n+' ('+kb(i.sv)+(i.img?', drawing images '+kb(i.img):'')+'). Biggest: '+esc(i.big||'-')+'.</div>'+
+   (i.pct>=65?'<div class="note" style="color:'+col+';font-weight:600">'+(i.pct>=85?'Almost full! ':'Getting full. ')+'Delete old saved quotations (keep them in Sync / Drive) and avoid big images in drawings.</div>':'<div class="note">All good. Synced data is also kept in your Google Drive.</div>')+'</details>'}
 const _svH=new Map();
 function svHay(s){ // text a saved quotation can be found by (cached per record version)
   const k=s.id+'|'+(s.ts||'')+'|'+(s.json||'').length,c=_svH.get(s.id);if(c&&c.k===k)return c.h;
@@ -2305,7 +2304,7 @@ function regSW(){
     reg.update().catch(()=>{});
   }).catch(()=>{});
 }
-const APP_BUILD='v136-search';
+const APP_BUILD='v137-smallstor';
 async function boot(){
   try{$('buildTag').textContent=APP_BUILD}catch(e){}
   $('logo').src=IMG.logo;
