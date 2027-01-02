@@ -34,7 +34,7 @@ const late=o=>openSt(o)&&o.st!=='ready'&&o.due&&o.due<today();
 
 function save(o,txt,ev){
   o.ts=Date.now();if(txt)o.log=(o.log||[]).concat([{t:o.ts,by:me().name,txt,ev:ev||''}]);
-  const all=orders().filter(x=>x.id!==o.id);all.push(o);LSset('ghq_orders',all);render();ERP.run().catch(()=>{});
+  const all=orders().filter(x=>x.id!==o.id);all.push(o);LSset('ghq_orders',all);render(true);ERP.run().catch(()=>{});
 }
 function savePO(p){p.ts=Date.now();const all=pos().filter(x=>x.id!==p.id);all.push(p);LSset('ghq_pos',all)}
 
@@ -60,6 +60,43 @@ body.or-on .bar{display:none!important}
 #pOrd .row2 .a{text-align:right;font-size:12px;white-space:nowrap;color:var(--muted)}
 #pOrd .bell{position:relative} #pOrd .bell i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font:700 11px var(--f-body);border-radius:99px;padding:1px 6px;font-style:normal}
 #dkDlg .or-its{display:grid;gap:8px}
+#pOrd .wo-x{border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;background:var(--panel);padding:14px;margin:6px 0 12px;display:grid;gap:12px}
+#pOrd .row2.open{background:var(--soft)}
+#pOrd .wo-x h3{margin:0;font-size:16px;color:var(--navy)}
+#pOrd .wo-x .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#pOrd .wo-x .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:13.5px;margin:0}
+#pOrd .wo-x .kv dt{color:var(--muted)} #pOrd .wo-x .kv dd{margin:0;overflow-wrap:anywhere}
+#pOrd .wo-x .acts{display:flex;gap:8px;flex-wrap:wrap} #pOrd .wo-x .acts .btn{flex:1 1 140px}
+#pOrd .wo-x .frm{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;background:var(--soft)}
+#pOrd .wo-x label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+#pOrd .wo-x .frm input,#pOrd .wo-x .frm select,#pOrd .wo-x .frm textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
+#pOrd .wo-x .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pOrd .wo-x .tl{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-height:220px;overflow:auto}
+#pOrd .wo-x .tl li{font-size:12.5px;border-left:3px solid var(--line);padding-left:10px}
+#pOrd .wo-x .tl li b{color:var(--ink)} #pOrd .wo-x .tl li span{color:var(--muted)}
+#pOrd .wo-x .warnbox{background:#fff1db;color:#8a4b00;border-radius:8px;padding:9px 11px;font-size:13px;font-weight:600}
+#pOrd .wo-x .okbox{background:#e3f5ea;color:#1c7a4a;border-radius:8px;padding:9px 11px;font-size:13px;font-weight:600}
+#pOrd .wo-x .err{color:var(--bad);font-size:13px;margin:0;min-height:1em}
+#pOrd .wo-x .rt{width:100%;border-collapse:collapse;font-size:13px} #pOrd .wo-x .rt td,#pOrd .wo-x .rt th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+#pOrd .wo-x .rt td:last-child,#pOrd .wo-x .rt th:last-child{text-align:right;white-space:nowrap}
+#pOrd .wo-x .sec{font-size:12.5px;font-weight:700;color:var(--navy);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pOrd .wo-x .sec span{font-weight:600;color:var(--muted)}
+#pOrd .ln{display:flex;flex-wrap:wrap;gap:6px}
+#pOrd .ln button,#pOrd .ln .fin{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 10px;font:600 12.5px var(--f-body);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+#pOrd .ln button i,#pOrd .ln .fin i{font-style:normal;background:var(--soft);border-radius:99px;padding:0 7px;font-size:11.5px}
+#pOrd .ln .past{background:#dfe8f5;border-color:#c5d5ea}
+#pOrd .ln .cur{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)} #pOrd .ln .cur i{background:rgba(255,255,255,.22);color:inherit}
+#pOrd .ln .okc{background:#1c7a4a;color:#fff;border-color:#1c7a4a}
+#pOrd .ln .fin{cursor:default;color:var(--muted)} #pOrd .ln .fin.cur{color:var(--navy-ink)}
+#pOrd .ln button:disabled{opacity:.55;cursor:default}
+#pOrd .ln.sm button{padding:5px 8px;font-size:12px}
+#pOrd .it2{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;background:var(--soft)}
+#pOrd .it2 .top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+#pOrd .it2 .d{white-space:pre-wrap;font-size:13.5px;min-width:0;overflow-wrap:anywhere;flex:1}
+#pOrd .it2 .q{font-weight:700;white-space:nowrap;font-size:13.5px}
+#pOrd .it2.ok .d{color:var(--muted)}
+#pOrd .it2 .now{font-size:12px;color:var(--muted);font-weight:600}
+@media (max-width:520px){#pOrd .wo-x .kv{grid-template-columns:100px 1fr}#pOrd .wo-x .two{grid-template-columns:1fr}}
 #dkDlg .or-it{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px;background:var(--panel)}
 #dkDlg .or-it .rw{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:end}
 #dkDlg .or-it .rw.np{grid-template-columns:1fr 1fr auto}
@@ -76,7 +113,7 @@ body.or-on .bar{display:none!important}
 `;
 
 // ---------- page ----------
-let filt='open',q='';
+let filt='open',q='',openId=null;
 function setup(){
   if(document.getElementById('pOrd'))return;
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -103,11 +140,12 @@ function setup(){
   document.getElementById('orQ').oninput=e=>{q=e.target.value.toLowerCase();list()};
   document.getElementById('orChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;chips();list()};
   document.getElementById('orKpis').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=b.dataset.f;chips();list()};
-  sec.addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r)view(r.dataset.open)});
+  sec.addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r)view(r.dataset.open,true)});
   setTimeout(()=>{if(fac())show(true)},80);
 }
-function render(){
+function render(force){
   if(!document.getElementById('pOrd'))return;
+  if(!force){const fb=document.getElementById('dkFrm');if(fb&&fb.innerHTML.trim()){kpis();chips();return}} // a form is open inside the work order: do not wipe it
   document.getElementById('orNew').classList.toggle('hide',fac());
   document.getElementById('orSet').classList.toggle('hide',!own());
   document.getElementById('orTitle').textContent=fac()?'Work orders':'Orders and work orders';
@@ -137,7 +175,8 @@ function list(){
   document.getElementById('orList').innerHTML=L.length?L.slice(0,200).map(o=>{
     const done=(o.items||[]).filter(i=>i.ok).length,n=(o.items||[]).length;
     const sub=[o.poNo?'PO '+o.poNo:'',n+' item'+(n===1?'':'s')+(done?' ('+done+' done)':''),o.st==='hold'&&o.hold?'Hold: '+o.hold:''].filter(Boolean).join(' · ');
-    return '<button class="row2" data-open="'+E(o.id)+'"><span class="t">'+badge(o)+' <b>'+E(o.no)+' · '+E(o.customer)+'</b><div class="s">'+E(sub)+'</div></span><span class="a">'+(o.due?'<span class="'+(late(o)?'dk-late':'')+'">'+(late(o)?'Late: ':'By ')+fd(o.due)+'</span>':'')+'</span></button>'}).join(''):'<p class="note" style="margin:0">'+(fac()?'No work orders here.':'No orders here. Tap "+ New order" to add a PO.')+'</p>';
+    return '<button class="row2'+(o.id===openId?' open':'')+'" data-open="'+E(o.id)+'"><span class="t">'+badge(o)+' <b>'+E(o.no)+' · '+E(o.customer)+'</b><div class="s">'+E(sub)+'</div></span><span class="a">'+(o.due?'<span class="'+(late(o)?'dk-late':'')+'">'+(late(o)?'Late: ':'By ')+fd(o.due)+'</span>':'')+'</span></button>'+(o.id===openId?'<div class="wo-x" id="woX"></div>':'')}).join(''):'<p class="note" style="margin:0">'+(fac()?'No work orders here.':'No orders here. Tap "+ New order" to add a PO.')+'</p>';
+  const ox=openId&&orders().find(x=>x.id===openId);if(ox)fillPanel(ox);
 }
 
 // ---------- dialog helpers (the dialog and its styles come from flow.js) ----------
@@ -293,20 +332,27 @@ function bar(o){
   const S=steps(),cls=k=>o.st==='cancelled'?'lost':['ready','dispatched','billed'].includes(o.st)?'won':o.st==='new'?'':k<=o.step?'on':'';
   return '<div><div class="steps">'+S.concat(['Ready']).map((s,k)=>'<div class="'+cls(k)+'"></div>').join('')+'</div><div class="sl"><span>'+E(S[0])+'</span><span>'+E(o.st==='prod'||o.st==='hold'?S[o.step]:'')+'</span><span>Ready</span></div></div>';
 }
-function view(id){
+function view(id,toggle){ // opens the work order INSIDE the list (no popup)
+  if(toggle&&openId===id){openId=null;render(true);return}
   const o=orders().find(x=>x.id===id);if(!o)return;
-  const P=canPO()?poOf(id):null,S=steps(),closed=['billed','cancelled'].includes(o.st);
-  const qt=o.quote?(saved||[]).find(s=>s.id===o.quote):null;
+  openId=id;if(!inF(o,filt))filt='all';
+  const b=document.getElementById('dkDlg');if(b&&b.open)b.close();
+  render(true);
+  const r=document.querySelector('#orList [data-open="'+id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});
+}
+function fillPanel(o){
+  const box=document.getElementById('woX');if(!box)return;
+  const id=o.id,P=canPO()?poOf(id):null,S=steps(),n=S.length,closed=['billed','cancelled'].includes(o.st),itLock=closed||o.st==='dispatched',stLock=!['new','prod','hold'].includes(o.st);
+  const qt=o.quote?(saved||[]).find(s=>s.id===o.quote):null,its=o.items||[];
   const info=[['Date',fd(o.date)],['Delivery by',o.due?fd(o.due)+(late(o)?' (late)':''):''],['PO number',o.poNo],['Came by',o.src],['Made by',o.by],['Quotation',qt?qt.no:''],
     ['Dispatch',o.disp?[fd(o.disp.date),o.disp.via,o.disp.lr?'LR '+o.disp.lr:''].filter(Boolean).join(' · '):''],['Bill',o.bill?o.bill.no+' · '+fd(o.bill.date):'']].filter(r=>r[1]);
   const B=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   let acts='';
   if(!closed&&o.st!=='dispatched'){
     if(o.st==='new')acts+=B('start','&#9654; Start work: '+E(S[0]),'pri');
-    if(o.st==='prod')acts+=o.step<S.length-1?B('next','Next: '+E(S[o.step+1]),'pri')+B('ready','&#9989; Material ready','acc'):B('ready','&#9989; Material ready','acc pri');
+    if(o.st==='prod')acts+=o.step<n-1?B('next','Next: '+E(S[o.step+1]),'pri')+B('ready','&#9989; Material ready','acc'):B('ready','&#9989; Material ready','acc pri');
     if(o.st==='hold')acts+=B('resume','Resume work','pri');
     if(['new','prod'].includes(o.st))acts+=B('hold','Hold');
-    if(['prod','hold','ready'].includes(o.st))acts+=B('step','Change step');
   }
   if(!fac()){
     if(o.st==='ready')acts+=B('disp','&#128666; Dispatch','pri');
@@ -317,18 +363,40 @@ function view(id){
     if(o.st==='cancelled'&&boss())acts+=B('reopen','Open again');
   }
   if(P&&P.file)acts+=B('po','&#128196; View PO');
-  acts+=B('print','&#128424; Print work order')+B('wa','WhatsApp status');
-  const its=(o.items||[]).map((i,k)=>'<label class="wi'+(i.ok?' ok':'')+'"><input type="checkbox" data-k="'+k+'"'+(i.ok?' checked':'')+(closed?' disabled':'')+'><span class="d">'+E(i.d)+'</span><span class="q">'+E(i.q)+' '+E(i.u||'nos')+'</span></label>').join('');
-  const rates=P&&P.rates?'<div class="frm"><b style="font-size:13px">PO rates (only you and allowed people see this)</b><table class="rt"><tr><th>Item</th><th>Qty × Rate</th></tr>'+(o.items||[]).map((i,k)=>'<tr><td>'+E(String(i.d).split('\n')[0].slice(0,70))+'</td><td>'+E(i.q)+' × '+rs(P.rates[k]||0)+'</td></tr>').join('')+(P.freight?'<tr><td>Freight</td><td>'+rs(P.freight)+'</td></tr>':'')+'<tr><th>PO value (before GST)</th><th>'+rs(P.value)+'</th></tr></table></div>':'';
-  const d=dlg('<div class="hd"><div>'+badge(o)+'<h3 style="margin-top:6px">'+E(o.no)+' · '+E(o.customer)+'</h3></div>'+X+'</div>'+bar(o)+
+  acts+=B('pdf','&#11015; Download work order (PDF)','acc')+B('print','&#128424; Print')+B('wa','WhatsApp status');
+  // whole work order line-up
+  const cnt=S.map((s,k)=>its.filter(i=>!i.ok&&i.s===k).length),doneN=its.filter(i=>i.ok).length,fin=['ready','dispatched','billed'].includes(o.st);
+  const whole='<div class="ln">'+S.map((s,k)=>{const c=o.st==='new'||o.st==='cancelled'?'':fin?'past':k<o.step?'past':k===o.step?'cur':'';
+    return '<button data-w="'+k+'" class="'+c+'"'+(stLock?' disabled':'')+'>'+E(s)+(cnt[k]?' <i>'+cnt[k]+'</i>':'')+'</button>'}).join('')+
+    '<span class="fin'+(fin?' cur':'')+'">Ready'+(doneN?' <i>'+doneN+' done</i>':'')+'</span></div>';
+  // item wise line-up
+  const itemsH=its.map((i,k)=>{
+    const cur=i.ok?n:(i.s==null||i.s<0?-1:i.s);
+    const now=i.ok?'Done':cur<0?'Not started':S[cur];
+    return '<div class="it2'+(i.ok?' ok':'')+'"><div class="top"><span class="d"><b>'+(k+1)+'.</b> '+E(i.d)+'</span><span class="q">'+E(i.q)+' '+E(i.u||'nos')+'</span></div>'+
+      '<div class="ln sm">'+S.map((s,m)=>'<button data-i="'+k+'" data-s="'+m+'" class="'+(cur===m?'cur':m<cur?'past':'')+'"'+(itLock?' disabled':'')+'>'+E(s)+'</button>').join('')+
+      '<button data-i="'+k+'" data-s="done" class="'+(i.ok?'okc':'')+'"'+(itLock?' disabled':'')+'>&#10003; Done</button></div><div class="now">Now: '+E(now)+'</div></div>'}).join('');
+  const rates=P&&P.rates?'<div class="frm"><b style="font-size:13px">PO rates (only you and allowed people see this)</b><table class="rt"><tr><th>Item</th><th>Qty × Rate</th></tr>'+its.map((i,k)=>'<tr><td>'+E(String(i.d).split('\n')[0].slice(0,70))+'</td><td>'+E(i.q)+' × '+rs(P.rates[k]||0)+'</td></tr>').join('')+(P.freight?'<tr><td>Freight</td><td>'+rs(P.freight)+'</td></tr>':'')+'<tr><th>PO value (before GST)</th><th>'+rs(P.value||0)+'</th></tr></table></div>':'';
+  box.innerHTML='<div class="hd"><div>'+badge(o)+'<h3 style="margin-top:6px">'+E(o.no)+' · '+E(o.customer)+'</h3></div><button class="btn sm" data-x style="flex:none">&#10005; Close</button></div>'+
     (o.st==='hold'?'<div class="warnbox">On hold: '+E(o.hold||'')+'</div>':'')+(o.st==='ready'?'<div class="okbox">Material is ready. Office can dispatch it.</div>':'')+
-    '<dl class="kv">'+info.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('')+'</dl>'+
-    '<div><div class="note" style="font-weight:700">Items (tick when done)</div>'+its+'</div>'+(o.note?'<div class="frm" style="white-space:pre-wrap;font-size:13.5px"><b>Note for factory:</b> '+E(o.note)+'</div>':'')+rates+
-    '<div class="acts">'+acts+'</div><div id="dkFrm"></div>'+hist(o.log));
-  bindX(d);
-  d.querySelectorAll('.wi input').forEach(c=>c.onchange=()=>{const x=orders().find(y=>y.id===id);if(!x)return;const it=x.items[+c.dataset.k];it.ok=c.checked;
-    if(x.st==='new')Object.assign(x,{st:'prod',step:0});save(x,(c.checked?'Done: ':'Not done: ')+String(it.d).split('\n')[0].slice(0,60)+' ('+it.q+' '+(it.u||'nos')+')');view(id)});
-  d.querySelector('.acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,orders().find(y=>y.id===id))};
+    '<div><div class="sec">Whole work order<span>'+doneN+' of '+its.length+' items done</span></div>'+whole+'</div>'+
+    '<div class="acts">'+acts+'</div><div id="dkFrm"></div>'+
+    '<div><div class="sec">Item wise<span>tap a step to show where the pipe is now</span></div><div style="display:grid;gap:8px">'+itemsH+'</div></div>'+
+    (o.note?'<div class="frm" style="white-space:pre-wrap;font-size:13.5px"><b>Note for factory:</b> '+E(o.note)+'</div>':'')+
+    '<dl class="kv">'+info.map(r=>'<dt>'+r[0]+'</dt><dd>'+E(r[1])+'</dd>').join('')+'</dl>'+rates+hist(o.log);
+  box.onclick=e=>{
+    if(e.target.closest('[data-x]'))return view(id,true);
+    const x=orders().find(y=>y.id===id);if(!x)return;
+    const w=e.target.closest('[data-w]');
+    if(w&&!w.disabled){const k=+w.dataset.w;Object.assign(x,{st:x.st==='hold'?'hold':'prod',step:k});return save(x,'Step changed to: '+S[k])}
+    const b=e.target.closest('[data-i]');
+    if(b&&!b.disabled){const it=x.items[+b.dataset.i];if(!it)return;let t;
+      if(b.dataset.s==='done'){it.ok=!it.ok;if(it.ok)it.s=n-1;t=(it.ok?'Done: ':'Not done: ')}
+      else{const m=+b.dataset.s;if(!it.ok&&it.s===m){delete it.s;t='Not started: '}else{it.ok=false;it.s=m;t=S[m]+': '}}
+      if(x.st==='new')Object.assign(x,{st:'prod',step:0});
+      return save(x,t+String(it.d).split('\n')[0].slice(0,60)+' ('+it.q+' '+(it.u||'nos')+')')}
+    const a=e.target.closest('[data-a]');if(a)act(a.dataset.a,x);
+  };
 }
 function frm(html,onok,okl){
   const box=document.getElementById('dkFrm');box.innerHTML='<div class="frm">'+html+'<p class="err" id="fErr"></p><div class="row" style="gap:8px"><button class="btn" id="fC">Cancel</button><button class="btn pri" id="fOk">'+(okl||'Save')+'</button></div></div>';
@@ -339,10 +407,10 @@ function frm(html,onok,okl){
 const HOLD=['Material not in stock','Waiting for customer reply','Drawing / size not clear','Machine problem','Payment pending','Other work first'];
 function act(a,o){
   if(!o)return;const S=steps();
-  const done=(chg,txt,ev)=>{Object.assign(o,chg);save(o,txt,ev);view(o.id);toast(txt)};
+  const done=(chg,txt,ev)=>{Object.assign(o,chg);save(o,txt,ev);toast(txt)};
   if(a==='start')return done({st:'prod',step:0},'Work started: '+S[0]);
   if(a==='next')return done({st:'prod',step:o.step+1},'Now at: '+S[o.step+1]);
-  if(a==='ready'){Object.assign(o,{st:'ready',hold:''});o.items.forEach(i=>i.ok=true);save(o,'Material ready','ready');view(o.id);toast('Material ready. Owner, office and sales get an alert.');tellWa(o,'Material READY');return}
+  if(a==='ready'){Object.assign(o,{st:'ready',hold:''});o.items.forEach(i=>{i.ok=true;i.s=steps().length-1});save(o,'Material ready','ready');toast('Material ready. Owner, office and sales get an alert.');tellWa(o,'Material READY');return}
   if(a==='resume')return done({st:'prod',hold:''},'Work resumed at: '+(S[o.step]||S[0]));
   if(a==='hold')return frm('<label>Why on hold?<select id="fR">'+HOLD.map(r=>'<option>'+r+'</option>').join('')+'</select></label><label>More details<input id="fT" placeholder="e.g. 80NB flange will come on Monday"></label>',()=>{const r=v('fR')+(v('fT')?' – '+v('fT'):'');done({st:'hold',hold:r},'Hold: '+r,'hold')},'Put on hold');
   if(a==='step')return frm('<label>Step now<select id="fS">'+S.map((s,k)=>'<option value="'+k+'"'+(k===o.step?' selected':'')+'>'+E(s)+'</option>').join('')+'</select></label>',()=>{const k=+v('fS');done({st:o.st==='hold'?'hold':'prod',step:k},'Step changed to: '+S[k])});
@@ -352,6 +420,7 @@ function act(a,o){
   if(a==='edit'){editOrder(o,{});return}
   if(a==='bill'){bill(o);return}
   if(a==='print'){printWO(o);return}
+  if(a==='pdf'){woPdf(o);return}
   if(a==='wa'){tellWa(o,stLabel(o).toUpperCase());return}
   if(a==='po'){showPO(o);return}
 }
@@ -372,6 +441,59 @@ function printWO(o){
     (o.note?'<p><b>Note:</b> '+E(o.note)+'</p>':'')+'<div class="s"><span>Made by: ________</span><span>Checked by: ________</span><span>Tested by: ________</span></div><script>onload=()=>print()<\/script></body></html>';
   const w=window.open('','_blank');if(w){w.document.write(h);w.document.close()}else toast('Allow pop-ups to print.');
 }
+
+function woDoc(o,J){
+  const doc=new J({unit:'mm',format:'a4'}),W=210,LM=14,RM=14,CW=W-LM-RM,NAVY=[0,32,79],ORG=[255,122,10],BLUE=[74,155,212],GREY=[91,101,115],INK=[20,24,32],S=steps(),n=S.length;
+  const cfg=typeof CFG!=='undefined'&&CFG.co?CFG.co:{};
+  let y=0;
+  const bands=()=>{doc.setFillColor(...NAVY);doc.rect(0,0,W,5,'F');doc.setFillColor(...BLUE);doc.rect(0,5,W,.9,'F');doc.setFillColor(...ORG);doc.rect(0,5.9,W,1.1,'F')};
+  const head=first=>{bands();
+    try{if(typeof IMG!=='undefined'&&IMG.logo){const LW=first?60:36;doc.addImage(IMG.logo,'PNG',LM,10,LW,LW*439/1600)}}catch(e){}
+    doc.setFont('helvetica','bold');doc.setFontSize(first?16:11);doc.setTextColor(...NAVY);doc.text('WORK ORDER',W-RM,first?18:15,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...GREY);doc.text(o.no+(first?'':'  |  '+o.customer),W-RM,first?24:20,{align:'right'});
+    y=first?32:26;doc.setDrawColor(...NAVY);doc.setLineWidth(.5);doc.line(LM,y,W-RM,y);doc.setDrawColor(...ORG);doc.setLineWidth(.9);doc.line(LM,y,LM+26,y);y+=7};
+  head(true);
+  const rows=[['Work order no',o.no],['Date',fd(o.date)],['Delivery by',fd(o.due)],['PO number',o.poNo||''],['Step now',stLabel(o)]].filter(r=>r[1]);
+  doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(...GREY);doc.text('Party:',LM,y);doc.setFont('helvetica','bold');doc.setTextColor(...INK);doc.text(String(o.customer||'').slice(0,80),LM+28,y);y+=6;
+  rows.forEach((r,k)=>{const x=LM+(k%2)*(CW/2),yy=y+Math.floor(k/2)*6;doc.setFont('helvetica','normal');doc.setTextColor(...GREY);doc.text(r[0]+':',x,yy);doc.setFont('helvetica','bold');doc.setTextColor(...INK);doc.text(String(r[1]).slice(0,42),x+28,yy)});
+  y+=Math.ceil(rows.length/2)*6+3;
+  if(o.st==='hold'&&o.hold){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(176,71,8);doc.text('On hold: '+o.hold,LM,y);y+=6}
+  const sw=CW/n;
+  (o.items||[]).forEach((it,k)=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+    const lines=[];String(it.d).split('\n').forEach(t=>doc.splitTextToSize(t,CW-46).forEach(l=>lines.push(l)));
+    const h=lines.length*4.5+14.5;
+    if(y+h>278){doc.addPage('a4','p');head(false)}
+    doc.setDrawColor(201,206,214);doc.setLineWidth(.25);doc.setFillColor(248,249,251);doc.rect(LM,y,CW,h,'FD');doc.setFillColor(...ORG);doc.rect(LM,y,1.3,h,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...NAVY);doc.text((k+1)+'.',LM+4,y+5.5);
+    doc.setFont('helvetica','normal');doc.setTextColor(...INK);lines.forEach((l,m)=>doc.text(l,LM+10,y+5.5+m*4.5));
+    doc.setFont('helvetica','bold');doc.text(String(it.q)+' '+(it.u||'nos'),W-RM-3,y+5.5,{align:'right'});
+    const cur=it.ok?n:(it.s==null||it.s<0?-1:it.s),by=y+lines.length*4.5+8;
+    S.forEach((st,m)=>{const x=LM+4+m*((CW-8)/n);
+      doc.setDrawColor(...NAVY);doc.setLineWidth(.3);doc.setFillColor(255,255,255);doc.rect(x,by-3,3.6,3.6,'FD');
+      if(m<cur||it.ok){doc.setDrawColor(28,122,74);doc.setLineWidth(.6);doc.line(x+.7,by-1.1,x+1.6,by-.2);doc.line(x+1.6,by-.2,x+3,by-2.6)}
+      else if(m===cur){doc.setFillColor(...ORG);doc.rect(x+.9,by-2.1,1.8,1.8,'F')}
+      doc.setFont('helvetica',m===cur?'bold':'normal');doc.setFontSize(6.6);doc.setTextColor(...(m===cur?NAVY:GREY));
+      doc.splitTextToSize(st,(CW-8)/n-6).slice(0,2).forEach((l,q)=>doc.text(l,x+5,by-.6+q*2.8))});
+    y+=h+3});
+  if(o.note){if(y>268){doc.addPage('a4','p');head(false)}doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...INK);doc.text('Note:',LM,y+3);doc.setFont('helvetica','normal');
+    doc.splitTextToSize(o.note,CW-14).forEach((l,m)=>{doc.text(l,LM+12,y+3+m*4.2)});y+=Math.ceil(doc.splitTextToSize(o.note,CW-14).length)*4.2+5}
+  if(y>266){doc.addPage('a4','p');head(false)}
+  y=Math.max(y+8,272);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...GREY);
+  ['Made by: ________','Checked by: ________','Tested by: ________'].forEach((t,k)=>doc.text(t,LM+k*(CW/3),y));
+  const pc=doc.getNumberOfPages?doc.getNumberOfPages():1;
+  for(let k=1;k<=pc;k++){doc.setPage&&doc.setPage(k);doc.setFontSize(7.5);doc.setTextColor(...GREY);doc.text((cfg.name||'Gujarat Hose & Pipe Fittings Co.')+'  |  Work order '+o.no+'  |  Page '+k+' of '+pc,W/2,290,{align:'center'})}
+  return doc;
+}
+function woPdf(o){
+  const J=window.jspdf&&window.jspdf.jsPDF;
+  if(!J){toast('PDF library not loaded yet. Open the app once with internet. You can use Print now.');return}
+  try{const doc=woDoc(o,J);const name=String(o.no||'WO').replace(/[^A-Za-z0-9 ._-]/g,'')+' Work order.pdf';
+    if(typeof savePdfFile==='function')savePdfFile(doc.output('arraybuffer'),name);else doc.save(name);
+    toast('Work order downloaded')}
+  catch(e){toast('Could not make the PDF. Use Print.')}
+}
+window.__woDoc=woDoc;
 
 // ---------- bill for Tally ----------
 const xe=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
